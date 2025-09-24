@@ -2,11 +2,10 @@
 FROM composer:2 AS vendor
 WORKDIR /app
 
-# Copia manifestos para cache mais eficiente
+# Copia somente os manifests para cache eficiente
 COPY composer.json composer.lock ./
 
-# Instala vendors sem dev; ignora ext que não existem neste estágio
-# (no runtime as extensões serão instaladas de verdade)
+# Instala vendors sem dev e ignora ext. ausentes no estágio de build
 RUN composer install \
     --no-dev \
     --prefer-dist \
@@ -20,21 +19,21 @@ RUN composer install \
 # ---------- estágio 2: runtime (PHP + Apache) ----------
 FROM php:8.2-apache
 
-# Pacotes para GD e MySQL
-RUN apt-get update && apt-get install -y \
+# Pacotes necessários p/ GD e ferramentas básicas
+RUN apt-get update && apt-get install -y --no-install-recommends \
     libpng-dev \
     libjpeg62-turbo-dev \
     libfreetype6-dev \
-    default-mysql-client \
-    zip unzip git \
+    git \
+    unzip \
  && docker-php-ext-configure gd --with-freetype --with-jpeg \
- && docker-php-ext-install gd pdo_mysql \
+ && docker-php-ext-install -j"$(nproc)" gd pdo_mysql \
  && a2enmod rewrite \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /var/www/html
 
-# Copia código da aplicação
+# Copia código
 COPY . .
 
 # Copia vendors do estágio anterior
