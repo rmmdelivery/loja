@@ -1,15 +1,12 @@
 ##############################
-# 1) Builder (Composer)
+# 1) Builder PHP (Composer)
 ##############################
 FROM public.ecr.aws/docker/library/composer:2 AS builder
-
 WORKDIR /app
 ENV COMPOSER_ALLOW_SUPERUSER=1
 
-# Copia arquivos do Composer
+# Instala dependências PHP (sem dev, sem scripts do artisan)
 COPY composer.json composer.lock ./
-
-# Instala dependências PHP (sem dev) e SEM rodar scripts (php artisan)
 RUN composer install \
     --no-dev \
     --prefer-dist \
@@ -21,15 +18,29 @@ RUN composer install \
     --ignore-platform-req=ext-gd \
     --ignore-platform-req=ext-pdo_pgsql
 
-# (Opcional, mas não atrapalha) Copiar o resto do código para o builder
+# Copia o resto do código para o builder (se precisar de autoload, etc.)
 COPY . .
 
 ##############################
-# 2) Runtime (PHP + Apache)
+# 2) Builder FRONT (Vite / Node)
+##############################
+FROM node:22-alpine AS asset_builder
+WORKDIR /app
+
+# Dependências JS
+COPY package.json ./
+RUN npm install
+
+# Copia o código (resources, vite.config.js, etc.) e gera o build
+COPY . .
+RUN npm run build
+
+##############################
+# 3) Runtime (PHP + Apache)
 ##############################
 FROM public.ecr.aws/docker/library/php:8.2-apache
 
-# Instala extensões necessárias: GD e PDO MySQL
+# Extensões do PHP e Apache
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         libpng-dev \
@@ -42,20 +53,23 @@ RUN apt-get update \
     && docker-php-ext-install -j"$(nproc)" gd pdo_mysql \
     && a2enmod rewrite \
     && rm -rf /var/lib/apt/lists/* \
-    && sed -ri 's!/var/www/html!/var/www/html/public!g' /etc/apache2/sites-available/000-default.conf
+    && sed -ri 's!/var/www/html!/var/www/html/public!g' /etc/apache2/sites-available/000-default.conf \
+    && echo "ServerName localhost" >> /etc/apache2/apache2.conf
 
-# Diretório de trabalho da aplicação
+# Pasta da aplicação no container
 WORKDIR /var/www/html
 
 # Copia o código da aplicação
 COPY . .
 
-# Copia o vendor gerado no estágio builder
+# Copia o vendor gerado pelo Composer
 COPY --from=builder /app/vendor ./vendor
 
-# Ajusta permissões do Laravel
-RUN chown -R www-data:www-data storage bootstrap/cache
+# Copia o build do Vite gerado pelo Node
+COPY --from=asset_builder /app/public/build ./public/build
+
+# Permissões (inclui public/build)
+RUN chown -R www-data:www-data storage bootstrap/cache public/build
 
 EXPOSE 80
-
 CMD ["apache2-foreground"]
