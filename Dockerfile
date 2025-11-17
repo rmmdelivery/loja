@@ -6,22 +6,22 @@ FROM public.ecr.aws/docker/library/composer:2 AS builder
 WORKDIR /app
 ENV COMPOSER_ALLOW_SUPERUSER=1
 
-# Copia os arquivos do Composer
+# Copia arquivos do Composer
 COPY composer.json composer.lock ./
 
-# Instala as dependências PHP (sem dev)
-# Ignoramos os checks de extensão aqui porque o runtime final
-# (imagem PHP) é que precisa ter as extensões instaladas.
+# Instala dependências PHP (sem dev) e SEM rodar scripts (php artisan)
 RUN composer install \
     --no-dev \
     --prefer-dist \
     --no-interaction \
     --no-progress \
+    --no-scripts \
     --optimize-autoloader \
     --ignore-platform-req=ext-pdo_mysql \
-    --ignore-platform-req=ext-gd
+    --ignore-platform-req=ext-gd \
+    --ignore-platform-req=ext-pdo_pgsql
 
-# Copia o restante do código para o builder (se precisar de autoload de classes custom)
+# (Opcional, mas não atrapalha) Copiar o resto do código para o builder
 COPY . .
 
 ##############################
@@ -47,13 +47,13 @@ RUN apt-get update \
 # Diretório de trabalho da aplicação
 WORKDIR /var/www/html
 
-# Copia o código da aplicação (incluindo public, app, etc.)
+# Copia o código da aplicação
 COPY . .
 
 # Copia o vendor gerado no estágio builder
 COPY --from=builder /app/vendor ./vendor
 
-# Permissões para storage e cache do Laravel
+# Ajusta permissões do Laravel
 RUN chown -R www-data:www-data storage bootstrap/cache
 
 EXPOSE 80
