@@ -10,12 +10,12 @@ class SupportTicketPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasRole(['cliente', 'adm', 'gerente']);
+        return $user->hasRole(['cliente', 'adm', 'gerente', 'desenvolvedor']);
     }
 
     public function view(User $user, SupportTicket $ticket): bool
     {
-        if ($user->hasRole(['adm', 'gerente'])) {
+        if ($user->hasRole(['adm', 'gerente', 'desenvolvedor'])) {
             return true;
         }
 
@@ -24,7 +24,7 @@ class SupportTicketPolicy
 
     public function create(User $user, Order $order): bool
     {
-        if ($user->hasRole(['adm', 'gerente'])) {
+        if ($user->hasRole(['adm', 'gerente', 'desenvolvedor'])) {
             return true;
         }
 
@@ -33,7 +33,7 @@ class SupportTicketPolicy
 
     public function reply(User $user, SupportTicket $ticket): bool
     {
-        if ($user->hasRole(['adm', 'gerente'])) {
+        if ($user->hasRole(['adm', 'gerente', 'desenvolvedor'])) {
             return true;
         }
 
@@ -42,6 +42,6 @@ class SupportTicketPolicy
 
     public function close(User $user): bool
     {
-        return $user->hasRole(['adm', 'gerente']);
+        return $user->hasRole(['adm', 'gerente', 'desenvolvedor']);
     }
 }

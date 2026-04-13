@@ -12,10 +12,12 @@
 
             <div class="w-full xs:w-auto">
                 @if(Route::has('adm.produtos.index'))
-                    <a href="{{ route('adm.produtos.index') }}"
-                       class="w-full xs:w-auto inline-flex items-center justify-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-gray-50">
-                        Voltar ao catálogo
-                    </a>
+                    <div class="flex flex-col xs:flex-row gap-2">
+                        <a href="{{ route('adm.produtos.index') }}"
+                           class="w-full xs:w-auto inline-flex items-center justify-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-gray-50">
+                            Voltar ao catálogo
+                        </a>
+                    </div>
                 @endif
             </div>
         </div>
@@ -57,12 +59,14 @@
                             <div class="md:col-span-2">
                                 <x-input-label value="Nome do produto" />
                                 <x-text-input
+                                    id="product_name"
                                     name="name"
                                     x-model="name"
                                     type="text"
                                     class="mt-1 block w-full"
                                     required
                                     autocomplete="off"
+                                    :value="old('name')"
                                 />
                                 <x-input-error :messages="$errors->get('name')" class="mt-2" />
                             </div>
@@ -70,19 +74,67 @@
                             <div>
                                 <x-input-label value="SKU" />
                                 <x-text-input
+                                    id="product_sku"
                                     name="sku"
                                     type="text"
                                     class="mt-1 block w-full"
                                     maxlength="100"
                                     placeholder="Ex.: 12584"
                                     autocomplete="off"
+                                    :value="old('sku')"
                                 />
                                 <x-input-error :messages="$errors->get('sku')" class="mt-2" />
                             </div>
 
                             <div>
+                                <x-input-label value="Classe" />
+                                <select
+                                    id="catalog_class_id"
+                                    name="catalog_class_id"
+                                    class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0"
+                                    required
+                                >
+                                    <option value="">Selecione</option>
+                                    @foreach(($classes ?? []) as $class)
+                                        <option
+                                            value="{{ $class->id }}"
+                                            data-slug="{{ $class->slug }}"
+                                            @selected((string) old('catalog_class_id') === (string) $class->id)
+                                        >
+                                            {{ $class->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <x-input-error :messages="$errors->get('catalog_class_id')" class="mt-2" />
+                            </div>
+
+                            <div>
+                                <x-input-label value="Subclasse" />
+                                <select
+                                    id="catalog_subclass_id"
+                                    name="catalog_subclass_id"
+                                    class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0"
+                                >
+                                    <option value="">Selecione (opcional)</option>
+                                    @foreach(($classes ?? []) as $class)
+                                        @foreach($class->subclasses as $subclass)
+                                            <option
+                                                value="{{ $subclass->id }}"
+                                                data-class-id="{{ $class->id }}"
+                                                @selected((string) old('catalog_subclass_id') === (string) $subclass->id)
+                                            >
+                                                {{ $subclass->name }}
+                                            </option>
+                                        @endforeach
+                                    @endforeach
+                                </select>
+                                <x-input-error :messages="$errors->get('catalog_subclass_id')" class="mt-2" />
+                            </div>
+
+                            <div>
                                 <x-input-label value="Preço de venda (R$)" />
                                 <x-text-input
+                                    id="product_price"
                                     name="price"
                                     x-model="price"
                                     type="number"
@@ -91,6 +143,7 @@
                                     inputmode="decimal"
                                     class="mt-1 block w-full"
                                     required
+                                    :value="old('price')"
                                 />
                                 <x-input-error :messages="$errors->get('price')" class="mt-2" />
                             </div>
@@ -98,6 +151,7 @@
                             <div>
                                 <x-input-label value="Custo (R$) — não aparece na vitrine" />
                                 <x-text-input
+                                    id="product_cost_price"
                                     name="cost_price"
                                     x-model="cost"
                                     type="number"
@@ -105,6 +159,7 @@
                                     step="0.01"
                                     inputmode="decimal"
                                     class="mt-1 block w-full"
+                                    :value="old('cost_price')"
                                 />
                                 <x-input-error :messages="$errors->get('cost_price')" class="mt-2" />
                             </div>
@@ -119,11 +174,63 @@
                             <div class="md:col-span-2">
                                 <x-input-label value="Descrição" />
                                 <textarea
+                                    id="product_description"
                                     name="description"
                                     rows="5"
                                     class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0"
-                                ></textarea>
+                                >{{ old('description') }}</textarea>
                                 <x-input-error :messages="$errors->get('description')" class="mt-2" />
+                            </div>
+
+
+
+                            <div id="pizza_sizes_box" class="md:col-span-2 hidden rounded-lg border border-amber-200 bg-amber-50 p-3">
+                                <p class="text-sm font-medium text-amber-900">Tamanhos da pizza</p>
+                                <p class="text-xs text-amber-800 mt-0.5">Preencha apenas os tamanhos que deseja vender.</p>
+
+                                <div class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <div>
+                                        <x-input-label value="Broto (R$)" />
+                                        <x-text-input
+                                            name="sizes[broto]"
+                                            type="number"
+                                            min="0"
+                                            step="0.01"
+                                            inputmode="decimal"
+                                            class="mt-1 block w-full"
+                                            :value="old('sizes.broto')"
+                                        />
+                                        <x-input-error :messages="$errors->get('sizes.broto')" class="mt-2" />
+                                    </div>
+
+                                    <div>
+                                        <x-input-label value="Normal (R$)" />
+                                        <x-text-input
+                                            name="sizes[normal]"
+                                            type="number"
+                                            min="0"
+                                            step="0.01"
+                                            inputmode="decimal"
+                                            class="mt-1 block w-full"
+                                            :value="old('sizes.normal')"
+                                        />
+                                        <x-input-error :messages="$errors->get('sizes.normal')" class="mt-2" />
+                                    </div>
+
+                                    <div>
+                                        <x-input-label value="Gigante (R$)" />
+                                        <x-text-input
+                                            name="sizes[gigante]"
+                                            type="number"
+                                            min="0"
+                                            step="0.01"
+                                            inputmode="decimal"
+                                            class="mt-1 block w-full"
+                                            :value="old('sizes.gigante')"
+                                        />
+                                        <x-input-error :messages="$errors->get('sizes.gigante')" class="mt-2" />
+                                    </div>
+                                </div>
                             </div>
 
                             <div class="md:col-span-2">
@@ -171,6 +278,7 @@
                                         placeholder="https://..."
                                         inputmode="url"
                                         autocomplete="off"
+                                        :value="old('image_url')"
                                     />
                                     <x-input-error :messages="$errors->get('image_url')" class="mt-2" />
                                 </div>
@@ -197,6 +305,9 @@
 
     <script>
         (() => {
+            const classSelect = document.getElementById('catalog_class_id');
+            const subclassSelect = document.getElementById('catalog_subclass_id');
+            const pizzaSizesBox = document.getElementById('pizza_sizes_box');
             const inputUrl = document.getElementById('product_image_url');
             const inputFile = document.getElementById('product_image_file');
             const preview = document.getElementById('product_image_preview');
@@ -235,6 +346,38 @@
             preview.addEventListener('error', () => {
                 preview.src = placeholder;
             });
+
+            const syncCatalogControls = () => {
+                if (!classSelect || !subclassSelect || !pizzaSizesBox) {
+                    return;
+                }
+
+                const selectedClassId = classSelect.value;
+                const selectedOption = classSelect.options[classSelect.selectedIndex];
+                const selectedSlug = selectedOption?.dataset?.slug ?? '';
+
+                Array.from(subclassSelect.options).forEach((option, index) => {
+                    if (index === 0) {
+                        option.hidden = false;
+                        return;
+                    }
+
+                    const optionClassId = option.dataset.classId;
+                    const visible = !!selectedClassId && optionClassId === selectedClassId;
+                    option.hidden = !visible;
+
+                    if (!visible && option.selected) {
+                        subclassSelect.value = '';
+                    }
+                });
+
+                pizzaSizesBox.classList.toggle('hidden', selectedSlug !== 'pizzas');
+            };
+
+            if (classSelect) {
+                classSelect.addEventListener('change', syncCatalogControls);
+                syncCatalogControls();
+            }
 
             updatePreviewFromUrl();
         })();

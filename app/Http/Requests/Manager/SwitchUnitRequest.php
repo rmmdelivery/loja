@@ -9,7 +9,7 @@ class SwitchUnitRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null && $this->user()->hasRole('gerente');
+        return $this->user() !== null && $this->user()->hasRole(['gerente', 'desenvolvedor']);
     }
 
     public function rules(): array

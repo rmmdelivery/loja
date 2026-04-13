@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Domain\Cart\CartDomain;
-use App\Models\Product;
+use Illuminate\Database\Eloquent\Model;
 
 class CartService
 {
@@ -22,27 +22,30 @@ class CartService
     /**
      * @return array{items: array<int, array{id:int,name:string,price:float,image:?string,qty:int}>, subtotal: float, count: int}
      */
-    public function add(Product $product, int $qty): array
+    public function add(Model $item, int $qty): array
     {
         $qty = $this->domain->normalizeAddQuantity($qty);
 
         $cart = $this->getCart();
         $items = $cart['items'];
 
-        $line = $items[$product->id] ?? [
-            'id' => $product->id,
-            'name' => $product->name,
-            'price' => (float) $product->price,
-            'image' => $product->cover_url,
+        // Suporta tanto Product quanto Beverage
+        $stock = $item->stock ?? 999; // Bebidas não têm stock, assumir ilimitado
+        
+        $line = $items[$item->id] ?? [
+            'id' => $item->id,
+            'name' => $item->name,
+            'price' => (float) $item->price,
+            'image' => $item->cover_url,
             'qty' => 0,
         ];
 
         $line['qty'] = $this->domain->applyStockLimit(
             (int) $line['qty'] + $qty,
-            $product->stock
+            $stock
         );
 
-        $items[$product->id] = $line;
+        $items[$item->id] = $line;
 
         $cart = $this->domain->recalculate($items);
         session(['cart' => $cart]);
@@ -53,18 +56,19 @@ class CartService
     /**
      * @return array{items: array<int, array{id:int,name:string,price:float,image:?string,qty:int}>, subtotal: float, count: int}
      */
-    public function update(Product $product, int $qty): array
+    public function update(Model $item, int $qty): array
     {
         $qty = $this->domain->normalizeUpdateQuantity($qty);
 
         $cart = $this->getCart();
         $items = $cart['items'];
 
-        if (isset($items[$product->id])) {
+        if (isset($items[$item->id])) {
             if ($qty === 0) {
-                unset($items[$product->id]);
+                unset($items[$item->id]);
             } else {
-                $items[$product->id]['qty'] = $this->domain->applyStockLimit($qty, $product->stock);
+                $stock = $item->stock ?? 999; // Bebidas não têm stock
+                $items[$item->id]['qty'] = $this->domain->applyStockLimit($qty, $stock);
             }
         }
 
@@ -74,12 +78,12 @@ class CartService
         return $cart;
     }
 
-    public function remove(Product $product): void
+    public function remove(Model $item): void
     {
         $cart = $this->getCart();
         $items = $cart['items'];
 
-        unset($items[$product->id]);
+        unset($items[$item->id]);
 
         $cart = $this->domain->recalculate($items);
         session(['cart' => $cart]);

@@ -17,12 +17,17 @@ class StoreProductRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'sku' => ['nullable', 'string', 'max:100', 'unique:products,sku'],
             'description' => ['nullable', 'string'],
+            'catalog_class_id' => ['required', 'integer', 'exists:catalog_classes,id'],
+            'catalog_subclass_id' => ['nullable', 'integer', 'exists:catalog_subclasses,id'],
             'price' => ['required', 'numeric', 'min:0'],
             'cost_price' => ['nullable', 'numeric', 'min:0'],
-            'stock' => ['nullable', 'integer', 'min:0'],
             'active' => ['sometimes', 'boolean'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'image_url' => ['nullable', 'url'],
+            'sizes' => ['nullable', 'array'],
+            'sizes.broto' => ['nullable', 'numeric', 'min:0'],
+            'sizes.normal' => ['nullable', 'numeric', 'min:0'],
+            'sizes.gigante' => ['nullable', 'numeric', 'min:0'],
         ];
     }
 

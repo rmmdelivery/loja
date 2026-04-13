@@ -2,6 +2,8 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Models\Product;
+use App\Models\Beverage;
+use App\Support\Tenancy\TenantContext;
 
 // Controllers públicos/cliente
 use App\Http\Controllers\Store\ProductPublicController;
@@ -13,6 +15,10 @@ use App\Http\Controllers\Customer\SupportTicketController;
 
 // Controllers administrativos/gestão
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
+use App\Http\Controllers\Admin\BeverageBarcodeLookupController;
+use App\Http\Controllers\Admin\CatalogStructureController;
+use App\Http\Controllers\Admin\GlobalBeverageController;
+use App\Http\Controllers\Admin\BeverageController;
 use App\Http\Controllers\Gerente\OrderController as ManagerOrderController;
 use App\Http\Controllers\Gerente\ReportController;
 use App\Http\Controllers\Manager\UnitAllocationController;
@@ -34,16 +40,32 @@ use App\Http\Controllers\DashboardController;
 */
 
 // Página inicial (home)
-Route::get('/', function () {
-    // se sua vitrine “ativa” usa active=1, mantenha; se usa active=0, troque para where('active', 0)
+Route::get('/', function (TenantContext $tenantContext) {
+    // se sua vitrine "ativa" usa active=1, mantenha; se usa active=0, troque para where('active', 0)
     $produtos = Product::where('active', true)->latest()->take(10000)->get();
-    return view('welcome', compact('produtos'));
-})->name('home');
+    
+    $bebidas = Beverage::where('active', true)
+        ->where('organization_id', $tenantContext->organizationId())
+        ->where('unit_id', $tenantContext->unitId())
+        ->latest()
+        ->take(10000)
+        ->get();
+    
+    return view('welcome', compact('produtos', 'bebidas'));
+})->name('home')->middleware(['web', 'tenant.context']);
 
 // Página Welcome para clientes após registro
-Route::get('/welcome', function () {
+Route::get('/welcome', function (TenantContext $tenantContext) {
     $produtos = Product::where('active', true)->latest()->take(10000)->get();
-    return view('welcome', compact('produtos'));
+    
+    $bebidas = Beverage::where('active', true)
+        ->where('organization_id', $tenantContext->organizationId())
+        ->where('unit_id', $tenantContext->unitId())
+        ->latest()
+        ->take(10000)
+        ->get();
+    
+    return view('welcome', compact('produtos', 'bebidas'));
 })->name('welcome');
 
 /*
@@ -116,9 +138,27 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
         // Em vez de uma view própria, reaproveita o dashboard central
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
+        Route::get('/produtos/bebidas/lookup', BeverageBarcodeLookupController::class)
+            ->name('produtos.bebidas.lookup');
+
+        Route::get('/catalogo/estrutura', [CatalogStructureController::class, 'index'])
+            ->name('catalogo.estrutura.index');
+        Route::post('/catalogo/estrutura/classes', [CatalogStructureController::class, 'storeClass'])
+            ->name('catalogo.estrutura.classes.store');
+        Route::delete('/catalogo/estrutura/classes/{id}', [CatalogStructureController::class, 'destroyClass'])
+            ->name('catalogo.estrutura.classes.destroy');
+        Route::post('/catalogo/estrutura/subclasses', [CatalogStructureController::class, 'storeSubclass'])
+            ->name('catalogo.estrutura.subclasses.store');
+        Route::delete('/catalogo/estrutura/subclasses/{id}', [CatalogStructureController::class, 'destroySubclass'])
+            ->name('catalogo.estrutura.subclasses.destroy');
+
         Route::resource('produtos', AdminProductController::class)
             ->parameters(['produtos' => 'produto'])
             ->names('produtos');
+
+        Route::resource('bebidas', BeverageController::class)
+            ->parameters(['bebidas' => 'bebida'])
+            ->names('bebidas');
     });
 
     /*
@@ -126,6 +166,30 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
     | GERENTE: usuários, pedidos, relatórios e atalho para o dashboard central
     |--------------------------------------------------------------------------
     */
+    /*
+    |--------------------------------------------------------------------------
+    | ADM + GERENTE: catálogo SaaS de bebidas (consulta/importação)
+    |--------------------------------------------------------------------------
+    */
+    Route::prefix('adm')->as('adm.')->middleware(['role:adm|gerente'])->group(function () {
+        Route::get('/catalogo-global/bebidas', [GlobalBeverageController::class, 'index'])
+            ->name('catalogo-global.bebidas.index');
+        Route::post('/catalogo-global/bebidas/importar', [GlobalBeverageController::class, 'import'])
+            ->name('catalogo-global.bebidas.import');
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | DESENVOLVEDOR: manutenção do catálogo SaaS de bebidas
+    |--------------------------------------------------------------------------
+    */
+    Route::prefix('adm')->as('adm.')->middleware(['role:desenvolvedor'])->group(function () {
+        Route::get('/catalogo-global/bebidas/novo', [GlobalBeverageController::class, 'create'])
+            ->name('catalogo-global.bebidas.create');
+        Route::post('/catalogo-global/bebidas', [GlobalBeverageController::class, 'store'])
+            ->name('catalogo-global.bebidas.store');
+    });
+
     Route::prefix('gerente')->as('gerente.')->middleware(['role:adm|gerente'])->group(function () {
         // Em vez de uma view própria, reaproveita o dashboard central
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');

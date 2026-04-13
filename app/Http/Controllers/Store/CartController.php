@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Store\AddCartItemRequest;
 use App\Http\Requests\Store\UpdateCartItemRequest;
 use App\Models\Product;
+use App\Models\Beverage;
 use App\Services\CartService;
 
 class CartController extends Controller
@@ -21,23 +22,45 @@ class CartController extends Controller
         return view('cart.index', compact('cart'));
     }
 
-    public function add(AddCartItemRequest $request, Product $produto)
+    public function add(AddCartItemRequest $request, string $produto)
     {
-        $this->cartService->add($produto, (int) $request->validated('qty', 1));
+        // Tenta carregar como Product primeiro, depois como Beverage
+        $item = Product::find($produto) ?? Beverage::find($produto);
+        
+        if (!$item) {
+            abort(404, 'Produto ou bebida não encontrada.');
+        }
+        
+        $this->cartService->add($item, (int) $request->validated('qty', 1));
 
-        return redirect()->route('cart.index')->with('status', 'Produto adicionado ao carrinho.');
+        $itemType = $item instanceof Beverage ? 'Bebida' : 'Produto';
+        return redirect()->route('cart.index')->with('status', $itemType . ' adicionado ao carrinho.');
     }
 
-    public function update(UpdateCartItemRequest $request, Product $produto)
+    public function update(UpdateCartItemRequest $request, string $produto)
     {
-        $this->cartService->update($produto, (int) $request->validated('qty'));
+        // Tenta carregar como Product primeiro, depois como Beverage
+        $item = Product::find($produto) ?? Beverage::find($produto);
+        
+        if (!$item) {
+            abort(404, 'Produto ou bebida não encontrada.');
+        }
+        
+        $this->cartService->update($item, (int) $request->validated('qty'));
 
         return back();
     }
 
-    public function remove(Product $produto)
+    public function remove(string $produto)
     {
-        $this->cartService->remove($produto);
+        // Tenta carregar como Product primeiro, depois como Beverage
+        $item = Product::find($produto) ?? Beverage::find($produto);
+        
+        if (!$item) {
+            abort(404, 'Produto ou bebida não encontrada.');
+        }
+        
+        $this->cartService->remove($item);
 
         return back();
     }

@@ -7,10 +7,22 @@
             </div>
 
             <div class="w-full sm:w-auto">
-                <a href="{{ route('adm.produtos.create') }}"
-                   class="w-full sm:w-auto inline-flex items-center justify-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
-                    Novo produto
-                </a>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <a href="{{ route('adm.bebidas.index') }}"
+                       class="w-full sm:w-auto inline-flex items-center justify-center rounded-md bg-sky-600 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-700">
+                        Bebidas
+                    </a>
+                    @if(auth()->user()?->hasRole('desenvolvedor'))
+                        <a href="{{ route('adm.catalogo-global.bebidas.create') }}"
+                           class="w-full sm:w-auto inline-flex items-center justify-center rounded-md bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
+                            Nova bebida SaaS
+                        </a>
+                    @endif
+                    <a href="{{ route('adm.produtos.create') }}"
+                       class="w-full sm:w-auto inline-flex items-center justify-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+                        Novo produto
+                    </a>
+                </div>
             </div>
         </div>
     </x-slot>
@@ -32,7 +44,7 @@
             <div class="bg-white shadow-sm sm:rounded-lg overflow-hidden">
                 {{-- Filtros --}}
                 <form method="GET" class="p-4 border-b">
-                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
                         <input
                             type="text"
                             name="q"
@@ -47,12 +59,23 @@
                             <option value="0" @selected(request('active') === '0')>Inativos</option>
                         </select>
 
+                        <select name="class" class="rounded-md border-gray-300 w-full">
+                            <option value="">Classe (todas)</option>
+                            <option value="bebidas" @selected(($classSlug ?? request('class')) === 'bebidas')>Bebidas</option>
+                            <option value="lanches" @selected(($classSlug ?? request('class')) === 'lanches')>Lanches</option>
+                            <option value="porcoes" @selected(($classSlug ?? request('class')) === 'porcoes')>Porções</option>
+                            <option value="massas" @selected(($classSlug ?? request('class')) === 'massas')>Massas</option>
+                            <option value="pizzas" @selected(($classSlug ?? request('class')) === 'pizzas')>Pizzas</option>
+                            <option value="outros" @selected(($classSlug ?? request('class')) === 'outros')>Outros</option>
+                        </select>
+
                         <x-primary-button class="w-full sm:w-auto justify-center">Filtrar</x-primary-button>
                     </div>
 
                     {{-- Atalhos de status em telas pequenas (opcional) --}}
                     <div class="mt-3 flex flex-wrap gap-2 sm:hidden">
                         <a href="{{ route('adm.produtos.index') }}" class="text-xs rounded-full border px-3 py-1">Todos</a>
+                        <a href="{{ route('adm.produtos.index', ['class' => 'bebidas']) }}" class="text-xs rounded-full border px-3 py-1">Bebidas</a>
                         <a href="{{ route('adm.produtos.index', ['active' => '1']) }}" class="text-xs rounded-full border px-3 py-1">Ativos</a>
                         <a href="{{ route('adm.produtos.index', ['active' => '0']) }}" class="text-xs rounded-full border px-3 py-1">Inativos</a>
                     </div>

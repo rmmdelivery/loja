@@ -29,8 +29,8 @@ class AuthenticatedSessionController extends Controller
 
         $user = $request->user();
 
-        // GERENTE / ADM: podem ir para a URL "pretendida" (ex.: dashboard)
-        if ($user && ($user->hasRole('gerente') || $user->hasRole('adm'))) {
+        // GERENTE / ADM / DESENVOLVEDOR: podem ir para a URL "pretendida" (ex.: dashboard)
+        if ($user && ($user->hasRole('gerente') || $user->hasRole('adm') || $user->hasRole('desenvolvedor'))) {
             return redirect()->intended(route('dashboard', absolute: false));
         }
 

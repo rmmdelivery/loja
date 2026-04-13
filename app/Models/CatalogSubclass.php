@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class CatalogSubclass extends Model
+{
+    protected $fillable = [
+        'organization_id',
+        'unit_id',
+        'catalog_class_id',
+        'name',
+        'slug',
+        'is_system',
+        'active',
+    ];
+
+    protected $casts = [
+        'is_system' => 'boolean',
+        'active' => 'boolean',
+    ];
+
+    public function catalogClass(): BelongsTo
+    {
+        return $this->belongsTo(CatalogClass::class);
+    }
+
+    public function scopeTenant(Builder $query, int $organizationId, int $unitId): Builder
+    {
+        return $query->where('organization_id', $organizationId)
+            ->where('unit_id', $unitId);
+    }
+}

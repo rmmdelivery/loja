@@ -14,9 +14,10 @@ class User extends Authenticatable
     use HasFactory;
     use Notifiable;
 
-    public const ROLE_CLIENTE = 'cliente';
-    public const ROLE_ADM     = 'adm';
-    public const ROLE_GERENTE = 'gerente';
+    public const ROLE_CLIENTE      = 'cliente';
+    public const ROLE_ADM          = 'adm';
+    public const ROLE_GERENTE      = 'gerente';
+    public const ROLE_DESENVOLVEDOR = 'desenvolvedor';
 
     protected $fillable = [
         'name', 'email', 'cpf_cnpj', 'password', 'must_change_password', 'role', 'organization_id', 'unit_id',

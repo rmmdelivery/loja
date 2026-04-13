@@ -20,7 +20,7 @@ class SupportTicketController extends Controller
         $status = $request->input('status'); // open | answered | closed | null
 
         $user = $request->user();
-        $isStaff = $user->hasRole('gerente') || $user->hasRole('adm');
+        $isStaff = $user->hasRole('gerente') || $user->hasRole('adm') || $user->hasRole('desenvolvedor');
 
         $tickets = \App\Models\SupportTicket::query()
             ->with(['user', 'order'])
@@ -53,7 +53,7 @@ class SupportTicketController extends Controller
         $this->authorize('create', [SupportTicket::class, $order]);
 
         $user = $request->user();
-        $isStaff = $user->hasRole('gerente') || $user->hasRole('adm');
+        $isStaff = $user->hasRole('gerente') || $user->hasRole('adm') || $user->hasRole('desenvolvedor');
 
         if ($existing = $order->tickets()->where('status', 'open')->latest()->first()) {
             return redirect()->route('cliente.sac.show', $existing);
@@ -65,7 +65,7 @@ class SupportTicketController extends Controller
     public function store(StoreSupportTicketRequest $request)
     {
         $user = $request->user();
-        $isStaff = $user->hasRole('gerente') || $user->hasRole('adm');
+        $isStaff = $user->hasRole('gerente') || $user->hasRole('adm') || $user->hasRole('desenvolvedor');
 
         $data = $request->validated();
 
@@ -100,7 +100,7 @@ class SupportTicketController extends Controller
         $this->authorize('view', $ticket);
 
         $user = $request->user();
-        $isStaff = $user->hasRole('gerente') || $user->hasRole('adm');
+        $isStaff = $user->hasRole('gerente') || $user->hasRole('adm') || $user->hasRole('desenvolvedor');
 
         $ticket->load([
             'order:id',
@@ -115,7 +115,7 @@ class SupportTicketController extends Controller
         $this->authorize('reply', $ticket);
 
         $user = $request->user();
-        $isStaff = $user->hasRole('gerente') || $user->hasRole('adm');
+        $isStaff = $user->hasRole('gerente') || $user->hasRole('adm') || $user->hasRole('desenvolvedor');
 
         if ($ticket->status === 'closed') {
             abort(403);

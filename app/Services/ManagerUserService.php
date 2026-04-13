@@ -40,6 +40,10 @@ class ManagerUserService
             throw new DomainException('Usuario fora da unidade atual.');
         }
 
+        if ($newRole === User::ROLE_DESENVOLVEDOR || $target->role === User::ROLE_DESENVOLVEDOR) {
+            throw new DomainException('O papel desenvolvedor so pode ser alterado diretamente no banco de dados.');
+        }
+
         if ($actor->id === $target->id && $newRole !== User::ROLE_GERENTE) {
             throw new DomainException('Voce nao pode remover seu proprio papel de gerente.');
         }

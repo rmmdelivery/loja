@@ -9,7 +9,7 @@
         $fullName = trim((string) auth()->user()->name);
         $firstName = $fullName !== '' ? explode(' ', $fullName)[0] : null;
 
-        if (auth()->user()->hasRole('gerente')) {
+        if (auth()->user()->hasRole(['gerente', 'desenvolvedor'])) {
             $managedUnits = \App\Models\Unit::query()
                 ->where('organization_id', auth()->user()->organization_id)
                 ->where('active', true)
@@ -79,17 +79,17 @@
                     @endif
 
                     {{-- DASHBOARD (staff) --}}
-                    @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm')) && Route::has('dashboard'))
+                    @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('dashboard'))
                     <x-nav-link class="h-16" :href="route('dashboard')" :active="request()->routeIs('dashboard')">Dashboard</x-nav-link>
                     @endif
 
                     {{-- ENCOMENDAS (gerente + adm) --}}
-                    @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm')) && Route::has('gerente.pedidos.index'))
+                    @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('gerente.pedidos.index'))
                     <x-nav-link class="h-16" :href="route('gerente.pedidos.index')" :active="request()->routeIs('gerente.pedidos.*')">Encomendas</x-nav-link>
                     @endif
 
                     {{-- CATÁLOGO (staff) --}}
-                    @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm')) && Route::has('adm.produtos.index'))
+                    @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('adm.produtos.index'))
                     <div x-data="{drop:false}" @mouseenter="drop=true" @mouseleave="drop=false" @click.outside="drop=false" class="relative sm:flex sm:items-center">
                         <x-nav-link class="h-16" :href="route('adm.produtos.index')" :active="request()->routeIs('adm.produtos.*')" aria-haspopup="true" x-bind:aria-expanded="drop ? 'true' : 'false'">Catálogo</x-nav-link>
                         <div x-cloak x-show="drop" class="absolute left-0 top-full mt-0 w-56 rounded-md bg-white shadow border z-50">
@@ -103,22 +103,22 @@
                     @endif
 
                     {{-- RELATÓRIOS (gerente) --}}
-                    @if(auth()->user()?->hasRole('gerente') && Route::has('gerente.relatorios.index'))
+                    @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('gerente.relatorios.index'))
                     <x-nav-link class="h-16" :href="route('gerente.relatorios.index')" :active="request()->routeIs('gerente.relatorios.*')">Relatórios</x-nav-link>
                     @endif
 
                     {{-- SUPORTE (todos logados) --}}
-                    @if(auth()->user()?->hasRole(['cliente','adm','gerente']) && Route::has('cliente.sac.index'))
+                    @if(auth()->user()?->hasRole(['cliente','adm','gerente','desenvolvedor']) && Route::has('cliente.sac.index'))
                     <x-nav-link class="h-16" :href="route('cliente.sac.index')" :active="request()->routeIs('cliente.sac.*')">Suporte</x-nav-link>
                     @endif
 
                     {{-- USUÁRIOS (gerente) --}}
-                    @if(auth()->user()?->hasRole('gerente') && Route::has('gerente.usuarios.index'))
+                    @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('gerente.usuarios.index'))
                     <x-nav-link class="h-16" :href="route('gerente.usuarios.index')" :active="request()->routeIs('gerente.usuarios.*')">Usuários</x-nav-link>
                     @endif
 
                     {{-- FILIAIS (gerente) --}}
-                    @if(auth()->user()?->hasRole('gerente') && Route::has('gerente.filiais.index'))
+                    @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('gerente.filiais.index'))
                     <x-nav-link class="h-16" :href="route('gerente.filiais.index')" :active="request()->routeIs('gerente.filiais.*')">Filiais</x-nav-link>
                     @endif
 
@@ -148,7 +148,7 @@
 
                     <div class="absolute z-50 mt-2 end-0 w-56 rounded-md bg-white shadow border">
                         <div class="py-1">
-                            @if(auth()->user()?->hasRole('gerente') && $managedUnits->count() > 1)
+                            @if(auth()->user()?->hasRole(['gerente', 'desenvolvedor']) && $managedUnits->count() > 1)
                             <form method="POST" action="{{ route('gerente.lotacao.store') }}" class="px-4 py-2 border-b border-gray-100">
                                 @csrf
                                 <label for="unit_id_switch_desktop" class="block text-xs text-gray-500 mb-1">Trocar unidade</label>
@@ -225,17 +225,17 @@
             @endif
 
             {{-- Dashboard --}}
-            @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm')) && Route::has('dashboard'))
+            @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('dashboard'))
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">Dashboard</x-responsive-nav-link>
             @endif
 
             {{-- Encomendas --}}
-            @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm')) && Route::has('gerente.pedidos.index'))
+            @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('gerente.pedidos.index'))
             <x-responsive-nav-link :href="route('gerente.pedidos.index')" :active="request()->routeIs('gerente.pedidos.*')">Encomendas</x-responsive-nav-link>
             @endif
 
             {{-- Catálogo (grupo staff) --}}
-            @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm')) && Route::has('adm.produtos.index'))
+            @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('adm.produtos.index'))
             <x-responsive-nav-link :href="route('adm.produtos.index')" :active="request()->routeIs('adm.produtos.*')" @click.prevent="catalogOpen=!catalogOpen" x-bind:aria-expanded="catalogOpen ? 'true' : 'false'">Catálogo</x-responsive-nav-link>
             <div x-show="catalogOpen" x-cloak class="pl-4 space-y-1">
                 @if(Route::has('adm.produtos.create'))
@@ -245,22 +245,22 @@
             @endif
 
             {{-- Relatórios --}}
-            @if(auth()->user()?->hasRole('gerente') && Route::has('gerente.relatorios.index'))
+            @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('gerente.relatorios.index'))
             <x-responsive-nav-link :href="route('gerente.relatorios.index')" :active="request()->routeIs('gerente.relatorios.*')">Relatórios</x-responsive-nav-link>
             @endif
 
             {{-- SUPORTE --}}
-            @if(auth()->user()?->hasRole(['cliente','adm','gerente']) && Route::has('cliente.sac.index'))
+            @if(auth()->user()?->hasRole(['cliente','adm','gerente','desenvolvedor']) && Route::has('cliente.sac.index'))
             <x-responsive-nav-link :href="route('cliente.sac.index')" :active="request()->routeIs('cliente.sac.*')">Suporte</x-responsive-nav-link>
             @endif
 
             {{-- Usuários --}}
-            @if(auth()->user()?->hasRole('gerente') && Route::has('gerente.usuarios.index'))
+            @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('gerente.usuarios.index'))
             <x-responsive-nav-link :href="route('gerente.usuarios.index')" :active="request()->routeIs('gerente.usuarios.*')">Usuários</x-responsive-nav-link>
             @endif
 
             {{-- Filiais --}}
-            @if(auth()->user()?->hasRole('gerente') && Route::has('gerente.filiais.index'))
+            @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('gerente.filiais.index'))
             <x-responsive-nav-link :href="route('gerente.filiais.index')" :active="request()->routeIs('gerente.filiais.*')">Filiais</x-responsive-nav-link>
             @endif
 
@@ -280,7 +280,7 @@
                 <div class="font-medium text-sm text-gray-500">{{ auth()->user()?->email }}</div>
             </div>
             <div class="mt-3 space-y-1">
-                @if(auth()->user()?->hasRole('gerente') && $managedUnits->count() > 1)
+                @if(auth()->user()?->hasRole(['gerente', 'desenvolvedor']) && $managedUnits->count() > 1)
                 <form method="POST" action="{{ route('gerente.lotacao.store') }}" class="px-3 py-2 border-b border-gray-100">
                     @csrf
                     <label for="unit_id_switch_mobile" class="block text-xs text-gray-500 mb-1">Trocar unidade</label>
