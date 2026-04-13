@@ -4,6 +4,7 @@ namespace App\Http\Requests\Auth;
 
 use App\Models\Organization;
 use App\Models\User;
+use App\Rules\CpfCnpj;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Hash;
@@ -30,7 +31,7 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            'email' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
         ];
     }
@@ -47,9 +48,7 @@ class LoginRequest extends FormRequest
         $tenantCredentials = $this->resolveTenantCredentials();
 
         if ($tenantCredentials !== null) {
-            $tenantUser = User::query()
-                ->where('email', (string) $this->string('email'))
-                ->first();
+            $tenantUser = $this->resolveUserByIdentifier();
 
             if (! $tenantUser
                 || (int) $tenantUser->organization_id !== (int) $tenantCredentials['organization_id']) {
@@ -84,13 +83,17 @@ class LoginRequest extends FormRequest
             return;
         }
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $user = $this->resolveUserByIdentifier();
+
+        if (! $user || ! Hash::check((string) $this->string('password'), (string) $user->password)) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
             ]);
         }
+
+        Auth::login($user, $this->boolean('remember'));
 
         RateLimiter::clear($this->throttleKey());
     }
@@ -124,6 +127,22 @@ class LoginRequest extends FormRequest
     public function throttleKey(): string
     {
         return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip().'|'.$this->getHost());
+    }
+
+    private function resolveUserByIdentifier(): ?User
+    {
+        $identifier = trim((string) $this->string('email'));
+        $digits = preg_replace('/\D+/', '', $identifier) ?? '';
+
+        if (filter_var($identifier, FILTER_VALIDATE_EMAIL)) {
+            return User::query()->where('email', $identifier)->first();
+        }
+
+        if ($digits !== '' && CpfCnpj::isValidCpfOrCnpj($digits)) {
+            return User::query()->where('cpf_cnpj', $digits)->first();
+        }
+
+        return null;
     }
 
     /**

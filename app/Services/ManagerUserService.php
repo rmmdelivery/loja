@@ -58,14 +58,16 @@ class ManagerUserService
     }
 
     /**
-     * @param array{name:string,email:string,password:string} $data
+     * @param array{name:string,email:string,cpf_cnpj:string} $data
      */
     public function createInternalAdmin(User $actor, array $data, int $organizationId, int $unitId): User
     {
         $user = User::query()->create([
             'name' => $data['name'],
             'email' => $data['email'],
-            'password' => Hash::make($data['password']),
+            'cpf_cnpj' => $data['cpf_cnpj'],
+            'password' => Hash::make($data['cpf_cnpj']),
+            'must_change_password' => true,
             'role' => User::ROLE_ADM,
             'organization_id' => $organizationId,
             'unit_id' => $unitId,

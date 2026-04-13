@@ -16,6 +16,13 @@
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
+        <div class="mt-4">
+            <x-input-label for="cpf_cnpj" :value="__('CPF')" />
+            <x-text-input id="cpf_cnpj" class="block mt-1 w-full" type="text" name="cpf_cnpj" :value="old('cpf_cnpj')" required autocomplete="off" maxlength="18" inputmode="numeric" />
+            <p class="text-xs text-gray-500 mt-1">Digite um CPF valido com 11 digitos.</p>
+            <x-input-error :messages="$errors->get('cpf_cnpj')" class="mt-2" />
+        </div>
+
         <!-- Organization Name -->
         <div class="mt-4">
             <x-input-label for="organization_name" :value="__('Nome da Organização')" />
@@ -64,4 +71,53 @@
             </x-primary-button>
         </div>
     </form>
+
+    <script>
+        (() => {
+            const field = document.getElementById('cpf_cnpj');
+            if (!field) return;
+
+            const onlyDigits = (value) => value.replace(/\D+/g, '');
+
+            const formatCpf = (digits) => digits
+                .replace(/(\d{3})(\d)/, '$1.$2')
+                .replace(/(\d{3})(\d)/, '$1.$2')
+                .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+
+            const validCpf = (cpf) => {
+                if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
+                for (let t = 9; t < 11; t++) {
+                    let sum = 0;
+                    for (let c = 0; c < t; c++) sum += Number(cpf[c]) * ((t + 1) - c);
+                    const digit = ((10 * sum) % 11) % 10;
+                    if (Number(cpf[t]) !== digit) return false;
+                }
+                return true;
+            };
+
+            const validate = () => {
+                const digits = onlyDigits(field.value);
+                if (digits.length === 11 && validCpf(digits)) {
+                    field.setCustomValidity('');
+                    return true;
+                }
+
+                field.setCustomValidity('Informe um CPF valido.');
+                return false;
+            };
+
+            field.addEventListener('input', () => {
+                const digits = onlyDigits(field.value).slice(0, 11);
+                field.value = formatCpf(digits);
+                field.setCustomValidity('');
+            });
+
+            field.form?.addEventListener('submit', (event) => {
+                if (!validate()) {
+                    event.preventDefault();
+                    field.reportValidity();
+                }
+            });
+        })();
+    </script>
 </x-guest-layout>

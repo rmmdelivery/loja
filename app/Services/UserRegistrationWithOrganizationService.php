@@ -13,7 +13,7 @@ class UserRegistrationWithOrganizationService
     /**
      * Registra um novo usuário criando sua própria organização e unit (headquarters).
      *
-     * @param array{name: string, email: string, password: string, organization_name: string, organization_slug: string} $data
+    * @param array{name: string, email: string, cpf_cnpj: string, password: string, organization_name: string, organization_slug: string} $data
      */
     public function register(array $data): User
     {
@@ -40,6 +40,7 @@ class UserRegistrationWithOrganizationService
             $user = User::create([
                 'name' => $data['name'],
                 'email' => $data['email'],
+                'cpf_cnpj' => $data['cpf_cnpj'],
                 'password' => Hash::make($data['password']),
                 'organization_id' => $organization->id,
                 'unit_id' => $unit->id,

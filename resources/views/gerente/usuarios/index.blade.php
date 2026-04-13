@@ -30,8 +30,9 @@
                 <div class="p-4 sm:p-5">
                     <h3 class="text-base font-semibold text-gray-900">Cadastrar Usuário Interno</h3>
                     <p class="mt-1 text-sm text-gray-500">Novo usuário será criado com papel Administrador no tenant atual.</p>
+                    <p class="mt-1 text-xs text-gray-500">Senha inicial sera o CPF informado. No primeiro login, o sistema exigira a troca da senha.</p>
 
-                    <form method="POST" action="{{ route('gerente.usuarios.store') }}" class="mt-4 grid gap-3 sm:grid-cols-4">
+                    <form method="POST" action="{{ route('gerente.usuarios.store') }}" class="mt-4 grid gap-3 sm:grid-cols-5" id="internal-user-form">
                         @csrf
 
                         <div class="sm:col-span-1">
@@ -59,33 +60,74 @@
                         </div>
 
                         <div class="sm:col-span-1">
-                            <label for="internal_password" class="block text-sm font-medium text-gray-700">Senha</label>
+                            <label for="internal_cpf_cnpj" class="block text-sm font-medium text-gray-700">CPF</label>
                             <input
-                                id="internal_password"
-                                type="password"
-                                name="password"
+                                id="internal_cpf_cnpj"
+                                type="text"
+                                name="cpf_cnpj"
+                                value="{{ old('cpf_cnpj') }}"
                                 class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                                 required
+                                maxlength="18"
+                                inputmode="numeric"
                             >
                         </div>
 
-                        <div class="sm:col-span-1">
-                            <label for="internal_password_confirmation" class="block text-sm font-medium text-gray-700">Confirmar senha</label>
-                            <input
-                                id="internal_password_confirmation"
-                                type="password"
-                                name="password_confirmation"
-                                class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                                required
-                            >
-                        </div>
-
-                        <div class="sm:col-span-4 flex justify-end">
+                        <div class="sm:col-span-2 flex items-end justify-end">
                             <button class="inline-flex items-center rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
                                 + Criar Administrador
                             </button>
                         </div>
                     </form>
+
+                    <script>
+                        (() => {
+                            const form = document.getElementById('internal-user-form');
+                            const field = document.getElementById('internal_cpf_cnpj');
+                            if (!form || !field) return;
+
+                            const onlyDigits = (value) => value.replace(/\D+/g, '');
+                            const formatCpf = (digits) => digits
+                                .replace(/(\d{3})(\d)/, '$1.$2')
+                                .replace(/(\d{3})(\d)/, '$1.$2')
+                                .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+
+                            const validCpf = (cpf) => {
+                                if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
+                                for (let t = 9; t < 11; t++) {
+                                    let sum = 0;
+                                    for (let c = 0; c < t; c++) sum += Number(cpf[c]) * ((t + 1) - c);
+                                    const digit = ((10 * sum) % 11) % 10;
+                                    if (Number(cpf[t]) !== digit) return false;
+                                }
+                                return true;
+                            };
+
+                            const validate = () => {
+                                const digits = onlyDigits(field.value);
+                                if (digits.length === 11 && validCpf(digits)) {
+                                    field.setCustomValidity('');
+                                    return true;
+                                }
+
+                                field.setCustomValidity('Informe um CPF valido.');
+                                return false;
+                            };
+
+                            field.addEventListener('input', () => {
+                                const digits = onlyDigits(field.value).slice(0, 11);
+                                field.value = formatCpf(digits);
+                                field.setCustomValidity('');
+                            });
+
+                            form.addEventListener('submit', (event) => {
+                                if (!validate()) {
+                                    event.preventDefault();
+                                    field.reportValidity();
+                                }
+                            });
+                        })();
+                    </script>
                 </div>
             </div>
 

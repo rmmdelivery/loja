@@ -12,6 +12,7 @@ test('new users can register', function () {
     $response = $this->post('/register', [
         'name' => 'Test User',
         'email' => 'test@example.com',
+        'cpf_cnpj' => '529.982.247-25',
         'password' => 'password',
         'password_confirmation' => 'password',
         'organization_name' => 'Test Organization',

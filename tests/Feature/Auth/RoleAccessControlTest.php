@@ -34,6 +34,7 @@ test('admin cannot access users management and reports', function () {
         'organization_id' => $org->id,
         'unit_id' => $unit->id,
     ]);
+    /** @var \App\Models\User $admin */
 
     $this->actingAs($admin)
         ->get('http://role-admin-blocked_matriz.edbsystem.lvh.me:8000/gerente/usuarios')
@@ -53,6 +54,7 @@ test('admin can access remaining manager operations such as orders', function ()
         'organization_id' => $org->id,
         'unit_id' => $unit->id,
     ]);
+    /** @var \App\Models\User $admin */
 
     $this->actingAs($admin)
         ->get('http://role-admin-allowed_matriz.edbsystem.lvh.me:8000/gerente/pedidos')

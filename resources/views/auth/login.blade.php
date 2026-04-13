@@ -5,10 +5,11 @@
     <form method="POST" action="{{ route('login') }}">
         @csrf
 
-        <!-- Email Address -->
+        <!-- Email or CPF -->
         <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" />
+            <x-input-label for="email" :value="__('Email ou CPF')" />
+            <x-text-input id="email" class="block mt-1 w-full" type="text" name="email" :value="old('email')" required autofocus autocomplete="username" inputmode="email" />
+            <p class="text-xs text-gray-500 mt-1">Voce pode entrar com email ou CPF.</p>
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
@@ -44,4 +45,44 @@
             </x-primary-button>
         </div>
     </form>
+
+    <script>
+        (() => {
+            const field = document.getElementById('email');
+            if (!field) return;
+
+            const onlyDigits = (value) => value.replace(/\D+/g, '');
+            const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+
+            const validCpf = (cpf) => {
+                if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
+                for (let t = 9; t < 11; t++) {
+                    let sum = 0;
+                    for (let c = 0; c < t; c++) sum += Number(cpf[c]) * ((t + 1) - c);
+                    const digit = ((10 * sum) % 11) % 10;
+                    if (Number(cpf[t]) !== digit) return false;
+                }
+                return true;
+            };
+
+            field.form?.addEventListener('submit', (event) => {
+                const raw = field.value.trim();
+                const digits = onlyDigits(raw);
+
+                if (isEmail(raw)) {
+                    field.setCustomValidity('');
+                    return;
+                }
+
+                if (digits.length === 11 && validCpf(digits)) {
+                    field.setCustomValidity('');
+                    return;
+                }
+
+                field.setCustomValidity('Informe um email valido ou CPF valido.');
+                event.preventDefault();
+                field.reportValidity();
+            });
+        })();
+    </script>
 </x-guest-layout>

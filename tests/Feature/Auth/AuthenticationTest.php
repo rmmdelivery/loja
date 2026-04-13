@@ -24,6 +24,35 @@ test('users can authenticate using the login screen', function () {
     $response->assertRedirect('/');
 });
 
+test('users can authenticate using cpf and password', function () {
+    /** @var \Tests\TestCase $this */
+    $user = User::factory()->create([
+        'cpf_cnpj' => '52998224725',
+    ]);
+
+    $response = $this->post('/login', [
+        'email' => '529.982.247-25',
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticatedAs($user);
+    $response->assertRedirect('/');
+});
+
+test('users can not authenticate using cnpj and password', function () {
+    /** @var \Tests\TestCase $this */
+    $user = User::factory()->create([
+        'cpf_cnpj' => '04252011000110',
+    ]);
+
+    $this->post('/login', [
+        'email' => '04.252.011/0001-10',
+        'password' => 'password',
+    ]);
+
+    $this->assertGuest();
+});
+
 test('users can not authenticate with invalid password', function () {
     /** @var \Tests\TestCase $this */
     $user = User::factory()->create();

@@ -19,10 +19,15 @@ class User extends Authenticatable
     public const ROLE_GERENTE = 'gerente';
 
     protected $fillable = [
-        'name', 'email', 'password', 'role', 'organization_id', 'unit_id',
+        'name', 'email', 'cpf_cnpj', 'password', 'must_change_password', 'role', 'organization_id', 'unit_id',
     ];
 
     protected $hidden = ['password','remember_token'];
+
+    protected $casts = [
+        'email_verified_at' => 'datetime',
+        'must_change_password' => 'boolean',
+    ];
 
     public function hasRole(string|array $roles): bool
     {

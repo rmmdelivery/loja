@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Manager;
 
+use App\Rules\CpfCnpj;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreInternalUserRequest extends FormRequest
@@ -16,7 +17,16 @@ class StoreInternalUserRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'confirmed', 'min:8'],
+            'cpf_cnpj' => ['required', 'string', 'size:11', new CpfCnpj(), 'unique:users,cpf_cnpj'],
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $digits = preg_replace('/\D+/', '', (string) $this->input('cpf_cnpj'));
+
+        $this->merge([
+            'cpf_cnpj' => $digits,
+        ]);
     }
 }
