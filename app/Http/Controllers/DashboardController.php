@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use App\Services\DashboardMetricsService;
+use App\Support\Tenancy\TenantContext;
 
 class DashboardController extends Controller
 {
@@ -12,9 +13,12 @@ class DashboardController extends Controller
     {
     }
 
-    public function index(Request $request): View
+    public function index(Request $request, TenantContext $tenantContext): View
     {
-        $data = $this->dashboardMetricsService->compute();
+        $data = $this->dashboardMetricsService->compute(
+            $tenantContext->organizationId(),
+            $tenantContext->unitId()
+        );
 
         return view('dashboard', [
             'receitaDia'           => $data->receitaDia,

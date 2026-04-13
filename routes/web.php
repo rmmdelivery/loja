@@ -59,7 +59,7 @@ require __DIR__ . '/auth.php';
 | - Não usar Closure aqui. Sempre passar pelo controller para preencher os indicadores.
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'verified', 'role:adm|gerente'])->group(function () {
+Route::middleware(['auth', 'verified', 'tenant.context', 'role:adm|gerente'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 });
 

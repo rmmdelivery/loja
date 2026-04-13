@@ -3,6 +3,7 @@
     $displayUnitName = null;
     $firstName = null;
     $managedUnits = collect();
+    $managedUnitsBySlug = collect();
 
     if (auth()->check()) {
         $fullName = trim((string) auth()->user()->name);
@@ -14,6 +15,7 @@
                 ->where('active', true)
                 ->orderBy('name')
                 ->get(['id', 'name', 'slug']);
+            $managedUnitsBySlug = $managedUnits->keyBy('slug');
         }
 
         $subdomain = explode('.', request()->getHost())[0] ?? '';
@@ -21,10 +23,14 @@
         if (str_contains($subdomain, '_')) {
             [, $unitSlug] = explode('_', $subdomain, 2);
 
-            $displayUnitName = \App\Models\Unit::query()
-                ->where('organization_id', auth()->user()->organization_id)
-                ->where('slug', $unitSlug)
-                ->value('name');
+            $displayUnitName = $managedUnitsBySlug->get($unitSlug)?->name;
+
+            if (! $displayUnitName) {
+                $displayUnitName = \App\Models\Unit::query()
+                    ->where('organization_id', auth()->user()->organization_id)
+                    ->where('slug', $unitSlug)
+                    ->value('name');
+            }
 
             if (! $displayUnitName) {
                 $displayUnitName = (string) \Illuminate\Support\Str::of($unitSlug)->replace('-', ' ')->title();

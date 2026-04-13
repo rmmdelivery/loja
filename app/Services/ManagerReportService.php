@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class ManagerReportService
@@ -11,11 +12,16 @@ class ManagerReportService
      */
     public function buildReportData(int $year, bool $compare, int $organizationId, int $unitId): array
     {
+        $cacheKey = "report:data:org:{$organizationId}:unit:{$unitId}:year:{$year}:compare:" . ($compare ? '1' : '0');
+
+        return Cache::remember($cacheKey, now()->addSeconds(60), function () use ($year, $compare, $organizationId, $unitId): array {
         $prevYear = $year - 1;
         $monthLabels = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
-        $schema = DB::getSchemaBuilder();
-        $has = fn (string $column): bool => $schema->hasColumn('order_items', $column);
+        $columns = Cache::remember('report:order_items:columns', now()->addHours(6), function (): array {
+            return DB::getSchemaBuilder()->getColumnListing('order_items');
+        });
+        $has = fn (string $column): bool => in_array($column, $columns, true);
 
         $priceCol = $has('price') ? 'price' : ($has('unit_price') ? 'unit_price' : null);
         $qtyCol = $has('quantity') ? 'quantity' : ($has('qty') ? 'qty' : null);
@@ -238,5 +244,6 @@ class ManagerReportService
                 'abandoned' => array_values($abandoned),
             ],
         ];
+        });
     }
 }
