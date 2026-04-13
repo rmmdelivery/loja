@@ -3,17 +3,18 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
+use App\Http\Requests\Auth\RegisterUserRequest;
+use App\Services\UserRegistrationWithOrganizationService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules;
 use Illuminate\View\View;
 
 class RegisteredUserController extends Controller
 {
+    public function __construct(private readonly UserRegistrationWithOrganizationService $registrationService)
+    {
+    }
+
     /**
      * Display the registration view.
      */
@@ -27,36 +28,43 @@ class RegisteredUserController extends Controller
      *
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function store(Request $request): RedirectResponse
+    public function store(RegisterUserRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name'     => ['required', 'string', 'max:255'],
-            'email'    => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-        ]);
+        $validated = $request->validated();
 
-        // Cria o usuário como cliente
-        $user = User::create([
-            'name'     => $validated['name'],
-            'email'    => $validated['email'],
-            'password' => Hash::make($validated['password']),
-            'role'     => 'cliente',
-        ]);
+        // Registrar usuário com sua própria organização
+        $user = $this->registrationService->register($validated);
 
         event(new Registered($user));
 
-        // Loga o usuário
-        Auth::login($user);
-        $request->session()->regenerate();
+        // Redirecionar para o tenant no domínio correto por ambiente.
+        $isProduction = app()->environment('production');
+        $baseDomain = $isProduction
+            ? (string) config('tenancy.domains.production', 'ebdsystem.com.br')
+            : (string) config('tenancy.domains.development', 'edbsystem.lvh.me');
+        $scheme = $isProduction
+            ? (string) config('tenancy.schemes.production', 'https')
+            : (string) config('tenancy.schemes.development', 'http');
 
-        // Verifica se o usuário é staff
-        $isStaff = method_exists($user, 'hasRole')
-            ? ($user->hasRole('gerente') || $user->hasRole('adm'))
-            : in_array($user->role, ['gerente', 'adm'], true);
+        if (! $isProduction) {
+            $port = config('tenancy.ports.development');
+            $portSuffix = ! empty($port) ? ":{$port}" : '';
+            $tenantUrl = "{$scheme}://{$baseDomain}{$portSuffix}/login";
 
-        // Redireciona staff para dashboard e cliente para welcome
-        return $isStaff
-            ? redirect()->intended(route('dashboard'))
-            : redirect()->route('welcome');
+            return redirect()->away($tenantUrl)
+                ->with('success', 'Organização criada com sucesso!');
+        }
+
+        $port = config('tenancy.ports.production');
+        $tenantHost = "{$validated['organization_slug']}_matriz.{$baseDomain}";
+
+        $tenantUrl = "{$scheme}://{$tenantHost}";
+        if (! empty($port)) {
+            $tenantUrl .= ":{$port}";
+        }
+        $tenantUrl .= '/login';
+
+        return redirect()->away($tenantUrl)
+            ->with('success', 'Organização criada com sucesso!');
     }
 }

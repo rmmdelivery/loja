@@ -2,19 +2,23 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Address\StoreAddressRequest;
+use App\Http\Requests\Address\UpdateAddressRequest;
 use App\Models\Address;
+use App\Services\AddressService;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class AddressController extends Controller
 {
+    public function __construct(private readonly AddressService $addressService)
+    {
+    }
+
     public function index(Request $request)
     {
         $this->authorize('viewAny', Address::class);
 
-        $addresses = Address::where('user_id', $request->user()->id)
-            ->latest()
-            ->paginate(10);
+        $addresses = $this->addressService->listByUser($request->user()->id);
 
         return view('enderecos.index', compact('addresses'));
     }
@@ -23,8 +27,7 @@ class AddressController extends Controller
     {
         $this->authorize('create', Address::class);
 
-        // se já tem endereço, vai para editar
-        $existing = Address::where('user_id', $request->user()->id)->first();
+        $existing = $this->addressService->firstByUser($request->user()->id);
         if ($existing) {
             return redirect()->route('enderecos.edit', $existing)
                 ->with('status', 'Você já possui um endereço. Edite-o abaixo.');
@@ -33,25 +36,12 @@ class AddressController extends Controller
         return view('enderecos.create');
     }
 
-    public function store(Request $request)
+    public function store(StoreAddressRequest $request)
     {
         $this->authorize('create', Address::class);
 
         $userId = $request->user()->id;
-
-        $data = $request->validate([
-            'user_id'    => ['required', Rule::in([$userId])], // só pode salvar para si
-            'logradouro' => ['required','string','max:255'],
-            'numero'     => ['required','string','max:50'],
-            'complemento'=> ['nullable','string','max:255'],
-            'bairro'     => ['required','string','max:120'],
-            'cidade'     => ['required','string','max:120'],
-            'estado'     => ['required','string','size:2'],
-            'cep'        => ['required','regex:/^\d{5}-?\d{3}$/'],
-        ], [
-            'user_id.in' => 'O endereço só pode ser criado para o próprio usuário.',
-            'cep.regex'  => 'Informe um CEP válido (00000-000).',
-        ]);
+        $data = $request->validated();
 
         // impede duplicidade (em caso de corrida)
         if (Address::where('user_id', $userId)->exists()) {
@@ -59,7 +49,7 @@ class AddressController extends Controller
                 ->with('error', 'Você já possui um endereço cadastrado.');
         }
 
-        Address::create($data);
+        $this->addressService->create($data);
 
         return redirect()->route('enderecos.index')
             ->with('success', 'Endereço cadastrado com sucesso!');
@@ -72,27 +62,11 @@ class AddressController extends Controller
         return view('enderecos.edit', ['address' => $endereco]);
     }
 
-    public function update(Request $request, Address $endereco)
+    public function update(UpdateAddressRequest $request, Address $endereco)
     {
         $this->authorize('update', $endereco);
 
-        $userId = $request->user()->id;
-
-        $data = $request->validate([
-            'user_id'    => ['required', Rule::in([$userId])],
-            'logradouro' => ['required','string','max:255'],
-            'numero'     => ['required','string','max:50'],
-            'complemento'=> ['nullable','string','max:255'],
-            'bairro'     => ['required','string','max:120'],
-            'cidade'     => ['required','string','max:120'],
-            'estado'     => ['required','string','size:2'],
-            'cep'        => ['required','regex:/^\d{5}-?\d{3}$/'],
-        ], [
-            'user_id.in' => 'O endereço só pode ser atualizado pelo próprio usuário.',
-            'cep.regex'  => 'Informe um CEP válido (00000-000).',
-        ]);
-
-        $endereco->update($data);
+        $this->addressService->update($endereco, $request->validated());
 
         return redirect()->route('enderecos.index')->with('success', 'Endereço atualizado!');
     }
@@ -101,7 +75,7 @@ class AddressController extends Controller
     {
         $this->authorize('delete', $endereco);
 
-        $endereco->delete();
+        $this->addressService->delete($endereco);
 
         return redirect()->route('enderecos.index')->with('success', 'Endereço excluído.');
     }

@@ -59,21 +59,19 @@
                     {{-- LISTA MOBILE (CARDS) — visível < sm --}}
                     <div class="space-y-3 sm:hidden">
                         @forelse ($orders as $o)
-                            @php
-                                $payBadge = match($o->status) {
-                                    'pending'   => 'bg-yellow-100 text-yellow-800',
-                                    'paid'      => 'bg-green-100 text-green-800',
-                                    'cancelled' => 'bg-red-100 text-red-800',
-                                    default     => 'bg-gray-100 text-gray-800'
-                                };
-                            @endphp
                             <div class="rounded-lg border border-gray-200 p-3">
                                 <div class="flex items-start justify-between gap-3">
                                     <div>
                                         <div class="font-semibold text-gray-900">#{{ $o->id }}</div>
                                         <div class="text-xs text-gray-500">{{ $o->created_at?->format('d/m/Y H:i') }}</div>
                                     </div>
-                                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs {{ $payBadge }}">
+                                    <span @class([
+                                        'inline-flex items-center px-2 py-1 rounded-full text-xs',
+                                        'bg-yellow-100 text-yellow-800' => $o->status === 'pending',
+                                        'bg-green-100 text-green-800' => $o->status === 'paid',
+                                        'bg-red-100 text-red-800' => $o->status === 'cancelled',
+                                        'bg-gray-100 text-gray-800' => !in_array($o->status, ['pending', 'paid', 'cancelled']),
+                                    ])>
                                         {{ $o->status_label }}
                                     </span>
                                 </div>
@@ -142,14 +140,6 @@
                                 </thead>
                                 <tbody class="divide-y">
                                     @forelse ($orders as $o)
-                                        @php
-                                            $payBadge = match($o->status) {
-                                                'pending'   => 'bg-yellow-100 text-yellow-800',
-                                                'paid'      => 'bg-green-100 text-green-800',
-                                                'cancelled' => 'bg-red-100 text-red-800',
-                                                default     => 'bg-gray-100 text-gray-800'
-                                            };
-                                        @endphp
                                         <tr class="align-top">
                                             <td class="py-3 pr-4 font-medium">#{{ $o->id }}</td>
                                             <td class="py-3 pr-4 whitespace-nowrap">{{ $o->created_at?->format('d/m/Y H:i') }}</td>
@@ -161,7 +151,13 @@
                                                 R$ {{ number_format($o->total,2,',','.') }}
                                             </td>
                                             <td class="py-3 pr-4">
-                                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs {{ $payBadge }}">
+                                                <span @class([
+                                                    'inline-flex items-center px-2 py-1 rounded-full text-xs',
+                                                    'bg-yellow-100 text-yellow-800' => $o->status === 'pending',
+                                                    'bg-green-100 text-green-800' => $o->status === 'paid',
+                                                    'bg-red-100 text-red-800' => $o->status === 'cancelled',
+                                                    'bg-gray-100 text-gray-800' => !in_array($o->status, ['pending', 'paid', 'cancelled']),
+                                                ])>
                                                     {{ $o->status_label }}
                                                 </span>
                                             </td>

@@ -15,12 +15,6 @@
         </div>
     </x-slot>
 
-    @php
-        $q      = request('q');
-        $active = request('active'); // '1', '0' ou null
-        $stock  = request('stock');  // 'in', 'out' ou null
-    @endphp
-
     <div class="py-4">
         <div class="mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8">
             @if (session('success') || session('status'))
@@ -42,21 +36,21 @@
                         <input
                             type="text"
                             name="q"
-                            value="{{ $q }}"
+                            value="{{ request('q') }}"
                             placeholder="Buscar: nome, SKU"
                             class="sm:col-span-2 rounded-md border-gray-300 w-full"
                         />
 
                         <select name="active" class="rounded-md border-gray-300 w-full">
                             <option value="">Ativo (todos)</option>
-                            <option value="1" @selected($active === '1')>Ativos</option>
-                            <option value="0" @selected($active === '0')>Inativos</option>
+                            <option value="1" @selected(request('active') === '1')>Ativos</option>
+                            <option value="0" @selected(request('active') === '0')>Inativos</option>
                         </select>
 
                         <select name="stock" class="rounded-md border-gray-300 w-full">
                             <option value="">Estoque (todos)</option>
-                            <option value="in"  @selected($stock === 'in')>Com estoque</option>
-                            <option value="out" @selected($stock === 'out')>Sem estoque</option>
+                            <option value="in"  @selected(request('stock') === 'in')>Com estoque</option>
+                            <option value="out" @selected(request('stock') === 'out')>Sem estoque</option>
                         </select>
 
                         <x-primary-button class="w-full sm:w-auto justify-center">Filtrar</x-primary-button>
@@ -117,7 +111,7 @@
                                     @csrf @method('DELETE')
                                     <button
                                         class="w-full inline-flex justify-center rounded-md border px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
-                                        onclick="return confirm('Remover este produto?')"
+                                        data-confirm-message="Remover este produto?"
                                     >
                                         Excluir
                                     </button>
@@ -167,7 +161,7 @@
                                         <a href="{{ route('adm.produtos.edit', $p) }}" class="text-indigo-600 hover:text-indigo-800 text-sm">Editar</a>
                                         <form action="{{ route('adm.produtos.destroy', $p) }}" method="POST" class="inline">
                                             @csrf @method('DELETE')
-                                            <button class="text-red-600 hover:text-red-800 text-sm" onclick="return confirm('Remover este produto?')">Excluir</button>
+                                            <button class="text-red-600 hover:text-red-800 text-sm" data-confirm-message="Remover este produto?">Excluir</button>
                                         </form>
                                     </div>
                                 </td>

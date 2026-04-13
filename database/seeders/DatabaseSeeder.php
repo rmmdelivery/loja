@@ -13,11 +13,25 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // Criar organização e units
+        $this->call(OrganizationSeeder::class);
+
         // User::factory(10)->create();
 
-        User::factory()->create([
+        $user = User::factory()->create([
             'name' => 'Test User',
             'email' => 'test@example.com',
         ]);
+
+        // Associar usuário à organização padrão e sua headquarters
+        $org = \App\Models\Organization::where('slug', 'loja')->first();
+        $unit = $org->headquarters();
+
+        if ($org && $unit) {
+            $user->update([
+                'organization_id' => $org->id,
+                'unit_id' => $unit->id,
+            ]);
+        }
     }
 }

@@ -3,27 +3,32 @@
 namespace App\Http\Controllers\Manager;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Manager\StoreInternalUserRequest;
+use App\Http\Requests\Manager\UpdateUserRoleRequest;
 use App\Models\User;
+use App\Services\ManagerUserService;
+use App\Support\Tenancy\TenantContext;
+use DomainException;
 use Illuminate\Http\Request;
 
 class UserController extends Controller
 {
-    public function index(Request $request)
+    public function __construct(private readonly ManagerUserService $managerUserService)
     {
-        $q = User::query()
-            ->when($request->filled('q'), function ($qq) use ($request) {
-                $k = (string) $request->get('q', '');
-                $qq->where(function ($w) use ($k) {
-                    $w->where('name', 'like', "%{$k}%")
-                      ->orWhere('email', 'like', "%{$k}%");
-                });
-            })
-            ->when($request->filled('role') && in_array($request->get('role'), [
-                User::ROLE_CLIENTE, User::ROLE_ADM, User::ROLE_GERENTE
-            ], true), fn($qq) => $qq->where('role', $request->get('role')))
-            ->orderByDesc('id');
+    }
 
-        $users = $q->paginate(12)->withQueryString();
+    public function index(Request $request, TenantContext $tenantContext)
+    {
+        $filters = [
+            'q' => $request->get('q', ''),
+            'role' => $request->get('role', ''),
+        ];
+
+        $users = $this->managerUserService->list(
+            $filters,
+            $tenantContext->organizationId(),
+            $tenantContext->unitId()
+        );
 
         if ($request->wantsJson()) {
             return response()->json($users);
@@ -38,34 +43,23 @@ class UserController extends Controller
         ]);
     }
 
-    public function update(Request $request, User $user)
+    public function update(UpdateUserRoleRequest $request, User $user, TenantContext $tenantContext)
     {
-        // validação inline (equivalente ao FormRequest)
-        $data = $request->validate([
-            'role' => 'required|in:'.implode(',', [
-                User::ROLE_CLIENTE,
-                User::ROLE_ADM,
-                User::ROLE_GERENTE,
-            ]),
-        ]);
-
-        $auth    = $request->user();
-        $newRole = $data['role'];
-
-        // impedir auto-rebaixamento
-        if ($auth->id === $user->id && $newRole !== User::ROLE_GERENTE) {
-            return $this->fail($request, 'Você não pode remover seu próprio papel de gerente.');
-        }
-
-        // garantir pelo menos 1 gerente
-        if ($user->role === User::ROLE_GERENTE && $newRole !== User::ROLE_GERENTE) {
-            $gerentes = User::where('role', User::ROLE_GERENTE)->count();
-            if ($gerentes <= 1) {
-                return $this->fail($request, 'Deve existir pelo menos um gerente no sistema.');
+        try {
+            $this->managerUserService->updateRole(
+                $request->user(),
+                $user,
+                (string) $request->validated('role'),
+                $tenantContext->organizationId(),
+                $tenantContext->unitId()
+            );
+        } catch (DomainException $exception) {
+            if ($request->wantsJson()) {
+                return response()->json(['message' => $exception->getMessage()], 422);
             }
-        }
 
-        $user->update(['role' => $newRole]);
+            return back()->withErrors(['role' => $exception->getMessage()])->withInput();
+        }
 
         if ($request->wantsJson()) {
             return response()->json($user->fresh());
@@ -74,11 +68,19 @@ class UserController extends Controller
         return back()->with('status', 'Papel atualizado com sucesso!');
     }
 
-    protected function fail(Request $request, string $message)
+    public function store(StoreInternalUserRequest $request, TenantContext $tenantContext)
     {
+        $this->managerUserService->createInternalAdmin(
+            $request->user(),
+            $request->validated(),
+            $tenantContext->organizationId(),
+            $tenantContext->unitId()
+        );
+
         if ($request->wantsJson()) {
-            return response()->json(['message' => $message], 422);
+            return response()->json(['message' => 'Usuário interno criado com papel administrador.'], 201);
         }
-        return back()->withErrors(['role' => $message])->withInput();
+
+        return back()->with('status', 'Usuário interno criado com papel administrador.');
     }
 }

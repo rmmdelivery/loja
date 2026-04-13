@@ -25,6 +25,70 @@
                 </div>
             @endif
 
+            {{-- Cadastro interno de usuário (nasce como administrador) --}}
+            <div class="bg-white shadow-sm sm:rounded-lg mb-4">
+                <div class="p-4 sm:p-5">
+                    <h3 class="text-base font-semibold text-gray-900">Cadastrar Usuário Interno</h3>
+                    <p class="mt-1 text-sm text-gray-500">Novo usuário será criado com papel Administrador no tenant atual.</p>
+
+                    <form method="POST" action="{{ route('gerente.usuarios.store') }}" class="mt-4 grid gap-3 sm:grid-cols-4">
+                        @csrf
+
+                        <div class="sm:col-span-1">
+                            <label for="internal_name" class="block text-sm font-medium text-gray-700">Nome</label>
+                            <input
+                                id="internal_name"
+                                type="text"
+                                name="name"
+                                value="{{ old('name') }}"
+                                class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                required
+                            >
+                        </div>
+
+                        <div class="sm:col-span-1">
+                            <label for="internal_email" class="block text-sm font-medium text-gray-700">E-mail</label>
+                            <input
+                                id="internal_email"
+                                type="email"
+                                name="email"
+                                value="{{ old('email') }}"
+                                class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                required
+                            >
+                        </div>
+
+                        <div class="sm:col-span-1">
+                            <label for="internal_password" class="block text-sm font-medium text-gray-700">Senha</label>
+                            <input
+                                id="internal_password"
+                                type="password"
+                                name="password"
+                                class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                required
+                            >
+                        </div>
+
+                        <div class="sm:col-span-1">
+                            <label for="internal_password_confirmation" class="block text-sm font-medium text-gray-700">Confirmar senha</label>
+                            <input
+                                id="internal_password_confirmation"
+                                type="password"
+                                name="password_confirmation"
+                                class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                required
+                            >
+                        </div>
+
+                        <div class="sm:col-span-4 flex justify-end">
+                            <button class="inline-flex items-center rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
+                                + Criar Administrador
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
             {{-- Filtros --}}
             <div class="bg-white shadow-sm sm:rounded-lg mb-4">
                 <div class="p-4 sm:p-5">
@@ -75,15 +139,6 @@
                 </div>
             </div>
 
-            @php
-                $labels = ['cliente'=>'Cliente','adm'=>'Administrador','gerente'=>'Gerente'];
-                $badges = [
-                    'cliente' => 'bg-gray-100 text-gray-700',
-                    'adm' => 'bg-amber-50 text-amber-700',
-                    'gerente' => 'bg-indigo-50 text-indigo-700'
-                ];
-            @endphp
-
             {{-- LISTA MOBILE (CARDS) — visível < sm --}}
             <div class="sm:hidden space-y-3">
                 @forelse ($users as $u)
@@ -94,8 +149,13 @@
                                 <div class="text-xs text-gray-500 truncate">{{ $u->email }}</div>
                                 <div class="mt-0.5 text-[11px] text-gray-400">#{{ $u->id }}</div>
                             </div>
-                            <span class="shrink-0 text-xs rounded-full px-2 py-1 {{ $badges[$u->role] }}">
-                                {{ $labels[$u->role] }}
+                            <span @class([
+                                'shrink-0 text-xs rounded-full px-2 py-1',
+                                'bg-gray-100 text-gray-700' => $u->role === 'cliente',
+                                'bg-amber-50 text-amber-700' => $u->role === 'adm',
+                                'bg-indigo-50 text-indigo-700' => $u->role === 'gerente',
+                            ])>
+                                {{ $u->role === 'adm' ? 'Administrador' : ($u->role === 'gerente' ? 'Gerente' : 'Cliente') }}
                             </span>
                         </div>
 
@@ -105,15 +165,10 @@
                             <select
                                 name="role"
                                 class="rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
-                                @if(auth()->id() === $u->id) onchange="this.value='gerente'" @endif
                             >
-                                @foreach ($labels as $value => $label)
-                                    <option value="{{ $value }}"
-                                        @selected($u->role === $value)
-                                        @if(auth()->id() === $u->id && $value !== 'gerente') disabled @endif>
-                                        {{ $label }}
-                                    </option>
-                                @endforeach
+                                <option value="cliente" @selected($u->role === 'cliente') @if(auth()->id() === $u->id) disabled @endif>Cliente</option>
+                                <option value="adm" @selected($u->role === 'adm') @if(auth()->id() === $u->id) disabled @endif>Administrador</option>
+                                <option value="gerente" @selected($u->role === 'gerente')>Gerente</option>
                             </select>
 
                             <button class="xs:col-span-2 inline-flex items-center justify-center rounded-md bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700">
@@ -163,15 +218,10 @@
                                                 <select
                                                     name="role"
                                                     class="rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
-                                                    @if(auth()->id() === $u->id) onchange="this.value='gerente'" @endif
                                                 >
-                                                    @foreach ($labels as $value => $label)
-                                                        <option value="{{ $value }}"
-                                                            @selected($u->role === $value)
-                                                            @if(auth()->id() === $u->id && $value !== 'gerente') disabled @endif>
-                                                            {{ $label }}
-                                                        </option>
-                                                    @endforeach
+                                                    <option value="cliente" @selected($u->role === 'cliente') @if(auth()->id() === $u->id) disabled @endif>Cliente</option>
+                                                    <option value="adm" @selected($u->role === 'adm') @if(auth()->id() === $u->id) disabled @endif>Administrador</option>
+                                                    <option value="gerente" @selected($u->role === 'gerente')>Gerente</option>
                                                 </select>
 
                                                 <button class="inline-flex items-center rounded-md bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700">
@@ -181,8 +231,13 @@
                                         </td>
 
                                         <td class="px-4 py-3 text-right whitespace-nowrap">
-                                            <span class="text-xs rounded-full px-2 py-1 {{ $badges[$u->role] }}">
-                                                {{ $labels[$u->role] }}
+                                            <span @class([
+                                                'text-xs rounded-full px-2 py-1',
+                                                'bg-gray-100 text-gray-700' => $u->role === 'cliente',
+                                                'bg-amber-50 text-amber-700' => $u->role === 'adm',
+                                                'bg-indigo-50 text-indigo-700' => $u->role === 'gerente',
+                                            ])>
+                                                {{ $u->role === 'adm' ? 'Administrador' : ($u->role === 'gerente' ? 'Gerente' : 'Cliente') }}
                                             </span>
                                         </td>
                                     </tr>

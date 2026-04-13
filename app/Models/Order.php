@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Order extends Model
 {
     protected $fillable = [
+        'organization_id',
+        'unit_id',
         'user_id',
         'status',
         'fulfillment_status',
@@ -40,6 +43,13 @@ class Order extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    // --- Scopes ---
+    public function scopeTenant(Builder $query, int $organizationId, int $unitId): Builder
+    {
+        return $query->where('organization_id', $organizationId)
+                     ->where('unit_id', $unitId);
     }
 
     // --- Helpers ---

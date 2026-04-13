@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -16,6 +17,8 @@ class SupportTicket extends Model
     protected $fillable = [
         'user_id',
         'order_id',
+        'organization_id',
+        'unit_id',
         'status',     // pode vir 'open', 'aberto', 'closed', 'fechado'
         'subject',    // sua tabela tem essa coluna (nullable)
         'closed_at',
@@ -48,6 +51,12 @@ class SupportTicket extends Model
     }
 
     // --- SCOPES ÚTEIS ---
+    public function scopeTenant(Builder $query, int $organizationId, int $unitId): Builder
+    {
+        return $query->where('organization_id', $organizationId)
+                     ->where('unit_id', $unitId);
+    }
+
     public function scopeOpen($q)
     {
         return $q->whereIn('status', ['open', 'aberto']);

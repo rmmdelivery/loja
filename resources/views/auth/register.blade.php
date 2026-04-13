@@ -16,6 +16,21 @@
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
+        <!-- Organization Name -->
+        <div class="mt-4">
+            <x-input-label for="organization_name" :value="__('Nome da Organização')" />
+            <x-text-input id="organization_name" class="block mt-1 w-full" type="text" name="organization_name" :value="old('organization_name')" required autocomplete="organization" />
+            <x-input-error :messages="$errors->get('organization_name')" class="mt-2" />
+        </div>
+
+        <!-- Organization Slug -->
+        <div class="mt-4">
+            <x-input-label for="organization_slug" :value="__('Slug da Organização')" />
+            <x-text-input id="organization_slug" class="block mt-1 w-full" type="text" name="organization_slug" :value="old('organization_slug')" required autocomplete="off" />
+            <p class="text-xs text-gray-500 mt-1">{{ __('Apenas letras, números e hífens. Será usado na URL: slug.ebdsystem.com.br') }}</p>
+            <x-input-error :messages="$errors->get('organization_slug')" class="mt-2" />
+        </div>
+
         <!-- Password -->
         <div class="mt-4">
             <x-input-label for="password" :value="__('Password')" />

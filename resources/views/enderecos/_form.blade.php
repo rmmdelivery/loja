@@ -1,12 +1,3 @@
-@php
-    /** @var \App\Models\Address|null $address */
-    $address = $address ?? null;
-    $old = fn($k, $default='') => old($k, $address->{$k} ?? $default);
-
-    // UFs do Brasil
-    $ufs = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
-@endphp
-
 {{-- mensagens de feedback (opcionalmente o wrapper pode exibir também) --}}
 @if (session('success'))
     <div class="mb-4 rounded-lg bg-green-50 text-green-800 px-4 py-3 border border-green-200">
@@ -35,35 +26,35 @@
     <div class="md:col-span-4">
         <x-input-label value="Logradouro" />
         <x-text-input name="logradouro" type="text" class="mt-1 block w-full"
-                      value="{{ $old('logradouro') }}" required />
+                      value="{{ old('logradouro', $address->logradouro ?? '') }}" required />
         <x-input-error :messages="$errors->get('logradouro')" class="mt-2" />
     </div>
 
     <div class="md:col-span-2">
         <x-input-label value="Número" />
         <x-text-input name="numero" type="text" class="mt-1 block w-full"
-                      value="{{ $old('numero') }}" required />
+                      value="{{ old('numero', $address->numero ?? '') }}" required />
         <x-input-error :messages="$errors->get('numero')" class="mt-2" />
     </div>
 
     <div class="md:col-span-3">
         <x-input-label value="Complemento (opcional)" />
         <x-text-input name="complemento" type="text" class="mt-1 block w-full"
-                      value="{{ $old('complemento') }}" />
+                      value="{{ old('complemento', $address->complemento ?? '') }}" />
         <x-input-error :messages="$errors->get('complemento')" class="mt-2" />
     </div>
 
     <div class="md:col-span-3">
         <x-input-label value="Bairro" />
         <x-text-input name="bairro" type="text" class="mt-1 block w-full"
-                      value="{{ $old('bairro') }}" required />
+                      value="{{ old('bairro', $address->bairro ?? '') }}" required />
         <x-input-error :messages="$errors->get('bairro')" class="mt-2" />
     </div>
 
     <div class="md:col-span-3">
         <x-input-label value="Cidade" />
         <x-text-input name="cidade" type="text" class="mt-1 block w-full"
-                      value="{{ $old('cidade') }}" required />
+                      value="{{ old('cidade', $address->cidade ?? '') }}" required />
         <x-input-error :messages="$errors->get('cidade')" class="mt-2" />
     </div>
 
@@ -71,8 +62,8 @@
         <x-input-label value="UF" />
         <select name="estado" class="mt-1 w-full rounded-md border-gray-300" required>
             <option value="">Selecione</option>
-            @foreach ($ufs as $uf)
-                <option value="{{ $uf }}" @selected(strtoupper($old('estado')) === $uf)>{{ $uf }}</option>
+            @foreach (['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'] as $uf)
+                <option value="{{ $uf }}" @selected(strtoupper(old('estado', $address->estado ?? '')) === $uf)>{{ $uf }}</option>
             @endforeach
         </select>
         <x-input-error :messages="$errors->get('estado')" class="mt-2" />
@@ -81,7 +72,7 @@
     <div class="md:col-span-2">
         <x-input-label value="CEP" />
         <x-text-input name="cep" type="text" class="mt-1 block w-full"
-                      value="{{ $old('cep') }}" placeholder="00000-000"
+                      value="{{ old('cep', $address->cep ?? '') }}" placeholder="00000-000"
                       pattern="\d{5}-?\d{3}" title="CEP no formato 00000-000" required />
         <x-input-error :messages="$errors->get('cep')" class="mt-2" />
     </div>

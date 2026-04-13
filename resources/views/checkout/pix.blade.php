@@ -51,7 +51,7 @@
                                 id="pix-code"
                                 readonly
                                 rows="8"
-                                class="mt-2 w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0 text-sm"
+                                class="pix-code mt-2 w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0 text-sm"
                             >{{ $payload }}</textarea>
 
                             {{-- Botão copiar com feedback acessível --}}
@@ -59,13 +59,14 @@
                                 <button
                                     type="button"
                                     id="copy-btn"
+                                    data-pix-copy-btn
                                     data-clipboard-text="{{ $payload }}"
                                     class="w-full xs:w-auto inline-flex items-center justify-center rounded-md bg-pink-600 px-4 py-2 text-sm font-semibold text-white hover:bg-pink-700"
                                 >
                                     Copiar código
                                 </button>
 
-                                <span id="copy-feedback" class="hidden text-sm text-green-700 xs:self-center" role="status" aria-live="polite">
+                                <span id="copy-feedback" data-pix-feedback class="hidden text-sm text-green-700 xs:self-center" role="status" aria-live="polite">
                                     Código copiado!
                                 </span>
                             </div>
@@ -97,43 +98,4 @@
         </div>
     </div>
 
-    {{-- Script de cópia (sem depender de backticks no onclick) --}}
-    <script>
-        (function () {
-            const btn = document.getElementById('copy-btn');
-            const fb  = document.getElementById('copy-feedback');
-            if (!btn) return;
-
-            btn.addEventListener('click', async () => {
-                const text = btn.getAttribute('data-clipboard-text') || '';
-                try {
-                    if (navigator.clipboard && window.isSecureContext) {
-                        await navigator.clipboard.writeText(text);
-                    } else {
-                        // Fallback: cria um textarea temporário
-                        const ta = document.createElement('textarea');
-                        ta.value = text;
-                        ta.style.position = 'fixed';
-                        ta.style.left = '-9999px';
-                        document.body.appendChild(ta);
-                        ta.focus();
-                        ta.select();
-                        document.execCommand('copy');
-                        document.body.removeChild(ta);
-                    }
-                    if (fb) {
-                        fb.classList.remove('hidden');
-                        fb.textContent = 'Código copiado!';
-                        setTimeout(() => fb.classList.add('hidden'), 2500);
-                    }
-                } catch (e) {
-                    if (fb) {
-                        fb.classList.remove('hidden');
-                        fb.textContent = 'Não foi possível copiar. Selecione o texto e copie manualmente.';
-                        setTimeout(() => fb.classList.add('hidden'), 3000);
-                    }
-                }
-            }, { passive: true });
-        })();
-    </script>
 </x-app-layout>

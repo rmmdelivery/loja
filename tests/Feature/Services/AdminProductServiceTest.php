@@ -1,0 +1,85 @@
+<?php
+
+use App\Models\Organization;
+use App\Models\Product;
+use App\Models\Unit;
+use App\Services\AdminProductService;
+
+it('creates product with generated slug and active normalization', function () {
+    $service = app(AdminProductService::class);
+
+    $organization = Organization::create([
+        'name' => 'Org Produtos',
+        'slug' => 'org-produtos',
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $unit = Unit::create([
+        'organization_id' => $organization->id,
+        'name' => 'Matriz',
+        'slug' => 'matriz',
+        'is_headquarters' => true,
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $product = $service->create([
+        'name' => 'Notebook X',
+        'sku' => 'NB-X-01',
+        'description' => 'Produto de teste',
+        'price' => 5500.90,
+        'cost_price' => 3000.10,
+        'stock' => 5,
+        'active' => 1,
+        'image_url' => 'https://example.com/notebook.png',
+    ], null, $organization->id, $unit->id);
+
+    expect($product->slug)->not->toBe('')
+        ->and($product->active)->toBeTrue();
+});
+
+it('updates and deletes product', function () {
+    $service = app(AdminProductService::class);
+
+    $organization = Organization::create([
+        'name' => 'Org Produtos 2',
+        'slug' => 'org-produtos-2',
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $unit = Unit::create([
+        'organization_id' => $organization->id,
+        'name' => 'Matriz',
+        'slug' => 'matriz',
+        'is_headquarters' => true,
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $product = Product::create([
+        'organization_id' => $organization->id,
+        'unit_id' => $unit->id,
+        'name' => 'Mouse',
+        'slug' => 'mouse-abcde',
+        'sku' => 'MOU-01',
+        'description' => null,
+        'price' => 50,
+        'cost_price' => 20,
+        'stock' => 12,
+        'active' => true,
+    ]);
+
+    $service->update($product, [
+        'name' => 'Mouse Gamer',
+        'active' => false,
+    ], null, $organization->id, $unit->id);
+
+    expect($product->fresh()->name)->toBe('Mouse Gamer')
+        ->and($product->fresh()->active)->toBeFalse();
+
+    $service->delete($product->fresh(), $organization->id, $unit->id);
+
+    expect(Product::query()->count())->toBe(0);
+});

@@ -3,24 +3,27 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Customer\StoreCustomerOrderRequest;
 use App\Models\Order;
+use App\Services\CustomerOrderService;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class OrderController extends Controller
 {
+    public function __construct(
+        private readonly CustomerOrderService $orderService,
+        private readonly TenantContext $tenantContext
+    )
+    {
+    }
+
     /**
      * Lista os pedidos do cliente autenticado, incluindo o último ticket (SAC) de cada pedido.
      */
     public function index(Request $request)
     {
-        $orders = Order::where('user_id', $request->user()->id)
-            ->with(['tickets' => function ($query) {
-                $query->latest()->limit(1); // Carrega apenas o ticket mais recente
-            }])
-            ->latest()
-            ->paginate(10)
-            ->withQueryString();
+        $orders = $this->orderService->listByUser($this->tenantContext);
 
         return view('customer.orders.index', compact('orders'));
     }
@@ -28,15 +31,12 @@ class OrderController extends Controller
     /**
      * Cria um novo pedido para o usuário autenticado.
      */
-    public function store(Request $request)
+    public function store(StoreCustomerOrderRequest $request)
     {
-        $userId = Auth::id();
-
-        $order = Order::create([
-            'user_id' => $userId,
-            'total'   => $request->input('total', 0), // Em breve: total real do carrinho
-            'status'  => 'novo',
-        ]);
+        $order = $this->orderService->createBasicOrder(
+            $this->tenantContext,
+            (float) $request->validated('total', 0)
+        );
 
         return response()->json($order, 201);
     }
@@ -46,9 +46,9 @@ class OrderController extends Controller
      */
     public function show(Request $request, Order $pedido)
     {
-        $this->authorizeView($pedido);
+        $this->authorize('view', $pedido);
 
-        $pedido->load(['items.product']);
+        $pedido = $this->orderService->loadDetails($this->tenantContext, $pedido);
 
         return view('customer.orders.show', ['order' => $pedido]);
     }
@@ -56,28 +56,14 @@ class OrderController extends Controller
     /**
      * Rastreia um pedido com base no código de rastreio.
      */
-    public function track(string $code)
+    public function track(Request $request, string $code)
     {
-        $userId = Auth::id();
-
-        $order = Order::where('user_id', $userId)
-                      ->where('tracking_code', $code)
-                      ->firstOrFail();
+        $order = $this->orderService->findByTrackingCode($this->tenantContext, $code);
 
         return response()->json([
             'tracking_code' => $order->tracking_code,
             'status'        => $order->status,
             'updated_at'    => $order->updated_at,
         ]);
-    }
-
-    /**
-     * Verifica se o pedido pertence ao usuário autenticado.
-     */
-    protected function authorizeView(Order $order): void
-    {
-        if ($order->user_id !== Auth::id()) {
-            abort(403, 'Acesso negado.');
-        }
     }
 }

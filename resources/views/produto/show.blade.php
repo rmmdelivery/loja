@@ -33,7 +33,8 @@
                                     loading="lazy"
                                     decoding="async"
                                     fetchpriority="low"
-                                    onerror="this.onerror=null;this.src='https://picsum.photos/seed/p{{ $product->id }}/800/800'; this.alt='Imagem de exemplo';"
+                                    data-fallback-src="https://picsum.photos/seed/p{{ $product->id }}/800/800"
+                                    data-fallback-alt="Imagem de exemplo"
                                     class="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
                                 >
                             </div>
@@ -139,7 +140,7 @@
                                                         alt="{{ $p->name }}"
                                                         loading="lazy"
                                                         decoding="async"
-                                                        onerror="this.onerror=null;this.src='https://picsum.photos/seed/p{{ $p->id }}/640/480';"
+                                                        data-fallback-src="https://picsum.photos/seed/p{{ $p->id }}/640/480"
                                                         class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                                                     >
                                                 </div>
@@ -165,7 +166,7 @@
                                                     alt="{{ $p->name }}"
                                                     loading="lazy"
                                                     decoding="async"
-                                                    onerror="this.onerror=null;this.src='https://picsum.photos/seed/p{{ $p->id }}/640/480';"
+                                                    data-fallback-src="https://picsum.photos/seed/p{{ $p->id }}/640/480"
                                                     class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                                                 >
                                             </div>

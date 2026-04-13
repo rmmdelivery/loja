@@ -11,30 +11,20 @@
                     resources/views/customer/sac/show.blade.php
                 </h6>
 
-                @php
-                    $statusNorm = strtolower((string) $ticket->status);
-                    $badge = match($statusNorm) {
-                        'open','aberto'       => 'bg-yellow-100 text-yellow-800',
-                        'closed','fechado'    => 'bg-green-100 text-green-800',
-                        'answered','respondido' => 'bg-blue-100 text-blue-800',
-                        default               => 'bg-gray-100 text-gray-800'
-                    };
-                    $statusLabel = match($statusNorm) {
-                        'open','aberto'          => 'Aberto',
-                        'closed','fechado'       => 'Encerrado',
-                        'answered','respondido'  => 'Respondido',
-                        default                  => ucfirst($ticket->status ?? '—')
-                    };
-                @endphp
-
                 <div class="mt-2 flex flex-wrap items-center gap-2">
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs {{ $badge }}">
-                        {{ $statusLabel }}
+                    <span @class([
+                        'inline-flex items-center px-2 py-0.5 rounded-full text-xs',
+                        'bg-yellow-100 text-yellow-800' => in_array(strtolower((string) $ticket->status), ['open', 'aberto']),
+                        'bg-green-100 text-green-800' => in_array(strtolower((string) $ticket->status), ['closed', 'fechado']),
+                        'bg-blue-100 text-blue-800' => in_array(strtolower((string) $ticket->status), ['answered', 'respondido']),
+                        'bg-gray-100 text-gray-800' => !in_array(strtolower((string) $ticket->status), ['open', 'aberto', 'closed', 'fechado', 'answered', 'respondido']),
+                    ])>
+                        {{ in_array(strtolower((string) $ticket->status), ['open', 'aberto']) ? 'Aberto' : (in_array(strtolower((string) $ticket->status), ['closed', 'fechado']) ? 'Encerrado' : (in_array(strtolower((string) $ticket->status), ['answered', 'respondido']) ? 'Respondido' : ucfirst($ticket->status ?? '—'))) }}
                     </span>
                 </div>
             </div>
 
-            @if(!empty($isStaff) && $isStaff && in_array($statusNorm, ['open','aberto','answered','respondido']))
+            @if(!empty($isStaff) && $isStaff && in_array(strtolower((string) $ticket->status), ['open','aberto','answered','respondido']))
                 <form method="POST" action="{{ route('cliente.sac.close', $ticket) }}" class="w-full sm:w-auto">
                     @csrf
                     <button
@@ -79,19 +69,12 @@
                     >
                         <div class="space-y-3">
                             @forelse ($ticket->messages as $m)
-                                @php
-                                    $isCustomer = ($m->sender_type === 'customer');
-                                    $align   = $isCustomer ? 'justify-end' : 'justify-start';
-                                    $bubble  = $isCustomer ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-800';
-                                    $name    = $m->user->name ?? ($m->sender_type === 'store' ? 'Loja' : 'Cliente');
-                                @endphp
-
-                                <div class="flex {{ $align }}">
+                                <div class="flex {{ $m->sender_type === 'customer' ? 'justify-end' : 'justify-start' }}">
                                     <div class="max-w-[85%] sm:max-w-[70%]">
                                         <div class="text-[11px] text-gray-500 mb-1">
-                                            {{ $name }} · {{ $m->created_at?->format('d/m/Y H:i') }}
+                                            {{ $m->user->name ?? ($m->sender_type === 'store' ? 'Loja' : 'Cliente') }} · {{ $m->created_at?->format('d/m/Y H:i') }}
                                         </div>
-                                        <div class="rounded-2xl px-4 py-3 {{ $bubble }}">
+                                        <div class="rounded-2xl px-4 py-3 {{ $m->sender_type === 'customer' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-800' }}">
                                             {!! nl2br(e($m->body)) !!}
                                         </div>
                                     </div>
@@ -104,7 +87,7 @@
                 </div>
 
                 {{-- Responder (somente se não encerrado) --}}
-                @if (!in_array($statusNorm, ['closed','fechado']))
+                @if (!in_array(strtolower((string) $ticket->status), ['closed','fechado']))
                     <div class="px-4 pb-4 sm:px-6 sm:pb-6 border-t">
                         <form method="POST" action="{{ route('cliente.sac.reply', $ticket) }}" class="grid gap-3">
                             @csrf

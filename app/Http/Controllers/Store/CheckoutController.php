@@ -3,37 +3,36 @@
 namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
-use App\Models\Order;
-use App\Models\OrderItem;
-use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use App\Http\Requests\Store\StoreCheckoutRequest;
+use App\Services\CheckoutService;
+use App\Support\Tenancy\TenantContext;
+use InvalidArgumentException;
 
 class CheckoutController extends Controller
 {
-    public function store(Request $request)
+    public function __construct(
+        private readonly CheckoutService $checkoutService,
+        private readonly TenantContext $tenantContext
+    )
     {
-        $user = $request->user(); // garantido pelo middleware
+    }
+
+    public function store(StoreCheckoutRequest $request)
+    {
+        $user = $request->user();
 
         $cart = session('cart');
-        abort_if(!$cart || empty($cart['items']), 400, 'Carrinho vazio.');
+        abort_if(!$cart, 400, 'Carrinho vazio.');
 
-        $order = Order::create([
-            'user_id'        => $user->id,                           // <- nunca nulo
-            'status'         => 'pending',
-            'total'          => $cart['subtotal'],
-            'customer_name'  => $request->input('name',  $user->name),
-            'customer_email' => $request->input('email', $user->email),
-            'pix_txid'       => 'LJ'.\Illuminate\Support\Str::upper(\Illuminate\Support\Str::random(10)),
-        ]);
-
-        foreach ($cart['items'] as $it) {
-            OrderItem::create([
-                'order_id'   => $order->id,
-                'product_id' => $it['id'],
-                'quantity'   => $it['qty'],
-                'unit_price' => $it['price'],
-                'total'      => $it['price'] * $it['qty'],
-            ]);
+        try {
+            $order = $this->checkoutService->createOrderFromCart(
+                $this->tenantContext,
+                $user,
+                $cart,
+                $request->validated()
+            );
+        } catch (InvalidArgumentException $exception) {
+            abort(400, $exception->getMessage());
         }
 
         session()->forget('cart');

@@ -15,6 +15,8 @@ use App\Http\Controllers\Customer\SupportTicketController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Gerente\OrderController as ManagerOrderController;
 use App\Http\Controllers\Gerente\ReportController;
+use App\Http\Controllers\Manager\UnitAllocationController;
+use App\Http\Controllers\Manager\UnitController as ManagerUnitController;
 use App\Http\Controllers\Manager\UserController as ManagerUserController;
 
 // Perfil/conta
@@ -76,7 +78,7 @@ Route::middleware('auth')->group(function () {
 | Áreas protegidas (cliente + staff)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
 
     // CLIENTE + STAFF
     Route::middleware('role:cliente|adm|gerente')->group(function () {
@@ -122,20 +124,26 @@ Route::middleware(['auth', 'verified'])->group(function () {
     | GERENTE: usuários, pedidos, relatórios e atalho para o dashboard central
     |--------------------------------------------------------------------------
     */
-    Route::prefix('gerente')->as('gerente.')->middleware(['role:gerente'])->group(function () {
+    Route::prefix('gerente')->as('gerente.')->middleware(['role:adm|gerente'])->group(function () {
         // Em vez de uma view própria, reaproveita o dashboard central
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
-        // Gestão de usuários
-        Route::get('/usuarios',          [ManagerUserController::class, 'index'])->name('usuarios.index');
-        Route::patch('/usuarios/{user}', [ManagerUserController::class, 'update'])->name('usuarios.update');
+        // Gestão de usuários (somente gerente)
+        Route::middleware(['role:gerente'])->group(function () {
+            Route::get('/usuarios',          [ManagerUserController::class, 'index'])->name('usuarios.index');
+            Route::post('/usuarios',         [ManagerUserController::class, 'store'])->name('usuarios.store');
+            Route::patch('/usuarios/{user}', [ManagerUserController::class, 'update'])->name('usuarios.update');
+            Route::get('/filiais',           [ManagerUnitController::class, 'index'])->name('filiais.index');
+            Route::post('/filiais',          [ManagerUnitController::class, 'store'])->name('filiais.store');
+            Route::post('/lotacao',          [UnitAllocationController::class, 'store'])->name('lotacao.store');
+        });
 
         // Gestão de pedidos
         Route::get('/pedidos',           [ManagerOrderController::class, 'index'])->name('pedidos.index');
         Route::patch('/pedidos/{order}', [ManagerOrderController::class, 'update'])->name('pedidos.update');
 
-        // Relatórios
-        Route::prefix('relatorios')->as('relatorios.')->group(function () {
+        // Relatórios (somente gerente)
+        Route::prefix('relatorios')->as('relatorios.')->middleware(['role:gerente'])->group(function () {
             Route::get('/', [ReportController::class, 'index'])->name('index');
         });
     });
@@ -168,7 +176,7 @@ Route::prefix('carrinho')->group(function () {
 | Checkout e Pagamento (logado)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'address.required'])->group(function () {
+Route::middleware(['auth', 'address.required', 'tenant.context'])->group(function () {
     Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
     Route::get('/pagamento/pix/{order}', [PaymentController::class, 'show'])->name('pix.show');
     Route::post('/pagamento/pix/{order}/confirmar', [PaymentController::class, 'confirm'])->name('pix.confirm');
@@ -179,7 +187,7 @@ Route::middleware(['auth', 'address.required'])->group(function () {
 | Endereços (todos os perfis, apenas o dono edita/visualiza)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
     Route::resource('enderecos', AddressController::class)
         ->parameters(['enderecos' => 'endereco'])
         ->names('enderecos')

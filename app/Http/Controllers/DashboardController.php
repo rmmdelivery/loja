@@ -4,13 +4,17 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use App\Models\Dashboard\DashboardMetrics;
+use App\Services\DashboardMetricsService;
 
 class DashboardController extends Controller
 {
+    public function __construct(private readonly DashboardMetricsService $dashboardMetricsService)
+    {
+    }
+
     public function index(Request $request): View
     {
-        $data = DashboardMetrics::compute();
+        $data = $this->dashboardMetricsService->compute();
 
         return view('dashboard', [
             'receitaDia'           => $data->receitaDia,

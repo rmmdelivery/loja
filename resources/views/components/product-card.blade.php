@@ -12,7 +12,7 @@
     <div class="aspect-[4/3] overflow-hidden bg-gray-100">
         <img src="{{ $img }}" alt="{{ $name }}"
             loading="lazy" decoding="async" fetchpriority="low"
-            onerror="this.onerror=null;this.src='https://picsum.photos/seed/{{ md5($name) }}/640/480';"
+            data-fallback-src="https://picsum.photos/seed/{{ md5($name) }}/640/480"
             class="h-full w-full object-cover group-hover:scale-105 transition duration-300">
     </div>
 

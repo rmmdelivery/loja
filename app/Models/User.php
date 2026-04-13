@@ -2,13 +2,16 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Hash;
 
 class User extends Authenticatable
 {
+    use HasFactory;
     use Notifiable;
 
     public const ROLE_CLIENTE = 'cliente';
@@ -16,7 +19,7 @@ class User extends Authenticatable
     public const ROLE_GERENTE = 'gerente';
 
     protected $fillable = [
-        'name','email','password','role',
+        'name', 'email', 'password', 'role', 'organization_id', 'unit_id',
     ];
 
     protected $hidden = ['password','remember_token'];
@@ -28,18 +31,15 @@ class User extends Authenticatable
     }
 
     // relações úteis
+    public function organization(): BelongsTo { return $this->belongsTo(Organization::class); }
+    public function unit(): BelongsTo { return $this->belongsTo(Unit::class); }
     public function orders(): HasMany { return $this->hasMany(Order::class); }
     public function tickets(): HasMany { return $this->hasMany(SupportTicket::class); }
 
-    public static function createUser($request)
+    // Scopes
+    public function scopeTenant(Builder $query, int $organizationId, int $unitId): Builder
     {
-        $user = self::create([
-            'name'     => $request->name,
-            'email'    => $request->email,
-            'password' => Hash::make($request->password),
-            'role'     => self::ROLE_CLIENTE,
-        ]);
-
-        return $user;
+        return $query->where('organization_id', $organizationId)
+                     ->where('unit_id', $unitId);
     }
 }

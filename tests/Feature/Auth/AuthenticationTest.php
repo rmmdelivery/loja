@@ -1,14 +1,18 @@
 <?php
 
+use App\Models\Organization;
+use App\Models\Unit;
 use App\Models\User;
 
 test('login screen can be rendered', function () {
+    /** @var \Tests\TestCase $this */
     $response = $this->get('/login');
 
     $response->assertStatus(200);
 });
 
 test('users can authenticate using the login screen', function () {
+    /** @var \Tests\TestCase $this */
     $user = User::factory()->create();
 
     $response = $this->post('/login', [
@@ -17,10 +21,11 @@ test('users can authenticate using the login screen', function () {
     ]);
 
     $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $response->assertRedirect('/');
 });
 
 test('users can not authenticate with invalid password', function () {
+    /** @var \Tests\TestCase $this */
     $user = User::factory()->create();
 
     $this->post('/login', [
@@ -32,10 +37,184 @@ test('users can not authenticate with invalid password', function () {
 });
 
 test('users can logout', function () {
+    /** @var \Tests\TestCase $this */
     $user = User::factory()->create();
+    /** @var \App\Models\User $user */
 
     $response = $this->actingAs($user)->post('/logout');
 
     $this->assertGuest();
     $response->assertRedirect('/');
+});
+
+test('users can authenticate within tenant host using slug + email + password', function () {
+    /** @var \Tests\TestCase $this */
+    $org = Organization::create([
+        'name' => 'Pizza',
+        'slug' => 'pizza',
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $unit = Unit::create([
+        'organization_id' => $org->id,
+        'name' => 'Matriz',
+        'slug' => 'matriz',
+        'is_headquarters' => true,
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $user = User::factory()->create([
+        'email' => 'tenant@example.com',
+        'organization_id' => $org->id,
+        'unit_id' => $unit->id,
+    ]);
+
+    $response = $this
+        ->post('http://pizza_matriz.edbsystem.lvh.me:8000/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ]);
+
+    $this->assertAuthenticatedAs($user);
+    $response->assertRedirect('/');
+});
+
+test('users can not authenticate in a different tenant host', function () {
+    /** @var \Tests\TestCase $this */
+    $orgA = Organization::create([
+        'name' => 'Pizza A',
+        'slug' => 'pizza-a',
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $unitA = Unit::create([
+        'organization_id' => $orgA->id,
+        'name' => 'Matriz',
+        'slug' => 'matriz',
+        'is_headquarters' => true,
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $orgB = Organization::create([
+        'name' => 'Pizza B',
+        'slug' => 'pizza-b',
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    Unit::create([
+        'organization_id' => $orgB->id,
+        'name' => 'Matriz',
+        'slug' => 'matriz',
+        'is_headquarters' => true,
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $user = User::factory()->create([
+        'email' => 'cross-tenant@example.com',
+        'organization_id' => $orgA->id,
+        'unit_id' => $unitA->id,
+    ]);
+
+    $response = $this
+        ->post('http://pizza-b_matriz.edbsystem.lvh.me:8000/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ]);
+
+    $this->assertGuest();
+    $response->assertSessionHasErrors('email');
+});
+
+test('manager from headquarters can authenticate in branch host of same organization', function () {
+    /** @var \Tests\TestCase $this */
+    $org = Organization::create([
+        'name' => 'Pizza C',
+        'slug' => 'pizza-c',
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $headquarters = Unit::create([
+        'organization_id' => $org->id,
+        'name' => 'Matriz',
+        'slug' => 'matriz',
+        'is_headquarters' => true,
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    Unit::create([
+        'organization_id' => $org->id,
+        'name' => 'Tatuquara',
+        'slug' => 'tatuquara',
+        'is_headquarters' => false,
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $manager = User::factory()->create([
+        'email' => 'manager-org@example.com',
+        'role' => User::ROLE_GERENTE,
+        'organization_id' => $org->id,
+        'unit_id' => $headquarters->id,
+    ]);
+
+    $response = $this
+        ->post('http://pizza-c_tatuquara.edbsystem.lvh.me:8000/login', [
+            'email' => $manager->email,
+            'password' => 'password',
+        ]);
+
+    $this->assertAuthenticatedAs($manager);
+    $response->assertRedirect('/dashboard');
+});
+
+test('admin from headquarters can authenticate in branch host of same organization', function () {
+    /** @var \Tests\TestCase $this */
+    $org = Organization::create([
+        'name' => 'Pizza D',
+        'slug' => 'pizza-d',
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $headquarters = Unit::create([
+        'organization_id' => $org->id,
+        'name' => 'Matriz',
+        'slug' => 'matriz',
+        'is_headquarters' => true,
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    Unit::create([
+        'organization_id' => $org->id,
+        'name' => 'Pompeia',
+        'slug' => 'pompeia',
+        'is_headquarters' => false,
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $admin = User::factory()->create([
+        'email' => 'admin-org@example.com',
+        'role' => User::ROLE_ADM,
+        'organization_id' => $org->id,
+        'unit_id' => $headquarters->id,
+    ]);
+
+    $response = $this
+        ->post('http://pizza-d_pompeia.edbsystem.lvh.me:8000/login', [
+            'email' => $admin->email,
+            'password' => 'password',
+        ]);
+
+    $this->assertAuthenticatedAs($admin);
+    $response->assertRedirect('/dashboard');
 });

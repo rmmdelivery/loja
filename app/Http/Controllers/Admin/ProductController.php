@@ -3,41 +3,31 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreProductRequest;
+use App\Http\Requests\Admin\UpdateProductRequest;
 use App\Models\Product;
+use App\Services\AdminProductService;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
 
 class ProductController extends Controller
 {
-    public function index(Request $request)
+    public function __construct(private readonly AdminProductService $adminProductService)
     {
-        $q      = $request->string('q')->toString();
-        $active = $request->input('active'); // '1', '0' ou null/''
-        $stock  = $request->input('stock');  // 'in', 'out' ou null/''
+    }
 
-        $products = Product::query()
-            ->when($q, function ($query) use ($q) {
-                $query->where(function ($qb) use ($q) {
-                    $qb->where('name', 'like', "%{$q}%")
-                       ->orWhere('sku', 'like', "%{$q}%");
-                });
-            })
-            ->when($active !== null && $active !== '', function ($query) use ($active) {
-                $query->where('active', $active === '1' ? 1 : 0);
-            })
-            ->when($stock === 'in', function ($query) {
-                $query->where('stock', '>', 0);
-            })
-            ->when($stock === 'out', function ($query) {
-                $query->where(function ($q2) {
-                    $q2->whereNull('stock')->orWhere('stock', '<=', 0);
-                });
-            })
-            ->latest()
-            ->paginate(12)
-            ->withQueryString();
+    public function index(Request $request, TenantContext $tenantContext)
+    {
+        $q = $request->string('q')->toString();
+        $active = $request->input('active');
+        $stock = $request->input('stock');
+
+        $products = $this->adminProductService->list([
+            'q' => $q,
+            'active' => $active,
+            'stock' => $stock,
+        ], $tenantContext->organizationId(), $tenantContext->unitId());
 
         return view('adm.produtos.index', compact('products', 'q', 'active', 'stock'));
     }
@@ -47,29 +37,17 @@ class ProductController extends Controller
         return view('adm.produtos.create');
     }
 
-    public function store(Request $request)
+    public function store(StoreProductRequest $request, TenantContext $tenantContext)
     {
-        $data = $request->validate([
-            'name'        => 'required|string|max:255',
-            'sku'         => 'nullable|string|max:100|unique:products,sku',
-            'description' => 'nullable|string',
-            'price'       => 'required|numeric|min:0',
-            'cost_price'  => 'nullable|numeric|min:0',
-            'stock'       => 'nullable|integer|min:0',
-            'active'      => 'sometimes|boolean',
-            'image'       => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
-            'image_url'   => 'nullable|url',
-        ]);
-
-        $data['active'] = $request->boolean('active');
-        $data['slug']   = Str::slug($data['name']).'-'.Str::random(5);
+        $data = $request->validated();
 
         try {
-            if ($request->hasFile('image')) {
-                $data['image_path'] = $request->file('image')->store('products', 'public');
-            }
-
-            $product = Product::create($data);
+            $product = $this->adminProductService->create(
+                $data,
+                $request->file('image'),
+                $tenantContext->organizationId(),
+                $tenantContext->unitId()
+            );
 
             return redirect()
                 ->route('adm.produtos.edit', $product)
@@ -87,37 +65,18 @@ class ProductController extends Controller
         return view('adm.produtos.edit', ['product' => $produto]);
     }
 
-    public function update(Request $request, Product $produto)
+    public function update(UpdateProductRequest $request, Product $produto, TenantContext $tenantContext)
     {
-        $data = $request->validate([
-            'name'        => 'sometimes|required|string|max:255',
-            'sku'         => 'nullable|string|max:100|unique:products,sku,'.$produto->id,
-            'description' => 'nullable|string',
-            'price'       => 'sometimes|required|numeric|min:0',
-            'cost_price'  => 'nullable|numeric|min:0',
-            'stock'       => 'nullable|integer|min:0',
-            'active'      => 'sometimes|boolean',
-            'image'       => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
-            'image_url'   => 'nullable|url',
-        ]);
-
-        if (array_key_exists('active', $data)) {
-            $data['active'] = $request->boolean('active');
-        }
-
-        if (isset($data['name'])) {
-            $data['slug'] = $produto->slug ?: Str::slug($data['name']).'-'.Str::random(5);
-        }
+        $data = $request->validated();
 
         try {
-            if ($request->hasFile('image')) {
-                if ($produto->image_path && Storage::disk('public')->exists($produto->image_path)) {
-                    Storage::disk('public')->delete($produto->image_path);
-                }
-                $data['image_path'] = $request->file('image')->store('products', 'public');
-            }
-
-            $produto->update($data);
+            $this->adminProductService->update(
+                $produto,
+                $data,
+                $request->file('image'),
+                $tenantContext->organizationId(),
+                $tenantContext->unitId()
+            );
 
             return redirect()
                 ->route('adm.produtos.edit', $produto)
@@ -130,13 +89,14 @@ class ProductController extends Controller
         }
     }
 
-    public function destroy(Product $produto)
+    public function destroy(Product $produto, TenantContext $tenantContext)
     {
         try {
-            if ($produto->image_path && Storage::disk('public')->exists($produto->image_path)) {
-                Storage::disk('public')->delete($produto->image_path);
-            }
-            $produto->delete();
+            $this->adminProductService->delete(
+                $produto,
+                $tenantContext->organizationId(),
+                $tenantContext->unitId()
+            );
 
             return redirect()
                 ->route('adm.produtos.index')

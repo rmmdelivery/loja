@@ -24,39 +24,12 @@
                         {{-- LISTA MOBILE (CARDS) — < sm --}}
                         <div class="space-y-3 sm:hidden">
                             @foreach ($orders as $o)
-                                @php
-                                    $badge = match($o->status) {
-                                        'pending'   => 'bg-yellow-100 text-yellow-800',
-                                        'paid'      => 'bg-green-100 text-green-800',
-                                        'cancelled' => 'bg-red-100 text-red-800',
-                                        default     => 'bg-gray-100 text-gray-800'
-                                    };
-
-                                    // Itens
-                                    $items = $o->items ?? collect();
-                                    $firstItem = $items->first();
-                                    $itemName = $firstItem?->product?->name
-                                        ?? $firstItem?->name
-                                        ?? 'Item do pedido';
-                                    $itemsCount = $o->items_count ?? $items->count();
-                                    $extra = max(0, $itemsCount - 1);
-
-                                    // Miniatura
-                                    $thumb = $firstItem?->product?->thumbnail_url
-                                        ?? $firstItem?->product?->image_url
-                                        ?? null;
-
-                                    // Pagamento
-                                    $paymentLabel = $o->payment_method_label
-                                        ?? ($o->payment_method ? strtoupper($o->payment_method) : '—');
-                                @endphp
-
                                 <div class="rounded-lg border border-gray-200 p-3">
                                     <div class="flex items-start justify-between gap-3">
                                         <div class="flex items-start gap-3 min-w-0">
                                             <div class="h-10 w-10 flex-shrink-0 rounded-md bg-gray-100 ring-1 ring-gray-200 overflow-hidden flex items-center justify-center">
-                                                @if($thumb)
-                                                    <img src="{{ $thumb }}" alt="Produto" class="h-full w-full object-cover">
+                                                @if($o->items->first()?->product?->thumbnail_url ?? $o->items->first()?->product?->image_url)
+                                                    <img src="{{ $o->items->first()?->product?->thumbnail_url ?? $o->items->first()?->product?->image_url }}" alt="Produto" class="h-full w-full object-cover">
                                                 @else
                                                     <svg class="h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
                                                         <path d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 2v5.586l-2.293-2.293a1 1 0 00-1.414 0L9 12l-1.293-1.293a1 1 0 00-1.414 0L4 13V5h12z"/>
@@ -66,9 +39,9 @@
 
                                             <div class="min-w-0">
                                                 <div class="truncate font-medium text-gray-900">
-                                                    {{ \Illuminate\Support\Str::limit($itemName, 60) }}
-                                                    @if($extra > 0)
-                                                        <span class="text-gray-500">+{{ $extra }} {{ \Illuminate\Support\Str::plural('item', $extra) }}</span>
+                                                    {{ \Illuminate\Support\Str::limit($o->items->first()?->product?->name ?? $o->items->first()?->name ?? 'Item do pedido', 60) }}
+                                                    @if(($o->items_count ?? $o->items->count()) > 1)
+                                                        <span class="text-gray-500">+{{ ($o->items_count ?? $o->items->count()) - 1 }} {{ \Illuminate\Support\Str::plural('item', ($o->items_count ?? $o->items->count()) - 1) }}</span>
                                                     @endif
                                                 </div>
                                                 <div class="mt-0.5 text-xs text-gray-500 flex items-center gap-2">
@@ -79,7 +52,13 @@
                                             </div>
                                         </div>
 
-                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs {{ $badge }}">
+                                        <span @class([
+                                            'inline-flex items-center px-2 py-1 rounded-full text-xs',
+                                            'bg-yellow-100 text-yellow-800' => $o->status === 'pending',
+                                            'bg-green-100 text-green-800' => $o->status === 'paid',
+                                            'bg-red-100 text-red-800' => $o->status === 'cancelled',
+                                            'bg-gray-100 text-gray-800' => !in_array($o->status, ['pending', 'paid', 'cancelled']),
+                                        ])>
                                             {{ $o->status_label }}
                                         </span>
                                     </div>
@@ -89,7 +68,7 @@
                                         <dd class="text-right font-semibold">R$ {{ number_format($o->total, 2, ',', '.') }}</dd>
 
                                         <dt class="text-gray-600">Pagamento</dt>
-                                        <dd class="text-right">{{ $paymentLabel }}</dd>
+                                        <dd class="text-right">{{ $o->payment_method_label ?? ($o->payment_method ? strtoupper($o->payment_method) : '—') }}</dd>
 
                                         <dt class="text-gray-600">Entrega</dt>
                                         <dd class="text-right">
@@ -116,9 +95,8 @@
                                             </a>
                                         @endif
 
-                                        @php $ticket = $o->tickets->first(); @endphp
-                                        @if($ticket)
-                                            <a href="{{ route('cliente.sac.show', $ticket) }}"
+                                        @if($o->tickets->first())
+                                            <a href="{{ route('cliente.sac.show', $o->tickets->first()) }}"
                                                class="w-full xs:w-auto inline-flex justify-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-gray-50">
                                                 Ver SAC
                                             </a>
@@ -153,36 +131,12 @@
                                     </thead>
                                     <tbody class="divide-y">
                                         @foreach ($orders as $o)
-                                            @php
-                                                $badge = match($o->status) {
-                                                    'pending'   => 'bg-yellow-100 text-yellow-800',
-                                                    'paid'      => 'bg-green-100 text-green-800',
-                                                    'cancelled' => 'bg-red-100 text-red-800',
-                                                    default     => 'bg-gray-100 text-gray-800'
-                                                };
-
-                                                $items = $o->items ?? collect();
-                                                $firstItem = $items->first();
-                                                $itemName = $firstItem?->product?->name
-                                                    ?? $firstItem?->name
-                                                    ?? 'Item do pedido';
-                                                $itemsCount = $o->items_count ?? $items->count();
-                                                $extra = max(0, $itemsCount - 1);
-                                                $thumb = $firstItem?->product?->thumbnail_url
-                                                    ?? $firstItem?->product?->image_url
-                                                    ?? null;
-
-                                                $paymentLabel = $o->payment_method_label
-                                                    ?? ($o->payment_method ? strtoupper($o->payment_method) : '—');
-
-                                                $ticket = $o->tickets->first();
-                                            @endphp
                                             <tr class="align-middle">
                                                 <td class="py-3 pr-4">
                                                     <div class="flex items-center gap-3 max-w-[520px]">
                                                         <div class="h-10 w-10 flex-shrink-0 rounded-md bg-gray-100 ring-1 ring-gray-200 overflow-hidden flex items-center justify-center">
-                                                            @if($thumb)
-                                                                <img src="{{ $thumb }}" alt="Produto" class="h-full w-full object-cover">
+                                                            @if($o->items->first()?->product?->thumbnail_url ?? $o->items->first()?->product?->image_url)
+                                                                <img src="{{ $o->items->first()?->product?->thumbnail_url ?? $o->items->first()?->product?->image_url }}" alt="Produto" class="h-full w-full object-cover">
                                                             @else
                                                                 <svg class="h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
                                                                     <path d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 2v5.586l-2.293-2.293a1 1 0 00-1.414 0L9 12l-1.293-1.293a1 1 0 00-1.414 0L4 13V5h12z"/>
@@ -191,21 +145,27 @@
                                                         </div>
                                                         <div class="min-w-0">
                                                             <div class="truncate text-gray-900">
-                                                                {{ \Illuminate\Support\Str::limit($itemName, 60) }}
-                                                                @if($extra > 0)
-                                                                    <span class="text-gray-500">+{{ $extra }} {{ \Illuminate\Support\Str::plural('item', $extra) }}</span>
+                                                                {{ \Illuminate\Support\Str::limit($o->items->first()?->product?->name ?? $o->items->first()?->name ?? 'Item do pedido', 60) }}
+                                                                @if(($o->items_count ?? $o->items->count()) > 1)
+                                                                    <span class="text-gray-500">+{{ ($o->items_count ?? $o->items->count()) - 1 }} {{ \Illuminate\Support\Str::plural('item', ($o->items_count ?? $o->items->count()) - 1) }}</span>
                                                                 @endif
                                                             </div>
                                                             <div class="mt-0.5 text-xs text-gray-500 flex items-center gap-2">
                                                                 <span class="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5">#{{ $o->id }}</span>
-                                                                <span>{{ $paymentLabel }}</span>
+                                                                <span>{{ $o->payment_method_label ?? ($o->payment_method ? strtoupper($o->payment_method) : '—') }}</span>
                                                             </div>
                                                         </div>
                                                     </div>
                                                 </td>
                                                 <td class="py-3 pr-4">{{ $o->created_at?->format('d/m/Y H:i') }}</td>
                                                 <td class="py-3 pr-4">
-                                                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs {{ $badge }}">
+                                                    <span @class([
+                                                        'inline-flex items-center px-2 py-1 rounded-full text-xs',
+                                                        'bg-yellow-100 text-yellow-800' => $o->status === 'pending',
+                                                        'bg-green-100 text-green-800' => $o->status === 'paid',
+                                                        'bg-red-100 text-red-800' => $o->status === 'cancelled',
+                                                        'bg-gray-100 text-gray-800' => !in_array($o->status, ['pending', 'paid', 'cancelled']),
+                                                    ])>
                                                         {{ $o->status_label }}
                                                     </span>
                                                 </td>
@@ -235,8 +195,8 @@
                                                             </a>
                                                         @endif
 
-                                                        @if($ticket)
-                                                            <a href="{{ route('cliente.sac.show', $ticket) }}"
+                                                        @if($o->tickets->first())
+                                                            <a href="{{ route('cliente.sac.show', $o->tickets->first()) }}"
                                                                class="inline-flex items-center rounded-md border px-3 py-1.5 text-xs font-medium hover:bg-gray-50">
                                                                 Ver Suporte
                                                             </a>

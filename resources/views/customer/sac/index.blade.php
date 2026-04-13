@@ -11,11 +11,6 @@
         </div>
     </x-slot>
 
-    @php
-        $q = request('q');
-        $status = request('status'); // open | answered | closed | null
-    @endphp
-
     <div class="py-4">
         <div class="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="bg-white shadow-sm sm:rounded-lg overflow-hidden">
@@ -25,16 +20,16 @@
                         <input
                             type="text"
                             name="q"
-                            value="{{ $q }}"
+                            value="{{ request('q') }}"
                             placeholder="Buscar: #chamado, #pedido, nome, e-mail"
                             class="sm:col-span-2 rounded-md border-gray-300 w-full"
                         />
 
                         <select name="status" class="rounded-md border-gray-300 w-full">
                             <option value="">Status (todos)</option>
-                            <option value="open"     @selected($status === 'open')>Aberto</option>
-                            <option value="answered" @selected($status === 'answered')>Respondido</option>
-                            <option value="closed"   @selected($status === 'closed')>Fechado</option>
+                            <option value="open"     @selected(request('status') === 'open')>Aberto</option>
+                            <option value="answered" @selected(request('status') === 'answered')>Respondido</option>
+                            <option value="closed"   @selected(request('status') === 'closed')>Fechado</option>
                         </select>
 
                         <div class="sm:col-span-1"></div>
@@ -58,23 +53,19 @@
                         {{-- LISTA MOBILE (CARDS) — < sm --}}
                         <div class="space-y-3 sm:hidden">
                             @foreach ($tickets as $t)
-                                @php
-                                    $statusNorm = strtolower(trim((string) $t->status));
-                                    $badge = match ($statusNorm) {
-                                        'open', 'aberto'         => 'bg-green-100 text-green-800',
-                                        'answered', 'respondido' => 'bg-blue-100 text-blue-800',
-                                        'closed', 'fechado'      => 'bg-red-100 text-red-800',
-                                        default                  => 'bg-gray-100 text-gray-800',
-                                    };
-                                @endphp
-
                                 <div class="rounded-lg border border-gray-200 p-3">
                                     <div class="flex items-center justify-between gap-3">
                                         <div>
                                             <div class="font-semibold text-gray-900">#{{ $t->id }}</div>
                                             <div class="text-xs text-gray-500">Pedido #{{ $t->order_id }}</div>
                                         </div>
-                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs {{ $badge }}">
+                                        <span @class([
+                                            'inline-flex items-center px-2 py-1 rounded-full text-xs',
+                                            'bg-green-100 text-green-800' => in_array(strtolower(trim((string) $t->status)), ['open', 'aberto']),
+                                            'bg-blue-100 text-blue-800' => in_array(strtolower(trim((string) $t->status)), ['answered', 'respondido']),
+                                            'bg-red-100 text-red-800' => in_array(strtolower(trim((string) $t->status)), ['closed', 'fechado']),
+                                            'bg-gray-100 text-gray-800' => !in_array(strtolower(trim((string) $t->status)), ['open', 'aberto', 'answered', 'respondido', 'closed', 'fechado']),
+                                        ])>
                                             {{ $t->status_label }}
                                         </span>
                                     </div>
@@ -118,21 +109,18 @@
                                     </thead>
                                     <tbody class="divide-y">
                                         @foreach ($tickets as $t)
-                                            @php
-                                                $statusNorm = strtolower(trim((string) $t->status));
-                                                $badge = match ($statusNorm) {
-                                                    'open', 'aberto'         => 'bg-green-100 text-green-800',
-                                                    'answered', 'respondido' => 'bg-blue-100 text-blue-800',
-                                                    'closed', 'fechado'      => 'bg-red-100 text-red-800',
-                                                    default                  => 'bg-gray-100 text-gray-800',
-                                                };
-                                            @endphp
                                             <tr>
                                                 <td class="py-3 pr-4 font-medium">#{{ $t->id }}</td>
                                                 <td class="py-3 pr-4">#{{ $t->order_id }}</td>
                                                 <td class="py-3 pr-4 max-w-[240px] truncate">{{ $t->user?->name ?? '—' }}</td>
                                                 <td class="py-3 pr-4">
-                                                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs {{ $badge }}">
+                                                    <span @class([
+                                                        'inline-flex items-center px-2 py-1 rounded-full text-xs',
+                                                        'bg-green-100 text-green-800' => in_array(strtolower(trim((string) $t->status)), ['open', 'aberto']),
+                                                        'bg-blue-100 text-blue-800' => in_array(strtolower(trim((string) $t->status)), ['answered', 'respondido']),
+                                                        'bg-red-100 text-red-800' => in_array(strtolower(trim((string) $t->status)), ['closed', 'fechado']),
+                                                        'bg-gray-100 text-gray-800' => !in_array(strtolower(trim((string) $t->status)), ['open', 'aberto', 'answered', 'respondido', 'closed', 'fechado']),
+                                                    ])>
                                                         {{ $t->status_label }}
                                                     </span>
                                                 </td>

@@ -24,15 +24,6 @@
 
             {{-- RESUMO DO PEDIDO --}}
             <div class="bg-white shadow-sm sm:rounded-lg">
-                @php
-                    $badge = match($order->status) {
-                        'pending'   => 'bg-yellow-100 text-yellow-800',
-                        'paid'      => 'bg-green-100 text-green-800',
-                        'cancelled' => 'bg-red-100 text-red-800',
-                        default     => 'bg-gray-100 text-gray-800'
-                    };
-                @endphp
-
                 <div class="p-4 sm:p-6">
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
                         <div>
@@ -42,7 +33,13 @@
 
                         <div>
                             <div class="text-gray-600 text-sm">Status</div>
-                            <span class="inline-flex items-center mt-1 px-2 py-1 rounded-full text-xs {{ $badge }}">
+                            <span @class([
+                                'inline-flex items-center mt-1 px-2 py-1 rounded-full text-xs',
+                                'bg-yellow-100 text-yellow-800' => $order->status === 'pending',
+                                'bg-green-100 text-green-800' => $order->status === 'paid',
+                                'bg-red-100 text-red-800' => $order->status === 'cancelled',
+                                'bg-gray-100 text-gray-800' => !in_array($order->status, ['pending', 'paid', 'cancelled']),
+                            ])>
                                 {{ ucfirst($order->status) }}
                             </span>
                         </div>
@@ -60,7 +57,10 @@
                             <button
                                 type="button"
                                 class="inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-medium hover:bg-gray-50"
-                                onclick="(async()=>{try{await navigator.clipboard.writeText(`{{ $order->tracking_code }}`); this.innerText='Copiado!'; setTimeout(()=>this.innerText='Copiar',2000);}catch(e){alert('Não foi possível copiar.');}})()"
+                                data-copy-text="{{ $order->tracking_code }}"
+                                data-copy-default-text="Copiar"
+                                data-copy-success-text="Copiado!"
+                                data-copy-error-text="Falha ao copiar"
                             >Copiar</button>
                         </div>
                     @endif
@@ -113,30 +113,60 @@
                     <h3 class="font-semibold mb-4">Rastreio</h3>
 
                     @if ($order->isPaid())
-                        @php
-                            $steps = [
-                                ['key' => 'separacao',    'label' => 'Separação'],
-                                ['key' => 'em_transito',  'label' => 'Em trânsito'],
-                                ['key' => 'rota_entrega', 'label' => 'Rota de entrega'],
-                                ['key' => 'entregue',     'label' => 'Entregue'],
-                            ];
-                            $mapIndex = array_flip(array_column($steps, 'key'));
-                            $current  = $mapIndex[$order->fulfillment_status] ?? -1;
-                        @endphp
-
                         <ol class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                            @foreach ($steps as $i => $s)
-                                @php
-                                    $active = $i <= $current;
-                                    $dot  = $active ? 'bg-pink-600' : 'bg-gray-300';
-                                    $text = $active ? 'text-gray-900' : 'text-gray-400';
-                                    $bar  = $active ? 'bg-pink-200' : 'bg-gray-200';
-                                @endphp
+                            @foreach ([
+                                ['key' => 'separacao', 'label' => 'Separação'],
+                                ['key' => 'em_transito', 'label' => 'Em trânsito'],
+                                ['key' => 'rota_entrega', 'label' => 'Rota de entrega'],
+                                ['key' => 'entregue', 'label' => 'Entregue'],
+                            ] as $s)
                                 <li class="flex w-full items-center gap-3 sm:flex-1">
-                                    <span class="h-3 w-3 shrink-0 rounded-full {{ $dot }}"></span>
-                                    <span class="text-sm {{ $text }}">{{ $s['label'] }}</span>
+                                    <span @class([
+                                        'h-3 w-3 shrink-0 rounded-full',
+                                        'bg-pink-600' => in_array($order->fulfillment_status, match($s['key']) {
+                                            'separacao' => ['separacao', 'em_transito', 'rota_entrega', 'entregue'],
+                                            'em_transito' => ['em_transito', 'rota_entrega', 'entregue'],
+                                            'rota_entrega' => ['rota_entrega', 'entregue'],
+                                            default => ['entregue'],
+                                        }),
+                                        'bg-gray-300' => !in_array($order->fulfillment_status, match($s['key']) {
+                                            'separacao' => ['separacao', 'em_transito', 'rota_entrega', 'entregue'],
+                                            'em_transito' => ['em_transito', 'rota_entrega', 'entregue'],
+                                            'rota_entrega' => ['rota_entrega', 'entregue'],
+                                            default => ['entregue'],
+                                        }),
+                                    ])></span>
+                                    <span @class([
+                                        'text-sm',
+                                        'text-gray-900' => in_array($order->fulfillment_status, match($s['key']) {
+                                            'separacao' => ['separacao', 'em_transito', 'rota_entrega', 'entregue'],
+                                            'em_transito' => ['em_transito', 'rota_entrega', 'entregue'],
+                                            'rota_entrega' => ['rota_entrega', 'entregue'],
+                                            default => ['entregue'],
+                                        }),
+                                        'text-gray-400' => !in_array($order->fulfillment_status, match($s['key']) {
+                                            'separacao' => ['separacao', 'em_transito', 'rota_entrega', 'entregue'],
+                                            'em_transito' => ['em_transito', 'rota_entrega', 'entregue'],
+                                            'rota_entrega' => ['rota_entrega', 'entregue'],
+                                            default => ['entregue'],
+                                        }),
+                                    ])>{{ $s['label'] }}</span>
                                     @if(!$loop->last)
-                                        <span class="hidden sm:block flex-1 h-[2px] mx-3 {{ $bar }}"></span>
+                                        <span @class([
+                                            'hidden sm:block flex-1 h-[2px] mx-3',
+                                            'bg-pink-200' => in_array($order->fulfillment_status, match($s['key']) {
+                                                'separacao' => ['separacao', 'em_transito', 'rota_entrega', 'entregue'],
+                                                'em_transito' => ['em_transito', 'rota_entrega', 'entregue'],
+                                                'rota_entrega' => ['rota_entrega', 'entregue'],
+                                                default => ['entregue'],
+                                            }),
+                                            'bg-gray-200' => !in_array($order->fulfillment_status, match($s['key']) {
+                                                'separacao' => ['separacao', 'em_transito', 'rota_entrega', 'entregue'],
+                                                'em_transito' => ['em_transito', 'rota_entrega', 'entregue'],
+                                                'rota_entrega' => ['rota_entrega', 'entregue'],
+                                                default => ['entregue'],
+                                            }),
+                                        ])></span>
                                     @endif
                                 </li>
                             @endforeach

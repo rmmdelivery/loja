@@ -1,32 +1,49 @@
 {{-- resources/views/layouts/navigation.blade.php --}}
-<nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
-    <style>
-        [x-cloak] {
-            display: none !important
+@php
+    $displayUnitName = null;
+    $firstName = null;
+    $managedUnits = collect();
+
+    if (auth()->check()) {
+        $fullName = trim((string) auth()->user()->name);
+        $firstName = $fullName !== '' ? explode(' ', $fullName)[0] : null;
+
+        if (auth()->user()->hasRole('gerente')) {
+            $managedUnits = \App\Models\Unit::query()
+                ->where('organization_id', auth()->user()->organization_id)
+                ->where('active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'slug']);
         }
-    </style>
 
-    @php
-    /** @var \App\Models\User|null $user */
-    $user = auth()->user();
-    $isCliente = $user?->hasRole('cliente');
-    $isStaff = $user?->hasRole('gerente') || $user?->hasRole('adm');
+        $subdomain = explode('.', request()->getHost())[0] ?? '';
 
-    $roleLabel = match($user?->role){
-    'gerente' => 'Gerente',
-    'adm' => 'Adm',
-    'cliente' => 'Cliente',
-    default => null,
-    };
-    @endphp
+        if (str_contains($subdomain, '_')) {
+            [, $unitSlug] = explode('_', $subdomain, 2);
 
+            $displayUnitName = \App\Models\Unit::query()
+                ->where('organization_id', auth()->user()->organization_id)
+                ->where('slug', $unitSlug)
+                ->value('name');
+
+            if (! $displayUnitName) {
+                $displayUnitName = (string) \Illuminate\Support\Str::of($unitSlug)->replace('-', ' ')->title();
+            }
+        }
+
+        if (! $displayUnitName) {
+            $displayUnitName = auth()->user()?->unit?->name;
+        }
+    }
+@endphp
+<nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
             <div class="flex">
                 {{-- DESKTOP --}}
                 <div class="hidden sm:flex sm:items-center sm:-my-px space-x-8">
                     {{-- CARRINHO --}}
-                    @if($isCliente)
+                    @if(auth()->user()?->hasRole('cliente'))
                     <x-nav-link class="h-16" :href="route('cart.index')" :active="request()->routeIs('cart.*')">Carrinho</x-nav-link>
                     @if(Route::has('cliente.pedidos.index'))
                     <x-nav-link class="h-16" :href="route('cliente.pedidos.index')" :active="request()->routeIs('cliente.pedidos.*')">Meus pedidos</x-nav-link>
@@ -56,17 +73,17 @@
                     @endif
 
                     {{-- DASHBOARD (staff) --}}
-                    @if($isStaff && Route::has('dashboard'))
+                    @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm')) && Route::has('dashboard'))
                     <x-nav-link class="h-16" :href="route('dashboard')" :active="request()->routeIs('dashboard')">Dashboard</x-nav-link>
                     @endif
 
-                    {{-- ENCOMENDAS (gerente) --}}
-                    @if($user?->hasRole('gerente') && Route::has('gerente.pedidos.index'))
+                    {{-- ENCOMENDAS (gerente + adm) --}}
+                    @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm')) && Route::has('gerente.pedidos.index'))
                     <x-nav-link class="h-16" :href="route('gerente.pedidos.index')" :active="request()->routeIs('gerente.pedidos.*')">Encomendas</x-nav-link>
                     @endif
 
                     {{-- CATÁLOGO (staff) --}}
-                    @if($isStaff && Route::has('adm.produtos.index'))
+                    @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm')) && Route::has('adm.produtos.index'))
                     <div x-data="{drop:false}" @mouseenter="drop=true" @mouseleave="drop=false" @click.outside="drop=false" class="relative sm:flex sm:items-center">
                         <x-nav-link class="h-16" :href="route('adm.produtos.index')" :active="request()->routeIs('adm.produtos.*')" aria-haspopup="true" x-bind:aria-expanded="drop ? 'true' : 'false'">Catálogo</x-nav-link>
                         <div x-cloak x-show="drop" class="absolute left-0 top-full mt-0 w-56 rounded-md bg-white shadow border z-50">
@@ -80,18 +97,23 @@
                     @endif
 
                     {{-- RELATÓRIOS (gerente) --}}
-                    @if($user?->hasRole('gerente') && Route::has('gerente.relatorios.index'))
+                    @if(auth()->user()?->hasRole('gerente') && Route::has('gerente.relatorios.index'))
                     <x-nav-link class="h-16" :href="route('gerente.relatorios.index')" :active="request()->routeIs('gerente.relatorios.*')">Relatórios</x-nav-link>
                     @endif
 
                     {{-- SUPORTE (todos logados) --}}
-                    @if($user?->hasRole(['cliente','adm','gerente']) && Route::has('cliente.sac.index'))
+                    @if(auth()->user()?->hasRole(['cliente','adm','gerente']) && Route::has('cliente.sac.index'))
                     <x-nav-link class="h-16" :href="route('cliente.sac.index')" :active="request()->routeIs('cliente.sac.*')">Suporte</x-nav-link>
                     @endif
 
                     {{-- USUÁRIOS (gerente) --}}
-                    @if($user?->hasRole('gerente') && Route::has('gerente.usuarios.index'))
+                    @if(auth()->user()?->hasRole('gerente') && Route::has('gerente.usuarios.index'))
                     <x-nav-link class="h-16" :href="route('gerente.usuarios.index')" :active="request()->routeIs('gerente.usuarios.*')">Usuários</x-nav-link>
+                    @endif
+
+                    {{-- FILIAIS (gerente) --}}
+                    @if(auth()->user()?->hasRole('gerente') && Route::has('gerente.filiais.index'))
+                    <x-nav-link class="h-16" :href="route('gerente.filiais.index')" :active="request()->routeIs('gerente.filiais.*')">Filiais</x-nav-link>
                     @endif
 
                     {{-- VITRINE (público) --}}
@@ -103,32 +125,48 @@
             {{-- PERFIL / LOGIN (direita) --}}
             <div class="hidden sm:flex sm:items-center sm:ms-6">
                 @auth
-                <x-dropdown align="right" width="56">
-                    <x-slot name="trigger">
-                        <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition" title="Perfil">
-                            <div>
-                                Seja bem-vindo, {{ $user?->name }}
-                                @if($roleLabel)
-                                <span class="ml-1 text-xs text-gray-500">({{ $roleLabel }})</span>
-                                @endif
-                            </div>
-                            <div class="ms-1">
-                                <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                                </svg>
-                            </div>
-                        </button>
-                    </x-slot>
-                    <x-slot name="content">
-                        <x-dropdown-link :href="route('profile.edit')">Perfil</x-dropdown-link>
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <x-dropdown-link :href="route('logout')" onclick="event.preventDefault(); this.closest('form').submit();">
-                                Sair
-                            </x-dropdown-link>
-                        </form>
-                    </x-slot>
-                </x-dropdown>
+                <details class="relative">
+                    <summary class="list-none inline-flex cursor-pointer items-center px-3 py-2 text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition" title="Perfil">
+                        <span>
+                            {{ $firstName ?? auth()->user()?->name }}
+                            @if($displayUnitName)
+                                <span class="ml-2 text-xs text-gray-500">Unidade: {{ $displayUnitName }}</span>
+                            @endif
+                        </span>
+                        <span class="ms-1">
+                            <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                            </svg>
+                        </span>
+                    </summary>
+
+                    <div class="absolute z-50 mt-2 end-0 w-56 rounded-md bg-white shadow border">
+                        <div class="py-1">
+                            @if(auth()->user()?->hasRole('gerente') && $managedUnits->count() > 1)
+                            <form method="POST" action="{{ route('gerente.lotacao.store') }}" class="px-4 py-2 border-b border-gray-100">
+                                @csrf
+                                <label for="unit_id_switch_desktop" class="block text-xs text-gray-500 mb-1">Trocar unidade</label>
+                                <div class="flex gap-2">
+                                    <select id="unit_id_switch_desktop" name="unit_id" class="w-full rounded-md border-gray-300 text-sm" required>
+                                        @foreach($managedUnits as $managedUnit)
+                                            <option value="{{ $managedUnit->id }}" @selected($managedUnit->name === $displayUnitName)>{{ $managedUnit->name }}</option>
+                                        @endforeach
+                                    </select>
+                                    <button type="submit" class="rounded-md bg-indigo-600 px-2 py-1 text-xs font-semibold text-white hover:bg-indigo-700">Ir</button>
+                                </div>
+                            </form>
+                            @endif
+
+                            <x-dropdown-link :href="route('profile.edit')">Perfil</x-dropdown-link>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit" class="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-700 hover:bg-gray-100 focus:outline-none focus:bg-gray-100 transition duration-150 ease-in-out">
+                                    Sair
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </details>
                 @endauth
 
                 @guest
@@ -157,7 +195,7 @@
     <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden" x-data="{ cartOpen:false, catalogOpen:false }">
         <div class="pt-2 pb-3 space-y-1">
             {{-- Carrinho / Meus pedidos / Endereço --}}
-            @if($isCliente)
+            @if(auth()->user()?->hasRole('cliente'))
             <x-responsive-nav-link :href="route('cart.index')" :active="request()->routeIs('cart.*')">Carrinho</x-responsive-nav-link>
             @if(Route::has('cliente.pedidos.index'))
             <x-responsive-nav-link :href="route('cliente.pedidos.index')" :active="request()->routeIs('cliente.pedidos.*')">Meus pedidos</x-responsive-nav-link>
@@ -181,17 +219,17 @@
             @endif
 
             {{-- Dashboard --}}
-            @if($isStaff && Route::has('dashboard'))
+            @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm')) && Route::has('dashboard'))
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">Dashboard</x-responsive-nav-link>
             @endif
 
             {{-- Encomendas --}}
-            @if($user?->hasRole('gerente') && Route::has('gerente.pedidos.index'))
+            @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm')) && Route::has('gerente.pedidos.index'))
             <x-responsive-nav-link :href="route('gerente.pedidos.index')" :active="request()->routeIs('gerente.pedidos.*')">Encomendas</x-responsive-nav-link>
             @endif
 
             {{-- Catálogo (grupo staff) --}}
-            @if($isStaff && Route::has('adm.produtos.index'))
+            @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm')) && Route::has('adm.produtos.index'))
             <x-responsive-nav-link :href="route('adm.produtos.index')" :active="request()->routeIs('adm.produtos.*')" @click.prevent="catalogOpen=!catalogOpen" x-bind:aria-expanded="catalogOpen ? 'true' : 'false'">Catálogo</x-responsive-nav-link>
             <div x-show="catalogOpen" x-cloak class="pl-4 space-y-1">
                 @if(Route::has('adm.produtos.create'))
@@ -201,18 +239,23 @@
             @endif
 
             {{-- Relatórios --}}
-            @if($user?->hasRole('gerente') && Route::has('gerente.relatorios.index'))
+            @if(auth()->user()?->hasRole('gerente') && Route::has('gerente.relatorios.index'))
             <x-responsive-nav-link :href="route('gerente.relatorios.index')" :active="request()->routeIs('gerente.relatorios.*')">Relatórios</x-responsive-nav-link>
             @endif
 
             {{-- SUPORTE --}}
-            @if($user?->hasRole(['cliente','adm','gerente']) && Route::has('cliente.sac.index'))
+            @if(auth()->user()?->hasRole(['cliente','adm','gerente']) && Route::has('cliente.sac.index'))
             <x-responsive-nav-link :href="route('cliente.sac.index')" :active="request()->routeIs('cliente.sac.*')">Suporte</x-responsive-nav-link>
             @endif
 
             {{-- Usuários --}}
-            @if($user?->hasRole('gerente') && Route::has('gerente.usuarios.index'))
+            @if(auth()->user()?->hasRole('gerente') && Route::has('gerente.usuarios.index'))
             <x-responsive-nav-link :href="route('gerente.usuarios.index')" :active="request()->routeIs('gerente.usuarios.*')">Usuários</x-responsive-nav-link>
+            @endif
+
+            {{-- Filiais --}}
+            @if(auth()->user()?->hasRole('gerente') && Route::has('gerente.filiais.index'))
+            <x-responsive-nav-link :href="route('gerente.filiais.index')" :active="request()->routeIs('gerente.filiais.*')">Filiais</x-responsive-nav-link>
             @endif
 
             {{-- Vitrine --}}
@@ -223,20 +266,35 @@
         <div class="pt-4 pb-1 border-t border-gray-200">
             <div class="px-4">
                 <div class="font-medium text-base text-gray-800">
-                    Seja bem-vindo, {{ $user?->name }}
-                    @if($roleLabel)
-                    <span class="ml-1 text-xs text-gray-500">({{ $roleLabel }})</span>
+                    {{ $firstName ?? auth()->user()?->name }}
+                    @if($displayUnitName)
+                    <span class="ml-1 text-xs text-gray-500">(Unidade: {{ $displayUnitName }})</span>
                     @endif
                 </div>
-                <div class="font-medium text-sm text-gray-500">{{ $user?->email }}</div>
+                <div class="font-medium text-sm text-gray-500">{{ auth()->user()?->email }}</div>
             </div>
             <div class="mt-3 space-y-1">
+                @if(auth()->user()?->hasRole('gerente') && $managedUnits->count() > 1)
+                <form method="POST" action="{{ route('gerente.lotacao.store') }}" class="px-3 py-2 border-b border-gray-100">
+                    @csrf
+                    <label for="unit_id_switch_mobile" class="block text-xs text-gray-500 mb-1">Trocar unidade</label>
+                    <div class="flex gap-2">
+                        <select id="unit_id_switch_mobile" name="unit_id" class="w-full rounded-md border-gray-300 text-sm" required>
+                            @foreach($managedUnits as $managedUnit)
+                                <option value="{{ $managedUnit->id }}" @selected($managedUnit->name === $displayUnitName)>{{ $managedUnit->name }}</option>
+                            @endforeach
+                        </select>
+                        <button type="submit" class="rounded-md bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700">Ir</button>
+                    </div>
+                </form>
+                @endif
+
                 <x-responsive-nav-link :href="route('profile.edit')">Perfil</x-responsive-nav-link>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <x-responsive-nav-link :href="route('logout')" onclick="event.preventDefault(); this.closest('form').submit();">
+                    <button type="submit" class="block w-full ps-3 pe-4 py-2 border-l-4 border-transparent text-start text-base font-medium text-gray-600 hover:text-gray-800 hover:bg-gray-50 hover:border-gray-300 focus:outline-none transition duration-150 ease-in-out">
                         Sair
-                    </x-responsive-nav-link>
+                    </button>
                 </form>
             </div>
         </div>

@@ -9,7 +9,7 @@
             class="absolute inset-0 -z-20 h-full w-full object-cover"
             loading="eager"
             fetchpriority="high"
-            onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1504754524776-8f4f37790ca0?q=80&w=2000&auto=format&fit=crop';"
+            data-fallback-src="https://images.unsplash.com/photo-1504754524776-8f4f37790ca0?q=80&w=2000&auto=format&fit=crop"
         />
 
         {{-- Overlays decorativos --}}
@@ -65,7 +65,7 @@
                                     loading="lazy"
                                     decoding="async"
                                     fetchpriority="low"
-                                    onerror="this.onerror=null;this.src='https://picsum.photos/seed/p{{ $p->id }}/640/480';"
+                                    data-fallback-src="https://picsum.photos/seed/p{{ $p->id }}/640/480"
                                     class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                                 >
                             </div>
@@ -129,7 +129,7 @@
                                 <button
                                     type="button"
                                     class="inline-flex items-center rounded-lg bg-pink-600 px-3 py-2 text-sm font-semibold text-white hover:bg-pink-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-400 focus-visible:ring-offset-2"
-                                    onclick="alert('Carrinho ainda não disponível.');">
+                                    data-alert-message="Carrinho ainda não disponível.">
                                     Adicionar
                                 </button>
                             </div>

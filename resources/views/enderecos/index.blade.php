@@ -72,15 +72,6 @@
                         {{-- LISTA MOBILE (CARDS) — < sm --}}
                         <div class="space-y-3 sm:hidden">
                             @foreach ($addresses as $a)
-                                @php
-                                    $cep = preg_replace('/[^0-9]/','', (string)$a->cep);
-                                    if (strlen($cep) === 8) {
-                                        $cep = substr($cep,0,5).'-'.substr($cep,5,3);
-                                    } else {
-                                        $cep = $cep ?: '—';
-                                    }
-                                @endphp
-
                                 <div class="rounded-lg border border-gray-200 p-3 transition-shadow hover:shadow-sm">
                                     <div class="text-sm font-medium text-gray-900">
                                         {{ $a->logradouro }}, {{ $a->numero }}
@@ -88,7 +79,7 @@
                                         @if ($a->bairro) — {{ $a->bairro }} @endif
                                     </div>
                                     <div class="mt-1 text-xs text-gray-600">
-                                        {{ $a->cidade }}/{{ strtoupper($a->estado) }} · CEP: {{ $cep }}
+                                        {{ $a->cidade }}/{{ strtoupper($a->estado) }} · CEP: {{ $a->cep ?: '—' }}
                                     </div>
 
                                     <div class="mt-3 flex flex-col xs:flex-row flex-wrap gap-2">
@@ -144,14 +135,6 @@
                                     </thead>
                                     <tbody class="divide-y">
                                     @foreach ($addresses as $a)
-                                        @php
-                                            $cep = preg_replace('/[^0-9]/','', (string)$a->cep);
-                                            if (strlen($cep) === 8) {
-                                                $cep = substr($cep,0,5).'-'.substr($cep,5,3);
-                                            } else {
-                                                $cep = $cep ?: '—';
-                                            }
-                                        @endphp
                                         <tr class="hover:bg-gray-50/50">
                                             <td class="max-w-[520px] py-3.5 pr-4">
                                                 <div class="truncate text-gray-900">
@@ -164,7 +147,7 @@
                                                 {{ $a->cidade }}/{{ strtoupper($a->estado) }}
                                             </td>
                                             <td class="whitespace-nowrap py-3.5 pr-4 text-gray-700">
-                                                {{ $cep }}
+                                                {{ $a->cep ?: '—' }}
                                             </td>
                                             <td class="py-3.5 pr-4">
                                                 <div class="flex flex-wrap items-center gap-2">

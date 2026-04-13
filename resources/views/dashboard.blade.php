@@ -91,19 +91,12 @@
                             </thead>
                             <tbody class="divide-y">
                                 @foreach($pedidosSeparacao as $pedido)
-                                    @php
-                                        $id  = is_array($pedido) ? ($pedido['id'] ?? null) : ($pedido->id ?? null);
-                                        $nm  = is_array($pedido) ? ($pedido['customer_name'] ?? null) : ($pedido->customer_name ?? null);
-                                        $em  = is_array($pedido) ? ($pedido['customer_email'] ?? null) : ($pedido->customer_email ?? null);
-                                        $ttl = is_array($pedido) ? ($pedido['total'] ?? 0) : ($pedido->total ?? 0);
-                                        $dt  = is_array($pedido) ? ($pedido['created_at'] ?? null) : ($pedido->created_at ?? null);
-                                    @endphp
                                     <tr>
-                                        <td class="py-2 pr-4 font-medium">#{{ $id }}</td>
-                                        <td class="py-2 pr-4">{{ $nm ?? '—' }}</td>
-                                        <td class="py-2 pr-4">{{ $em ?? '—' }}</td>
-                                        <td class="py-2 pr-4">R$ {{ number_format($ttl, 2, ',', '.') }}</td>
-                                        <td class="py-2 pr-4">{{ $dt ? \Illuminate\Support\Carbon::parse($dt)->format('d/m/Y H:i') : '—' }}</td>
+                                        <td class="py-2 pr-4 font-medium">#{{ $pedido['id'] ?? '—' }}</td>
+                                        <td class="py-2 pr-4">{{ $pedido['customer_name'] ?? '—' }}</td>
+                                        <td class="py-2 pr-4">{{ $pedido['customer_email'] ?? '—' }}</td>
+                                        <td class="py-2 pr-4">R$ {{ number_format((float)($pedido['total'] ?? 0), 2, ',', '.') }}</td>
+                                        <td class="py-2 pr-4">{{ !empty($pedido['created_at']) ? \Illuminate\Support\Carbon::parse($pedido['created_at'])->format('d/m/Y H:i') : '—' }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -136,27 +129,19 @@
                             </thead>
                             <tbody class="divide-y">
                                 @foreach($produtosEsgotados as $p)
-                                    @php
-                                        $id     = is_array($p) ? ($p['id'] ?? null)     : ($p->id ?? null);
-                                        $sku    = is_array($p) ? ($p['sku'] ?? null)    : ($p->sku ?? null);
-                                        $name   = is_array($p) ? ($p['name'] ?? null)   : ($p->name ?? null);
-                                        $stock  = is_array($p) ? ($p['stock'] ?? null)  : ($p->stock ?? null);
-                                        $active = is_array($p) ? ($p['active'] ?? null) : ($p->active ?? null);
-                                        $motivo = is_array($p) ? ($p['motivo'] ?? null) : ($p->motivo ?? null);
-                                    @endphp
                                     <tr>
-                                        <td class="py-2 pr-4 font-medium">{{ $id }}</td>
-                                        <td class="py-2 pr-4">{{ $sku ?? '—' }}</td>
-                                        <td class="py-2 pr-4">{{ $name }}</td>
-                                        <td class="py-2 pr-4">{{ $stock }}</td>
+                                        <td class="py-2 pr-4 font-medium">{{ $p['id'] ?? '—' }}</td>
+                                        <td class="py-2 pr-4">{{ $p['sku'] ?? '—' }}</td>
+                                        <td class="py-2 pr-4">{{ $p['name'] ?? '—' }}</td>
+                                        <td class="py-2 pr-4">{{ $p['stock'] ?? '—' }}</td>
                                         <td class="py-2 pr-4">
-                                            @if(!is_null($active))
-                                                {{ (int)$active === 1 ? 'Sim' : 'Não' }}
+                                            @if(!is_null($p['active'] ?? null))
+                                                {{ (int)($p['active'] ?? 0) === 1 ? 'Sim' : 'Não' }}
                                             @else
                                                 —
                                             @endif
                                         </td>
-                                        <td class="py-2 pr-4">{{ $motivo ?? '—' }}</td>
+                                        <td class="py-2 pr-4">{{ $p['motivo'] ?? '—' }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>

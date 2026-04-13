@@ -4,7 +4,9 @@ use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 
 test('password can be updated', function () {
+    /** @var \Tests\TestCase $this */
     $user = User::factory()->create();
+    /** @var \App\Models\User $user */
 
     $response = $this
         ->actingAs($user)
@@ -23,7 +25,9 @@ test('password can be updated', function () {
 });
 
 test('correct password must be provided to update password', function () {
+    /** @var \Tests\TestCase $this */
     $user = User::factory()->create();
+    /** @var \App\Models\User $user */
 
     $response = $this
         ->actingAs($user)

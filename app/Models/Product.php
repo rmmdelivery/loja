@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
@@ -11,6 +12,8 @@ class Product extends Model
     use HasFactory;
 
     protected $fillable = [
+        'organization_id',
+        'unit_id',
         'name',
         'slug',
         'description',
@@ -35,6 +38,15 @@ class Product extends Model
         'cover_url',
         // 'margin_percent', // habilite se quiser expor via JSON
     ];
+
+    /**
+     * Scope: Filtrar por tenant (organization_id e unit_id)
+     */
+    public function scopeTenant(Builder $query, int $organizationId, int $unitId): Builder
+    {
+        return $query->where('organization_id', $organizationId)
+                     ->where('unit_id', $unitId);
+    }
 
     /**
      * URL da capa do produto:

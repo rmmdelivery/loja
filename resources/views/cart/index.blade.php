@@ -9,7 +9,11 @@
         </div>
     </x-slot>
 
-    <div class="py-4">
+    <div
+        class="py-4"
+        data-cart-page
+        data-update-url-template="{{ route('cart.update', ['produto' => '__ID__']) }}"
+    >
         <div class="mx-auto w-full max-w-6xl px-3 sm:px-6 lg:px-8">
             @if (session('status'))
                 <div class="mb-4 rounded-lg bg-green-50 text-green-800 px-4 py-3 border border-green-200">
@@ -30,15 +34,9 @@
                         <div class="lg:col-span-2">
                             <div class="space-y-3" id="cart-items">
                                 @foreach($cart['items'] as $it)
-                                    @php
-                                        $itemId   = $it['id'];
-                                        $qty      = (int)($it['qty'] ?? 0);
-                                        $price    = (float)($it['price'] ?? 0);
-                                        $itemTotal = $qty * $price;
-                                    @endphp
                                     <div class="rounded-lg border border-gray-200 p-3 cart-row"
-                                         data-item-id="{{ $itemId }}"
-                                         data-price="{{ number_format($price, 2, '.', '') }}">
+                                         data-item-id="{{ $it['id'] }}"
+                                         data-price="{{ number_format((float)($it['price'] ?? 0), 2, '.', '') }}">
                                         <div class="flex items-start gap-3">
                                             <img
                                                 src="{{ $it['image'] ?? 'https://picsum.photos/seed/placeholder/96/96' }}"
@@ -49,7 +47,7 @@
                                             <div class="min-w-0 flex-1">
                                                 <div class="font-semibold text-gray-900 truncate">{{ $it['name'] }}</div>
                                                 <div class="mt-0.5 text-sm text-gray-500">
-                                                    R$ {{ number_format($price, 2, ',', '.') }}
+                                                    R$ {{ number_format((float)($it['price'] ?? 0), 2, ',', '.') }}
                                                 </div>
 
                                                 {{-- Controles: quantidade (+/-) / remover --}}
@@ -62,7 +60,7 @@
                                                         </button>
                                                         <input type="text"
                                                                class="qty-input w-10 flex-none text-center text-sm py-2 outline-none"
-                                                               value="{{ $qty }}" inputmode="numeric" aria-label="Quantidade" readonly>
+                                                            value="{{ (int)($it['qty'] ?? 0) }}" inputmode="numeric" aria-label="Quantidade" readonly>
                                                         <button type="button"
                                                                 class="qty-btn px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
                                                                 data-delta="1" aria-label="Aumentar">
@@ -71,11 +69,11 @@
                                                     </div>
 
                                                     {{-- Remover (única ação de exclusão) --}}
-                                                    <form method="POST" action="{{ route('cart.remove', $itemId) }}" class="xs:ml-2 remove-form">
+                                                    <form method="POST" action="{{ route('cart.remove', $it['id']) }}" class="xs:ml-2 remove-form">
                                                         @csrf @method('DELETE')
                                                         <button
-                                                            class="inline-flex items-center gap-2 rounded-md border border-red-300 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-400/30"
-                                                            onclick="return confirm('Remover este produto?')"
+                                                            type="submit"
+                                                            class="remove-btn inline-flex items-center gap-2 rounded-md border border-red-300 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-400/30"
                                                         >
                                                             <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                                                                 <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 100 2h.293l.853 10.235A2 2 0 007.139 18h5.722a2 2 0 001.993-1.765L15.707 6H16a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zm-1 6a1 1 0 112 0v6a1 1 0 11-2 0V8zm4 0a1 1 0 112 0v6a1 1 0 11-2 0V8z" clip-rule="evenodd"/>
@@ -91,7 +89,7 @@
                                         <div class="mt-3 flex items-center justify-between text-sm text-gray-600 sm:hidden">
                                             <span>Total do item</span>
                                             <span class="font-semibold text-gray-900 item-total">
-                                                R$ {{ number_format($itemTotal, 2, ',', '.') }}
+                                                R$ {{ number_format(((int)($it['qty'] ?? 0)) * ((float)($it['price'] ?? 0)), 2, ',', '.') }}
                                             </span>
                                         </div>
                                     </div>
@@ -152,79 +150,5 @@
         </div>
     </div>
 
-    {{-- Atualização automática de quantidade e totais --}}
-    <script>
-        (function () {
-            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-
-            function toMoney(n) {
-                try {
-                    return 'R$ ' + (Number(n).toFixed(2)).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-                } catch (_) { return 'R$ 0,00'; }
-            }
-
-            function recalcSubtotal() {
-                let sum = 0;
-                document.querySelectorAll('.cart-row').forEach(row => {
-                    const price = Number(row.dataset.price || 0);
-                    const qty = Number(row.querySelector('.qty-input')?.value || 0);
-                    sum += price * qty;
-                });
-                const el = document.getElementById('cart-subtotal');
-                if (el) el.textContent = toMoney(sum);
-            }
-
-            async function updateQty(row, newQty) {
-                const itemId = row.dataset.itemId;
-                if (!itemId) return;
-
-                newQty = Math.max(0, Number(newQty || 0)); // mínimo 0
-
-                const input = row.querySelector('.qty-input');
-                if (input) input.value = newQty;
-
-                const price = Number(row.dataset.price || 0);
-                const itemTotalEl = row.querySelector('.item-total');
-                if (itemTotalEl) itemTotalEl.textContent = toMoney(price * newQty);
-
-                recalcSubtotal();
-
-                if (newQty === 0) {
-                    const form = row.querySelector('.remove-form');
-                    if (form) form.submit();
-                    return;
-                }
-
-                try {
-                    await fetch(`{{ url('cart') }}/${itemId}`, {
-                        method: 'PATCH',
-                        headers: {
-                            'X-CSRF-TOKEN': token,
-                            'Accept': 'application/json',
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({ qty: newQty })
-                    });
-                } catch (e) {
-                    console.error(e);
-                }
-            }
-
-            document.addEventListener('click', function (ev) {
-                const btn = ev.target.closest('.qty-btn');
-                if (!btn) return;
-
-                const row = ev.target.closest('.cart-row');
-                if (!row) return;
-
-                const input = row.querySelector('.qty-input');
-                const delta = Number(btn.dataset.delta || 0);
-                const current = Number(input?.value || 0);
-
-                updateQty(row, current + delta);
-            }, false);
-        })();
-    </script>
 </x-app-layout>
 
