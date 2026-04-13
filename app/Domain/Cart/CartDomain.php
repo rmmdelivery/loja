@@ -5,8 +5,8 @@ namespace App\Domain\Cart;
 final class CartDomain
 {
     /**
-     * @param array<int, array{id:int,name:string,price:float,image:?string,qty:int}> $items
-     * @return array{items: array<int, array{id:int,name:string,price:float,image:?string,qty:int}>, subtotal: float, count: int}
+        * @param array<int|string, array{id:int|string,name:string,price:float,image:?string,qty:int,type?:string}> $items
+        * @return array{items: array<int|string, array{id:int|string,name:string,price:float,image:?string,qty:int,type?:string}>, subtotal: float, count: int}
      */
     public function recalculate(array $items): array
     {

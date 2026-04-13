@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Models\Product;
 use App\Models\Beverage;
+use App\Models\DailyPromotion;
 use App\Support\Tenancy\TenantContext;
 
 // Controllers públicos/cliente
@@ -10,6 +11,7 @@ use App\Http\Controllers\Store\ProductPublicController;
 use App\Http\Controllers\Store\CartController;
 use App\Http\Controllers\Store\CheckoutController;
 use App\Http\Controllers\Store\PaymentController;
+use App\Http\Controllers\Store\BeverageSelectionController;
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Customer\SupportTicketController;
 
@@ -19,6 +21,7 @@ use App\Http\Controllers\Admin\BeverageBarcodeLookupController;
 use App\Http\Controllers\Admin\CatalogStructureController;
 use App\Http\Controllers\Admin\GlobalBeverageController;
 use App\Http\Controllers\Admin\BeverageController;
+use App\Http\Controllers\Admin\DailyPromotionController;
 use App\Http\Controllers\Gerente\OrderController as ManagerOrderController;
 use App\Http\Controllers\Gerente\ReportController;
 use App\Http\Controllers\Manager\UnitAllocationController;
@@ -42,7 +45,12 @@ use App\Http\Controllers\DashboardController;
 // Página inicial (home)
 Route::get('/', function (TenantContext $tenantContext) {
     // se sua vitrine "ativa" usa active=1, mantenha; se usa active=0, troque para where('active', 0)
-    $produtos = Product::where('active', true)->latest()->take(10000)->get();
+    $produtos = Product::query()
+        ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+        ->where('active', true)
+        ->latest()
+        ->take(10000)
+        ->get();
     
     $bebidas = Beverage::where('active', true)
         ->where('organization_id', $tenantContext->organizationId())
@@ -50,13 +58,33 @@ Route::get('/', function (TenantContext $tenantContext) {
         ->latest()
         ->take(10000)
         ->get();
+
+    $promotion = DailyPromotion::query()
+        ->where('organization_id', $tenantContext->organizationId())
+        ->where('unit_id', $tenantContext->unitId())
+        ->where('promotion_date', now()->toDateString())
+        ->where('active', true)
+        ->with([
+            'products' => fn ($query) => $query
+                ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+                ->where('active', true),
+            'beverages' => fn ($query) => $query
+                ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+                ->where('active', true),
+        ])
+        ->first();
     
-    return view('welcome', compact('produtos', 'bebidas'));
+    return view('welcome', compact('produtos', 'bebidas', 'promotion'));
 })->name('home')->middleware(['web', 'tenant.context']);
 
 // Página Welcome para clientes após registro
 Route::get('/welcome', function (TenantContext $tenantContext) {
-    $produtos = Product::where('active', true)->latest()->take(10000)->get();
+    $produtos = Product::query()
+        ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+        ->where('active', true)
+        ->latest()
+        ->take(10000)
+        ->get();
     
     $bebidas = Beverage::where('active', true)
         ->where('organization_id', $tenantContext->organizationId())
@@ -64,8 +92,23 @@ Route::get('/welcome', function (TenantContext $tenantContext) {
         ->latest()
         ->take(10000)
         ->get();
+
+    $promotion = DailyPromotion::query()
+        ->where('organization_id', $tenantContext->organizationId())
+        ->where('unit_id', $tenantContext->unitId())
+        ->where('promotion_date', now()->toDateString())
+        ->where('active', true)
+        ->with([
+            'products' => fn ($query) => $query
+                ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+                ->where('active', true),
+            'beverages' => fn ($query) => $query
+                ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+                ->where('active', true),
+        ])
+        ->first();
     
-    return view('welcome', compact('produtos', 'bebidas'));
+    return view('welcome', compact('produtos', 'bebidas', 'promotion'));
 })->name('welcome');
 
 /*
@@ -159,6 +202,11 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
         Route::resource('bebidas', BeverageController::class)
             ->parameters(['bebidas' => 'bebida'])
             ->names('bebidas');
+
+        Route::get('/catalogo/promocao-do-dia', [DailyPromotionController::class, 'edit'])
+            ->name('promocoes.edit');
+        Route::put('/catalogo/promocao-do-dia', [DailyPromotionController::class, 'update'])
+            ->name('promocoes.update');
     });
 
     /*
@@ -232,6 +280,7 @@ Route::get('/produto/{ref}', [ProductPublicController::class, 'show'])
 Route::prefix('carrinho')->group(function () {
     Route::get('/',                   [CartController::class, 'index'])->name('cart.index');
     Route::post('/adicionar/{produto}', [CartController::class, 'add'])->name('cart.add');
+    Route::post('/adicionar-combo-promocao', [CartController::class, 'addPromotionCombo'])->name('cart.add-promotion-combo');
     Route::patch('/alterar/{produto}',  [CartController::class, 'update'])->name('cart.update');
     Route::delete('/remover/{produto}', [CartController::class, 'remove'])->name('cart.remove');
     Route::post('/limpar',              [CartController::class, 'clear'])->name('cart.clear');
@@ -244,8 +293,21 @@ Route::prefix('carrinho')->group(function () {
 */
 Route::middleware(['auth', 'address.required', 'tenant.context'])->group(function () {
     Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+    Route::post('/checkout/combo-direto', [CheckoutController::class, 'comboDirectCheckout'])->name('checkout.combo-direto');
     Route::get('/pagamento/pix/{order}', [PaymentController::class, 'show'])->name('pix.show');
     Route::post('/pagamento/pix/{order}/confirmar', [PaymentController::class, 'confirm'])->name('pix.confirm');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Seleção de bebida (fluxo de compra individual)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['tenant.context'])->group(function () {
+    Route::get('/cardapio/bebidas/{produto}', [BeverageSelectionController::class, 'show'])
+        ->name('bebidas.selecionar');
+    Route::post('/cardapio/bebidas/finalizar/{produto}', [BeverageSelectionController::class, 'proceed'])
+        ->name('bebidas.finalizar');
 });
 
 /*

@@ -89,6 +89,73 @@ class CartService
         session(['cart' => $cart]);
     }
 
+    /**
+     * Adiciona uma linha de combo com preco exclusivo da promocao.
+     */
+    public function addPromotionCombo(
+        int $promotionId,
+        string $name,
+        float $comboPrice,
+        ?string $image,
+        int $qty
+    ): array {
+        $qty = $this->domain->normalizeAddQuantity($qty);
+
+        $cart = $this->getCart();
+        $items = $cart['items'];
+
+        $lineId = 'combo-' . $promotionId;
+
+        $line = $items[$lineId] ?? [
+            'id' => $lineId,
+            'name' => $name,
+            'price' => max(0, $comboPrice),
+            'image' => $image,
+            'qty' => 0,
+            'type' => 'promotion_combo',
+        ];
+
+        $line['qty'] = (int) $line['qty'] + $qty;
+        $items[$lineId] = $line;
+
+        $cart = $this->domain->recalculate($items);
+        session(['cart' => $cart]);
+
+        return $cart;
+    }
+
+    public function updateByKey(string $lineId, int $qty): array
+    {
+        $qty = $this->domain->normalizeUpdateQuantity($qty);
+
+        $cart = $this->getCart();
+        $items = $cart['items'];
+
+        if (isset($items[$lineId])) {
+            if ($qty === 0) {
+                unset($items[$lineId]);
+            } else {
+                $items[$lineId]['qty'] = $qty;
+            }
+        }
+
+        $cart = $this->domain->recalculate($items);
+        session(['cart' => $cart]);
+
+        return $cart;
+    }
+
+    public function removeByKey(string $lineId): void
+    {
+        $cart = $this->getCart();
+        $items = $cart['items'];
+
+        unset($items[$lineId]);
+
+        $cart = $this->domain->recalculate($items);
+        session(['cart' => $cart]);
+    }
+
     public function clear(): void
     {
         session()->forget('cart');
