@@ -2,8 +2,11 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\Organization;
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -40,6 +43,46 @@ class LoginRequest extends FormRequest
     public function authenticate(): void
     {
         $this->ensureIsNotRateLimited();
+
+        $tenantCredentials = $this->resolveTenantCredentials();
+
+        if ($tenantCredentials !== null) {
+            $tenantUser = User::query()
+                ->where('email', (string) $this->string('email'))
+                ->first();
+
+            if (! $tenantUser
+                || (int) $tenantUser->organization_id !== (int) $tenantCredentials['organization_id']) {
+                RateLimiter::hit($this->throttleKey());
+
+                throw ValidationException::withMessages([
+                    'email' => trans('auth.failed'),
+                ]);
+            }
+
+            $canCrossUnit = in_array($tenantUser->role, [User::ROLE_GERENTE, User::ROLE_ADM], true);
+            $sameUnit = (int) $tenantUser->unit_id === (int) $tenantCredentials['unit_id'];
+
+            if (! $canCrossUnit && ! $sameUnit) {
+                RateLimiter::hit($this->throttleKey());
+
+                throw ValidationException::withMessages([
+                    'email' => trans('auth.failed'),
+                ]);
+            }
+
+            if (! $tenantUser || ! Hash::check((string) $this->string('password'), (string) $tenantUser->password)) {
+                RateLimiter::hit($this->throttleKey());
+
+                throw ValidationException::withMessages([
+                    'email' => trans('auth.failed'),
+                ]);
+            }
+
+            Auth::login($tenantUser, $this->boolean('remember'));
+            RateLimiter::clear($this->throttleKey());
+            return;
+        }
 
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
@@ -80,6 +123,62 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+        return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip().'|'.$this->getHost());
+    }
+
+    /**
+     * Resolve organization/unit from host in format: org_slug_unit_slug.domain.
+     *
+     * @return array{organization_id:int, unit_id:int}|null
+     */
+    private function resolveTenantCredentials(): ?array
+    {
+        $host = $this->extractHostFromRequest();
+        $subdomain = explode('.', $host)[0] ?? '';
+
+        if (! str_contains($subdomain, '_')) {
+            return null;
+        }
+
+        [$orgSlug, $unitSlug] = explode('_', $subdomain, 2);
+
+        $org = Organization::query()
+            ->active()
+            ->bySlug($orgSlug)
+            ->first();
+
+        if (! $org) {
+            return ['organization_id' => -1, 'unit_id' => -1];
+        }
+
+        $unit = $org->units()
+            ->active()
+            ->bySlug($unitSlug)
+            ->first();
+
+        if (! $unit) {
+            return ['organization_id' => -1, 'unit_id' => -1];
+        }
+
+        return [
+            'organization_id' => $org->id,
+            'unit_id' => $unit->id,
+        ];
+    }
+
+    private function extractHostFromRequest(): string
+    {
+        $forwardedHost = (string) $this->headers->get('x-forwarded-host', '');
+        if ($forwardedHost !== '') {
+            $first = trim(explode(',', $forwardedHost)[0]);
+            return strtolower((string) preg_replace('/:\\d+$/', '', $first));
+        }
+
+        $headerHost = (string) $this->header('Host', '');
+        if ($headerHost !== '') {
+            return strtolower((string) preg_replace('/:\\d+$/', '', $headerHost));
+        }
+
+        return strtolower((string) $this->getHost());
     }
 }
