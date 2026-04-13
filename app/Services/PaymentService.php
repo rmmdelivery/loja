@@ -69,16 +69,6 @@ class PaymentService
                 'status' => 'paid',
                 'fulfillment_status' => $this->domain->nextFulfillmentStatusOnPaid(),
             ]);
-
-            $items = $order->items()->with('product')->get();
-            foreach ($items as $item) {
-                if (!$item->product) {
-                    continue;
-                }
-
-                $newStock = max(0, (int) $item->product->stock - (int) $item->quantity);
-                $item->product->update(['stock' => $newStock]);
-            }
         });
     }
 

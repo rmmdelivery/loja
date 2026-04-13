@@ -50,15 +50,6 @@
                                 R$ {{ number_format($product->price, 2, ',', '.') }}
                             </div>
 
-                            {{-- Estoque --}}
-                            <div class="flex flex-wrap items-center gap-2">
-                                @if($product->stock > 0)
-                                    <span class="text-xs sm:text-sm font-medium rounded-full bg-green-50 text-green-700 px-3 py-1">Em estoque</span>
-                                    <span class="text-xs sm:text-sm text-gray-500">({{ $product->stock }} un.)</span>
-                                @else
-                                    <span class="text-xs sm:text-sm font-medium rounded-full bg-gray-200 text-gray-700 px-3 py-1">Esgotado</span>
-                                @endif
-                            </div>
 
                             {{-- Descrição --}}
                             <div class="prose prose-sm sm:prose base max-w-none text-gray-700">
@@ -67,7 +58,7 @@
 
                             {{-- Ações --}}
                             <div class="mt-2 flex flex-col sm:flex-row sm:items-center gap-3 w-full">
-                                @if($product->stock > 0)
+                                @if(Route::has('cart.add'))
                                     <form
                                         method="POST"
                                         action="{{ route('cart.add', $product) }}"
@@ -89,10 +80,7 @@
                                         </x-primary-button>
                                     </form>
                                 @else
-                                    <button type="button" disabled aria-disabled="true"
-                                            class="w-full sm:w-auto inline-flex items-center justify-center rounded-lg bg-gray-300 px-5 py-3 text-sm font-semibold text-white cursor-not-allowed">
-                                        Indisponível
-                                    </button>
+                                    <span class="text-sm text-gray-500">Carrinho indisponível</span>
                                 @endif
 
                                 <a href="{{ url('/') }}" class="w-full sm:w-auto inline-flex items-center justify-center text-sm text-gray-600 hover:text-gray-900 transition">

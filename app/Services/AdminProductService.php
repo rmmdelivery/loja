@@ -12,13 +12,12 @@ use Illuminate\Support\Str;
 class AdminProductService
 {
     /**
-     * @param array{q?: ?string, active?: ?string, stock?: ?string} $filters
+     * @param array{q?: ?string, active?: ?string} $filters
      */
     public function list(array $filters, int $organizationId, int $unitId): LengthAwarePaginator
     {
         $q = (string) ($filters['q'] ?? '');
         $active = $filters['active'] ?? null;
-        $stock = $filters['stock'] ?? null;
 
         return Product::query()
             ->tenant($organizationId, $unitId)
@@ -30,12 +29,6 @@ class AdminProductService
             })
             ->when($active !== null && $active !== '', function ($query) use ($active): void {
                 $query->where('active', $active === '1' ? 1 : 0);
-            })
-            ->when($stock === 'in', fn ($query) => $query->where('stock', '>', 0))
-            ->when($stock === 'out', function ($query): void {
-                $query->where(function ($where): void {
-                    $where->whereNull('stock')->orWhere('stock', '<=', 0);
-                });
             })
             ->latest()
             ->paginate(12)

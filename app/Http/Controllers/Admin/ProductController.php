@@ -21,15 +21,13 @@ class ProductController extends Controller
     {
         $q = $request->string('q')->toString();
         $active = $request->input('active');
-        $stock = $request->input('stock');
 
         $products = $this->adminProductService->list([
             'q' => $q,
             'active' => $active,
-            'stock' => $stock,
         ], $tenantContext->organizationId(), $tenantContext->unitId());
 
-        return view('adm.produtos.index', compact('products', 'q', 'active', 'stock'));
+        return view('adm.produtos.index', compact('products', 'q', 'active'));
     }
 
     public function create()

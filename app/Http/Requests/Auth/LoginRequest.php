@@ -126,12 +126,14 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip().'|'.$this->getHost());
+        $identifier = (string) $this->input('email', '');
+
+        return Str::transliterate(Str::lower($identifier).'|'.$this->ip().'|'.$this->getHost());
     }
 
     private function resolveUserByIdentifier(): ?User
     {
-        $identifier = trim((string) $this->string('email'));
+        $identifier = trim((string) $this->input('email', ''));
         $digits = preg_replace('/\D+/', '', $identifier) ?? '';
 
         if (filter_var($identifier, FILTER_VALIDATE_EMAIL)) {

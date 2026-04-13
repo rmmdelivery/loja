@@ -40,8 +40,6 @@ final class CartDomain
 
     public function applyStockLimit(int $qty, ?int $stock): int
     {
-        $max = ($stock !== null && $stock > 0) ? $stock : 9999;
-
-        return min($qty, $max);
+        return max(0, $qty);
     }
 }

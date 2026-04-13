@@ -87,7 +87,7 @@
                                     R$ {{ number_format($p->price, 2, ',', '.') }}
                                 </span>
 
-                                @if($p->stock > 0 && Route::has('cart.add'))
+                                @if(Route::has('cart.add'))
                                     <form method="POST" action="{{ route('cart.add', $p) }}" class="contents">
                                         @csrf
                                         <input type="hidden" name="qty" value="1">
@@ -96,10 +96,8 @@
                                             Adicionar
                                         </button>
                                     </form>
-                                @elseif($p->stock > 0)
-                                    <span class="text-xs text-gray-500">Carrinho indisponível</span>
                                 @else
-                                    <span class="text-xs rounded-full bg-gray-100 text-gray-700 px-2 py-1">Esgotado</span>
+                                    <span class="text-xs text-gray-500">Carrinho indisponível</span>
                                 @endif
                             </div>
                         </div>

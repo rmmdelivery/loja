@@ -50,7 +50,6 @@
                         x-data="{
                             name: @js(old('name', $product->name)),
                             sku:  @js(old('sku',  $product->sku)),
-                            stock: @js((string) old('stock', $product->stock)),
                             price: @js((string) old('price', $product->price)),
                             cost:  @js((string) old('cost_price', $product->cost_price)),
                             get margin() {
@@ -100,22 +99,6 @@
                                         autocomplete="off"
                                     />
                                     <x-input-error :messages="$errors->get('sku')" class="mt-2" />
-                                </div>
-
-                                {{-- Estoque --}}
-                                <div>
-                                    <x-input-label value="Estoque" />
-                                    <x-text-input
-                                        name="stock"
-                                        x-model="stock"
-                                        :value="old('stock', $product->stock)"
-                                        type="number"
-                                        min="0"
-                                        step="1"
-                                        inputmode="numeric"
-                                        class="mt-1 block w-full"
-                                    />
-                                    <x-input-error :messages="$errors->get('stock')" class="mt-2" />
                                 </div>
 
                                 {{-- Preço --}}

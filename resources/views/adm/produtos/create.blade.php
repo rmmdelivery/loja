@@ -32,7 +32,6 @@
             <div
                 x-data="{
                     name: '',
-                    stock: 0,
                     price: 0,
                     cost: 0,
                     get margin() {
@@ -79,20 +78,6 @@
                                     autocomplete="off"
                                 />
                                 <x-input-error :messages="$errors->get('sku')" class="mt-2" />
-                            </div>
-
-                            <div>
-                                <x-input-label value="Estoque" />
-                                <x-text-input
-                                    name="stock"
-                                    x-model="stock"
-                                    type="number"
-                                    min="0"
-                                    step="1"
-                                    inputmode="numeric"
-                                    class="mt-1 block w-full"
-                                />
-                                <x-input-error :messages="$errors->get('stock')" class="mt-2" />
                             </div>
 
                             <div>

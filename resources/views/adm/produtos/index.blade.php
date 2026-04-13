@@ -32,7 +32,7 @@
             <div class="bg-white shadow-sm sm:rounded-lg overflow-hidden">
                 {{-- Filtros --}}
                 <form method="GET" class="p-4 border-b">
-                    <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
                         <input
                             type="text"
                             name="q"
@@ -47,12 +47,6 @@
                             <option value="0" @selected(request('active') === '0')>Inativos</option>
                         </select>
 
-                        <select name="stock" class="rounded-md border-gray-300 w-full">
-                            <option value="">Estoque (todos)</option>
-                            <option value="in"  @selected(request('stock') === 'in')>Com estoque</option>
-                            <option value="out" @selected(request('stock') === 'out')>Sem estoque</option>
-                        </select>
-
                         <x-primary-button class="w-full sm:w-auto justify-center">Filtrar</x-primary-button>
                     </div>
 
@@ -61,8 +55,6 @@
                         <a href="{{ route('adm.produtos.index') }}" class="text-xs rounded-full border px-3 py-1">Todos</a>
                         <a href="{{ route('adm.produtos.index', ['active' => '1']) }}" class="text-xs rounded-full border px-3 py-1">Ativos</a>
                         <a href="{{ route('adm.produtos.index', ['active' => '0']) }}" class="text-xs rounded-full border px-3 py-1">Inativos</a>
-                        <a href="{{ route('adm.produtos.index', ['stock' => 'in']) }}" class="text-xs rounded-full border px-3 py-1">Com estoque</a>
-                        <a href="{{ route('adm.produtos.index', ['stock' => 'out']) }}" class="text-xs rounded-full border px-3 py-1">Sem estoque</a>
                     </div>
                 </form>
 
@@ -89,10 +81,7 @@
                                     <div class="text-gray-500">Preço</div>
                                     <div class="font-medium">R$ {{ number_format($p->price, 2, ',', '.') }}</div>
                                 </div>
-                                <div>
-                                    <div class="text-gray-500">Estoque</div>
-                                    <div class="font-medium">{{ $p->stock }}</div>
-                                </div>
+                                <div></div>
                                 <div class="text-right">
                                     @if($p->active)
                                         <span class="inline-flex items-center rounded-full bg-green-50 text-green-700 px-2 py-0.5">ativo</span>
@@ -131,7 +120,6 @@
                         <tr>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Produto</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Preço</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Estoque</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Ativo</th>
                             <th class="px-4 py-3"></th>
                         </tr>
@@ -149,7 +137,6 @@
                                     </div>
                                 </td>
                                 <td class="px-4 py-3 whitespace-nowrap">R$ {{ number_format($p->price, 2, ',', '.') }}</td>
-                                <td class="px-4 py-3 whitespace-nowrap">{{ $p->stock }}</td>
                                 <td class="px-4 py-3 whitespace-nowrap">
                                     @if($p->active)
                                         <span class="text-xs rounded-full bg-green-50 text-green-700 px-2 py-1">ativo</span>
@@ -168,7 +155,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="px-4 py-10 text-center text-gray-500">Nenhum produto.</td></tr>
+                            <tr><td colspan="4" class="px-4 py-10 text-center text-gray-500">Nenhum produto.</td></tr>
                         @endforelse
                         </tbody>
                     </table>
