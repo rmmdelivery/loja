@@ -33,5 +33,5 @@ test('new users can register', function () {
     $this->assertNotNull($user->unit_id);
     
     // Em ambiente local, o login usa domínio único de desenvolvimento com porta configurada.
-    $response->assertRedirect('http://edbsystem.lvh.me/login');
+    $response->assertRedirect('http://test-org_matriz.edbsystem.lvh.me/login');
 });

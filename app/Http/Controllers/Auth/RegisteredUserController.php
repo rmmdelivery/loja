@@ -49,7 +49,8 @@ class RegisteredUserController extends Controller
         if (! $isProduction) {
             $port = config('tenancy.ports.development');
             $portSuffix = ! empty($port) ? ":{$port}" : '';
-            $tenantUrl = "{$scheme}://{$baseDomain}{$portSuffix}/login";
+            $tenantHost = "{$validated['organization_slug']}_matriz.{$baseDomain}";
+            $tenantUrl = "{$scheme}://{$tenantHost}{$portSuffix}/login";
 
             return redirect()->away($tenantUrl)
                 ->with('success', 'Organização criada com sucesso!');

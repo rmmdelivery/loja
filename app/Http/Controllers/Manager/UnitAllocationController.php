@@ -31,14 +31,15 @@ class UnitAllocationController extends Controller
             ? (string) config('tenancy.schemes.production', 'https')
             : (string) config('tenancy.schemes.development', 'http');
 
-        // Em ambiente local, troca de lotacao ocorre sem subdominio: atualiza unidade do usuario logado.
+        // Em ambiente local, atualiza lotacao e redireciona para host tenant com slug.
         if (! $isProduction) {
             $user->forceFill(['unit_id' => $unit->id])->save();
 
             $port = config('tenancy.ports.development');
             $portSuffix = ! empty($port) ? ":{$port}" : '';
+            $targetUrl = "{$scheme}://{$organizationSlug}_{$unit->slug}.{$baseDomain}{$portSuffix}/dashboard";
 
-            return redirect()->away("{$scheme}://{$baseDomain}{$portSuffix}/dashboard/");
+            return redirect()->away($targetUrl);
         }
 
         $port = config('tenancy.ports.production');

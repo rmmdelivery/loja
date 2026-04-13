@@ -68,8 +68,7 @@ class UnitController extends Controller
             ? config('tenancy.ports.production')
             : config('tenancy.ports.development');
         $portSuffix = ! empty($port) ? ":{$port}" : '';
-
-        $branchAccessUrl = "{$scheme}://{$organizationSlug}_{$unit->slug}.{$baseDomain}{$portSuffix}";
+        $branchAccessUrl = "{$scheme}://{$organizationSlug}_{$unit->slug}.{$baseDomain}{$portSuffix}/gerente/filiais";
 
         if ($request->wantsJson()) {
             return response()->json([

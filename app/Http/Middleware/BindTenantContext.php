@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Organization;
+use App\Models\Unit;
 use App\Support\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -27,8 +28,34 @@ class BindTenantContext
             $unitSlug = null;
         }
 
-        // Em ambiente local, se não vier host tenant (org_unit), usar lotacao do usuario logado.
-        if (! app()->environment('production') && (! $subdomain || strpos((string) $subdomain, '_') === false) && $user) {
+        // Se usuário logado acessar host sem org_unit, redireciona para host canônico com slug.
+        if ($user && (! $subdomain || strpos((string) $subdomain, '_') === false)) {
+            $organizationSlug = (string) Organization::query()
+                ->whereKey($user->organization_id)
+                ->value('slug');
+            $unitSlug = (string) Unit::query()
+                ->where('organization_id', $user->organization_id)
+                ->whereKey($user->unit_id)
+                ->value('slug');
+
+            if ($organizationSlug !== '' && $unitSlug !== '') {
+                $isProduction = app()->environment('production');
+                $baseDomain = $isProduction
+                    ? (string) config('tenancy.domains.production', 'ebdsystem.com.br')
+                    : (string) config('tenancy.domains.development', 'edbsystem.lvh.me');
+                $scheme = $isProduction
+                    ? (string) config('tenancy.schemes.production', 'https')
+                    : (string) config('tenancy.schemes.development', 'http');
+                $port = $isProduction
+                    ? config('tenancy.ports.production')
+                    : config('tenancy.ports.development');
+                $portSuffix = ! empty($port) ? ":{$port}" : '';
+                $canonicalHost = "{$organizationSlug}_{$unitSlug}.{$baseDomain}";
+                $canonicalUrl = "{$scheme}://{$canonicalHost}{$portSuffix}{$request->getRequestUri()}";
+
+                return redirect()->away($canonicalUrl);
+            }
+
             app()->instance(TenantContext::class, new TenantContext(
                 (int) $user->organization_id,
                 (int) $user->unit_id,

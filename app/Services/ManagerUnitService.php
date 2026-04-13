@@ -13,7 +13,7 @@ class ManagerUnitService
     {
         return Unit::query()
             ->where('organization_id', $actor->organization_id)
-            ->where('is_headquarters', false)
+            ->orderByDesc('is_headquarters')
             ->orderBy('name')
             ->get();
     }

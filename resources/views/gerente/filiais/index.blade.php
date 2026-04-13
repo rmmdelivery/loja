@@ -30,7 +30,7 @@
                     <p class="mt-1 text-xs text-gray-500">
                         Prefixo fixo da organização: <strong>{{ $organizationSlug }}_</strong>
                         <br>
-                        Exemplo de acesso: {{ $tenantScheme }}://{{ $organizationSlug }}_matriz.{{ $tenantBaseDomain }}{{ $tenantPortSuffix }}
+                        Exemplo de acesso da filial: {{ $tenantScheme }}://{{ $organizationSlug }}_<em>slug-da-filial</em>.{{ $tenantBaseDomain }}{{ $tenantPortSuffix }}/gerente/filiais
                     </p>
 
                     <form method="POST" action="{{ route('gerente.filiais.store') }}" class="mt-4 grid gap-3 sm:grid-cols-3">
@@ -60,7 +60,7 @@
                             >
                             <p class="text-xs text-gray-500 mt-1">Use apenas letras minúsculas, números e hífens.</p>
                             <p class="text-xs text-gray-500 mt-1">
-                                URL final: {{ $tenantScheme }}://{{ $organizationSlug }}_<em>slug-da-filial</em>.{{ $tenantBaseDomain }}{{ $tenantPortSuffix }}
+                                URL final: {{ $tenantScheme }}://{{ $organizationSlug }}_<em>slug-da-filial</em>.{{ $tenantBaseDomain }}{{ $tenantPortSuffix }}/gerente/filiais
                             </p>
                         </div>
 
