@@ -14,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role'              => \App\Http\Middleware\RoleMiddleware::class,
             'address.required'  => \App\Http\Middleware\EnsureAddressExists::class, // <- exige endereço para pagar/checkout
+            'tenant.context'    => \App\Http\Middleware\BindTenantContext::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
