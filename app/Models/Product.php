@@ -63,8 +63,17 @@ class Product extends Model
             }
         }
 
-        return $this->image_url
-            ?? 'https://picsum.photos/seed/p'.$this->id.'/640/480';
+        $imageUrl = trim((string) ($this->image_url ?? ''));
+
+        if ($imageUrl !== '') {
+            if (str_starts_with(strtolower($imageUrl), 'www.')) {
+                $imageUrl = 'https://' . $imageUrl;
+            }
+
+            return $imageUrl;
+        }
+
+        return 'https://picsum.photos/seed/p'.$this->id.'/640/480';
     }
 
     /**

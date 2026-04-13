@@ -30,4 +30,17 @@ class UpdateProductRequest extends FormRequest
             'image_url' => ['nullable', 'url'],
         ];
     }
+
+    protected function prepareForValidation(): void
+    {
+        $imageUrl = trim((string) $this->input('image_url', ''));
+
+        if ($imageUrl !== '' && str_starts_with(strtolower($imageUrl), 'www.')) {
+            $imageUrl = 'https://' . $imageUrl;
+        }
+
+        $this->merge([
+            'image_url' => $imageUrl !== '' ? $imageUrl : null,
+        ]);
+    }
 }

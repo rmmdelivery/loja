@@ -53,20 +53,11 @@
                             stock: @js((string) old('stock', $product->stock)),
                             price: @js((string) old('price', $product->price)),
                             cost:  @js((string) old('cost_price', $product->cost_price)),
-                            url:   @js(old('image_url', $product->image_url)),
-                            filePreview: '',
                             get margin() {
                                 const p = parseFloat(this.price) || 0;
                                 const c = parseFloat(this.cost) || 0;
                                 if (p <= 0) return 0;
                                 return Math.max(0, ((p - c) / p) * 100).toFixed(2);
-                            },
-                            previewSrc() {
-                                return this.filePreview || this.url || @js($product->cover_url ?? '') || 'https://picsum.photos/seed/placeholder/640/640';
-                            },
-                            onFileChange(e) {
-                                const f = e.target.files?.[0];
-                                this.filePreview = f ? URL.createObjectURL(f) : '';
                             }
                         }"
                     >
@@ -86,6 +77,7 @@
                                     <x-text-input
                                         name="name"
                                         x-model="name"
+                                        :value="old('name', $product->name)"
                                         type="text"
                                         class="mt-1 block w-full"
                                         required
@@ -100,6 +92,7 @@
                                     <x-text-input
                                         name="sku"
                                         x-model="sku"
+                                        :value="old('sku', $product->sku)"
                                         type="text"
                                         class="mt-1 block w-full"
                                         maxlength="100"
@@ -115,6 +108,7 @@
                                     <x-text-input
                                         name="stock"
                                         x-model="stock"
+                                        :value="old('stock', $product->stock)"
                                         type="number"
                                         min="0"
                                         step="1"
@@ -130,6 +124,7 @@
                                     <x-text-input
                                         name="price"
                                         x-model="price"
+                                        :value="old('price', $product->price)"
                                         type="number"
                                         min="0"
                                         step="0.01"
@@ -146,6 +141,7 @@
                                     <x-text-input
                                         name="cost_price"
                                         x-model="cost"
+                                        :value="old('cost_price', $product->cost_price)"
                                         type="number"
                                         min="0"
                                         step="0.01"
@@ -200,20 +196,22 @@
                                 <div class="rounded-lg border border-dashed border-gray-300 p-3 lg:sticky lg:top-4">
                                     <div class="aspect-square w-full overflow-hidden rounded-lg bg-gray-100">
                                         <img
-                                            :src="previewSrc()"
+                                            id="product_image_preview"
+                                            src="{{ old('image_url', $product->cover_url) ?: 'https://picsum.photos/seed/placeholder/640/640' }}"
                                             alt="Pré-visualização"
                                             class="h-full w-full object-cover"
                                             loading="lazy"
+                                            onerror="this.onerror=null;this.src='https://picsum.photos/seed/placeholder/640/640';"
                                         >
                                     </div>
 
                                     <div class="mt-3">
                                         <x-input-label value="Upload de imagem" />
                                         <input
+                                            id="product_image_file"
                                             type="file"
                                             name="image"
                                             accept="image/*"
-                                            @change="onFileChange"
                                             class="mt-1 block w-full text-sm file:mr-3 file:rounded-md file:border file:border-gray-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium hover:file:bg-gray-50"
                                         >
                                         <x-input-error :messages="$errors->get('image')" class="mt-2" />
@@ -222,8 +220,9 @@
                                     <div class="mt-3">
                                         <x-input-label value="ou URL da imagem" />
                                         <x-text-input
+                                            id="product_image_url"
                                             name="image_url"
-                                            x-model="url"
+                                            :value="old('image_url', $product->image_url)"
                                             type="url"
                                             class="mt-1 block w-full"
                                             placeholder="https://..."
@@ -249,3 +248,50 @@
         </div> {{-- /container --}}
     </div>
 </x-app-layout>
+
+<script>
+    (() => {
+        const inputUrl = document.getElementById('product_image_url');
+        const inputFile = document.getElementById('product_image_file');
+        const preview = document.getElementById('product_image_preview');
+        const placeholder = 'https://picsum.photos/seed/placeholder/640/640';
+
+        if (!inputUrl || !preview) return;
+
+        const normalizeUrl = (value) => {
+            const raw = (value || '').trim();
+            if (!raw) return '';
+            if (/^www\./i.test(raw)) return `https://${raw}`;
+            return raw;
+        };
+
+        const updatePreviewFromUrl = () => {
+            const normalized = normalizeUrl(inputUrl.value);
+            if (normalized !== '' && normalized !== inputUrl.value) {
+                inputUrl.value = normalized;
+            }
+
+            preview.src = normalized || placeholder;
+        };
+
+        inputUrl.addEventListener('input', updatePreviewFromUrl);
+        inputUrl.addEventListener('paste', () => setTimeout(updatePreviewFromUrl, 0));
+        inputUrl.addEventListener('blur', updatePreviewFromUrl);
+
+        if (inputFile) {
+            inputFile.addEventListener('change', (event) => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                preview.src = URL.createObjectURL(file);
+            });
+        }
+
+        preview.addEventListener('error', () => {
+            preview.src = placeholder;
+        });
+
+        if ((inputUrl.value || '').trim() !== '') {
+            updatePreviewFromUrl();
+        }
+    })();
+</script>

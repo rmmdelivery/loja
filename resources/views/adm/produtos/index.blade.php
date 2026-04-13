@@ -72,10 +72,11 @@
                         <div class="rounded-lg border border-gray-200 p-3">
                             <div class="flex items-center gap-3">
                                 <img
-                                    src="{{ $p->cover_url ?? 'https://picsum.photos/seed/placeholder/96/96' }}"
+                                    src="{{ $p->cover_url }}"
                                     alt=""
                                     class="h-16 w-16 rounded object-cover border"
                                     loading="lazy"
+                                    onerror="this.onerror=null;this.src='https://picsum.photos/seed/placeholder/96/96';"
                                 >
                                 <div class="min-w-0">
                                     <div class="font-medium text-gray-900 truncate">{{ $p->name }}</div>
@@ -140,7 +141,7 @@
                             <tr class="align-top">
                                 <td class="px-4 py-3">
                                     <div class="flex items-center gap-3">
-                                        <img src="{{ $p->cover_url ?? 'https://picsum.photos/seed/placeholder/96/96' }}" class="h-12 w-12 rounded object-cover border" alt="" loading="lazy">
+                                        <img src="{{ $p->cover_url }}" class="h-12 w-12 rounded object-cover border" alt="" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/placeholder/96/96';">
                                         <div>
                                             <div class="font-medium text-gray-900">{{ $p->name }}</div>
                                             <div class="text-xs text-gray-500">SKU: {{ $p->sku ?? '-' }}</div>

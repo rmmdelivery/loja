@@ -51,6 +51,7 @@ class AdminProductService
         $data['slug'] = Str::slug((string) $data['name']) . '-' . Str::random(5);
         $data['organization_id'] = $organizationId;
         $data['unit_id'] = $unitId;
+        $data['image_url'] = $this->normalizeImageUrl($data['image_url'] ?? null);
 
         if ($image) {
             $data['image_path'] = $image->store('products', 'public');
@@ -78,6 +79,10 @@ class AdminProductService
             $data['slug'] = $product->slug ?: Str::slug((string) $data['name']) . '-' . Str::random(5);
         }
 
+        if (array_key_exists('image_url', $data)) {
+            $data['image_url'] = $this->normalizeImageUrl($data['image_url']);
+        }
+
         if ($image) {
             if ($product->image_path && Storage::disk('public')->exists($product->image_path)) {
                 Storage::disk('public')->delete($product->image_path);
@@ -87,6 +92,20 @@ class AdminProductService
         }
 
         $product->update($data);
+    }
+
+    private function normalizeImageUrl(mixed $imageUrl): ?string
+    {
+        $value = trim((string) ($imageUrl ?? ''));
+        if ($value === '') {
+            return null;
+        }
+
+        if (str_starts_with(strtolower($value), 'www.')) {
+            $value = 'https://' . $value;
+        }
+
+        return filter_var($value, FILTER_VALIDATE_URL) ? $value : null;
     }
 
     public function delete(Product $product, int $organizationId, int $unitId): void
