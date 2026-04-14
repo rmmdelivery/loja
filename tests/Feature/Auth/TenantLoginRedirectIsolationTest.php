@@ -72,3 +72,19 @@ it('allows login from a stale tenant host and redirects to the current tenant sl
     $this->assertAuthenticatedAs($user);
     $response->assertRedirect('http://loja-atual_matriz.edbsystem.lvh.me/dashboard');
 });
+
+it('isolates the session cookie name per tenant host when sharing is disabled', function () {
+    config()->set('session.domain', null);
+
+    $firstResponse = $this->get('http://loja-a_matriz.edbsystem.lvh.me/login');
+    $secondResponse = $this->get('http://loja-b_matriz.edbsystem.lvh.me/login');
+
+    $firstCookie = collect($firstResponse->headers->getCookies())
+        ->first(fn ($cookie) => str_contains($cookie->getName(), 'session'));
+    $secondCookie = collect($secondResponse->headers->getCookies())
+        ->first(fn ($cookie) => str_contains($cookie->getName(), 'session'));
+
+    expect($firstCookie)->not->toBeNull();
+    expect($secondCookie)->not->toBeNull();
+    expect($firstCookie->getName())->not->toBe($secondCookie->getName());
+});
