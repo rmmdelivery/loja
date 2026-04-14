@@ -61,6 +61,6 @@ RUN chown -R www-data:www-data storage bootstrap/cache public/build
 EXPOSE 80
 
 ##############################
-# START (FINAL CORRIGIDO)
+# START
 ##############################
 CMD ["sh", "-c", "echo 'Iniciando aplicação...'; php artisan config:clear; php artisan cache:clear; sleep 5; echo 'Rodando migrations...'; php artisan migrate --force; echo 'Subindo Apache...'; exec apache2-foreground"]
