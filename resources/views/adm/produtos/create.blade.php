@@ -25,6 +25,12 @@
 
     <div class="py-4">
         <div class="mx-auto w-full max-w-6xl px-3 sm:px-4 lg:px-6">
+            @if (($successMessage ?? session('success')))
+                <div class="mb-4 rounded-lg bg-green-50 text-green-800 px-4 py-3 border border-green-200">
+                    {{ $successMessage ?? session('success') }}
+                </div>
+            @endif
+
             @if (($errorMessage ?? session('error')))
                 <div class="mb-4 rounded-lg bg-red-50 text-red-800 px-4 py-3 border border-red-200">
                     {{ $errorMessage ?? session('error') }}

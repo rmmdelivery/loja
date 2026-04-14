@@ -198,7 +198,11 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
         Route::delete('/catalogo/estrutura/subclasses/{id}', [CatalogStructureController::class, 'destroySubclass'])
             ->name('catalogo.estrutura.subclasses.destroy');
 
+        Route::post('/produtos/create', [AdminProductController::class, 'store'])
+            ->name('produtos.store');
+
         Route::resource('produtos', AdminProductController::class)
+            ->except(['store'])
             ->parameters(['produtos' => 'produto'])
             ->names('produtos');
 

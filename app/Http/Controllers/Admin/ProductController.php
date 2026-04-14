@@ -58,9 +58,13 @@ class ProductController extends Controller
                 $sizes,
             );
 
-            return redirect()
-                ->route('adm.produtos.edit', $product)
-                ->with('success', "Produto {$product->name} criado com sucesso!");
+            return response()->view('adm.produtos.create', array_merge(
+                $this->productCreateViewData($tenantContext),
+                [
+                    'successMessage' => "Produto {$product->name} criado com sucesso!",
+                    'createdProduct' => $product,
+                ]
+            ), 201);
         } catch (\Throwable $e) {
             Log::error('Erro ao criar produto', [
                 'exception' => $e::class,
