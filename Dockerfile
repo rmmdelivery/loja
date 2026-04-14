@@ -5,8 +5,10 @@ FROM public.ecr.aws/docker/library/composer:2 AS builder
 WORKDIR /app
 ENV COMPOSER_ALLOW_SUPERUSER=1
 
-# Instala dependências PHP (sem dev)
-COPY composer.json composer.lock ./
+# Copia o projeto inteiro (IMPORTANTE para evitar erro do artisan)
+COPY . .
+
+# Instala dependências PHP
 RUN composer install \
     --no-dev \
     --prefer-dist \
@@ -16,9 +18,6 @@ RUN composer install \
     --ignore-platform-req=ext-pdo_mysql \
     --ignore-platform-req=ext-gd \
     --ignore-platform-req=ext-pdo_pgsql
-
-# Copia restante do projeto
-COPY . .
 
 ##############################
 # 2) Builder FRONT (Vite / Node)
@@ -70,16 +69,6 @@ RUN chown -R www-data:www-data storage bootstrap/cache public/build
 EXPOSE 80
 
 ##############################
-# START CORRIGIDO
+# START (CORRIGIDO)
 ##############################
-CMD ["sh", "-c", "\
-echo 'Iniciando aplicação...' && \
-php artisan key:generate --force || true && \
-sleep 5 && \
-echo 'Rodando migrations...' && \
-php artisan migrate --force || echo 'Erro ao rodar migrations' && \
-echo 'Subindo Apache...' && \
-exec apache2-foreground \
-"]
-
-
+CMD ["sh", "-c", "echo 'Iniciando aplicação...'; php artisan key:generate --force || true; sleep 5; echo 'Rodando migrations...'; php artisan migrate --force || echo 'Erro ao rodar migrations'; echo 'Subindo Apache...'; exec apache2-foreground"]
