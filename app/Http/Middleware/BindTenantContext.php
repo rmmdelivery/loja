@@ -16,14 +16,33 @@ class BindTenantContext
         $user = $request->user();
         $userId = $user?->id;
 
-        // Resolver tenant pelo host: slug_unit.ebdsystem.com.br
-        $host = $request->getHost();
-        $subdomain = explode('.', $host)[0] ?? null;
+        $host = strtolower($request->getHost());
+        $normalizedHost = preg_replace('/^www\./', '', $host) ?? $host;
+        $baseDomains = $this->configuredBaseDomains();
+        $isBaseDomainRequest = in_array($normalizedHost, $baseDomains, true)
+            || ! str_contains($normalizedHost, '.')
+            || in_array($normalizedHost, ['127.0.0.1', '::1'], true);
+
+        $subdomain = null;
+
+        if (! $isBaseDomainRequest) {
+            foreach ($baseDomains as $baseDomain) {
+                $suffix = '.' . $baseDomain;
+
+                if (str_ends_with($normalizedHost, $suffix)) {
+                    $subdomain = substr($normalizedHost, 0, -strlen($suffix));
+                    break;
+                }
+            }
+        }
+
+        if ($subdomain === null && ! $isBaseDomainRequest) {
+            $subdomain = explode('.', $normalizedHost)[0] ?? null;
+        }
 
         if ($subdomain && strpos($subdomain, '_') !== false) {
             [$orgSlug, $unitSlug] = explode('_', $subdomain, 2);
         } else {
-            // Fallback: se não conseguir parsear, tentar usar o subdomain como org slug
             $orgSlug = $subdomain;
             $unitSlug = null;
         }
@@ -41,8 +60,8 @@ class BindTenantContext
             if ($organizationSlug !== '' && $unitSlug !== '') {
                 $isProduction = app()->environment('production');
                 $baseDomain = $isProduction
-                    ? (string) config('tenancy.domains.production', 'ebdsystem.com.br')
-                    : (string) config('tenancy.domains.development', 'edbsystem.lvh.me');
+                    ? (string) config('tenancy.domains.production', 'ebdsystems.com')
+                    : (string) config('tenancy.domains.development', 'ebdsystems.lvh.me');
                 $scheme = $isProduction
                     ? (string) config('tenancy.schemes.production', 'https')
                     : (string) config('tenancy.schemes.development', 'http');
@@ -65,27 +84,80 @@ class BindTenantContext
             return $next($request);
         }
 
-        // Buscar organization por slug
-        $org = Organization::active()->bySlug($orgSlug)->first();
+        if (! $orgSlug) {
+            app()->instance(TenantContext::class, $this->resolveFallbackTenant($userId));
 
-        if (!$org) {
+            return $next($request);
+        }
+
+        $org = Organization::query()->active()->bySlug($orgSlug)->first();
+
+        if (! $org) {
             abort(404, 'Organization não encontrada.');
         }
 
-        // Buscar unit (se não especificada, usar headquarters)
         if ($unitSlug) {
             $unit = $org->units()->active()->bySlug($unitSlug)->first();
-            if (!$unit) {
-                abort(404, 'Unit não encontrada.');
-            }
         } else {
-            $unit = $org->headquarters();
+            $unit = $org->units()->active()->headquarters()->first()
+                ?? $org->units()->active()->first();
         }
 
-        // Injetar TenantContext no container
+        if (! $unit) {
+            abort(404, 'Unit não encontrada.');
+        }
+
         app()->instance(TenantContext::class, new TenantContext($org->id, $unit->id, $userId));
 
         return $next($request);
+    }
+
+    private function configuredBaseDomains(): array
+    {
+        $domains = config('tenancy.domains', []);
+
+        if (! is_array($domains)) {
+            return [];
+        }
+
+        return collect($domains)
+            ->flatten()
+            ->map(static fn ($domain) => strtolower(trim((string) $domain)))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    private function resolveFallbackTenant(?int $userId = null): TenantContext
+    {
+        $organizationSlug = trim((string) config('tenancy.fallback.organization_slug', ''));
+        $unitSlug = trim((string) config('tenancy.fallback.unit_slug', ''));
+
+        $orgQuery = Organization::query()->active();
+
+        if ($organizationSlug !== '') {
+            $orgQuery->bySlug($organizationSlug);
+        }
+
+        $org = $orgQuery->orderBy('id')->first();
+
+        if (! $org) {
+            return new TenantContext(0, 0, $userId);
+        }
+
+        if ($unitSlug !== '') {
+            $unit = $org->units()->active()->bySlug($unitSlug)->first();
+        } else {
+            $unit = $org->units()->active()->headquarters()->first()
+                ?? $org->units()->active()->first();
+        }
+
+        if (! $unit) {
+            return new TenantContext($org->id, 0, $userId);
+        }
+
+        return new TenantContext($org->id, $unit->id, $userId);
     }
 }
 
