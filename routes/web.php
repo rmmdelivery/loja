@@ -13,6 +13,7 @@ use App\Http\Controllers\Store\CheckoutController;
 use App\Http\Controllers\Store\GuestCheckoutController;
 use App\Http\Controllers\Store\PaymentController;
 use App\Http\Controllers\Store\BeverageSelectionController;
+use App\Http\Controllers\Store\ProductImageController;
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Customer\SupportTicketController;
 
@@ -276,6 +277,9 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
 | Produto (público)
 |--------------------------------------------------------------------------
 */
+Route::middleware(['tenant.context'])->get('/media/produtos/{product}/imagem', ProductImageController::class)
+    ->name('produto.image');
+
 Route::get('/produto/{ref}', [ProductPublicController::class, 'show'])
     ->where('ref', '[A-Za-z0-9\-]+')
     ->name('produto.show');

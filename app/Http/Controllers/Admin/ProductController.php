@@ -64,6 +64,7 @@ class ProductController extends Controller
                     'id' => $product->id,
                     'name' => $product->name,
                     'slug' => $product->slug,
+                    'image_path' => $product->image_path,
                 ],
             ]);
 

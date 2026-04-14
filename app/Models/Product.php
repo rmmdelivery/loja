@@ -81,7 +81,7 @@ class Product extends Model
         if ($this->image_path) {
             $path = ltrim($this->image_path, '/');
             if (Storage::disk('public')->exists($path)) {
-                return Storage::url($path); // => /storage/...
+                return route('produto.image', ['product' => $this->getKey()], false);
             }
         }
 

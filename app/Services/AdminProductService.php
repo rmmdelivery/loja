@@ -62,7 +62,7 @@ class AdminProductService
         $data['image_url'] = $this->normalizeImageUrl($data['image_url'] ?? null);
 
         if ($image) {
-            $data['image_path'] = $image->store('products', 'public');
+            $data['image_path'] = $this->storeProductImage($image, $organizationId, $unitId, (string) $data['name']);
         }
 
         return DB::transaction(function () use ($data, $sizes): Product {
@@ -105,7 +105,8 @@ class AdminProductService
                 Storage::disk('public')->delete($product->image_path);
             }
 
-            $data['image_path'] = $image->store('products', 'public');
+            $productName = (string) ($data['name'] ?? $product->name);
+            $data['image_path'] = $this->storeProductImage($image, $organizationId, $unitId, $productName);
         }
 
         DB::transaction(function () use ($product, $data, $sizes): void {
@@ -182,6 +183,16 @@ class AdminProductService
         }
 
         return filter_var($value, FILTER_VALIDATE_URL) ? $value : null;
+    }
+
+    private function storeProductImage(UploadedFile $image, int $organizationId, int $unitId, string $productName): string
+    {
+        $safeName = Str::slug($productName);
+        $extension = strtolower($image->getClientOriginalExtension() ?: $image->extension() ?: 'bin');
+        $directory = sprintf('organizations/%d/units/%d/products', $organizationId, $unitId);
+        $fileName = sprintf('%s-%s.%s', $safeName !== '' ? $safeName : 'product', Str::uuid(), $extension);
+
+        return $image->storeAs($directory, $fileName, 'public');
     }
 
     private function normalizeMoney(mixed $value): float
