@@ -64,4 +64,5 @@ RUN chown -R www-data:www-data storage bootstrap/cache public/build
 
 EXPOSE 80
 
-CMD ["sh", "-c", "set -e; echo 'Iniciando aplicação...'; rm -f /etc/apache2/mods-enabled/mpm_event.load /etc/apache2/mods-enabled/mpm_event.conf /etc/apache2/mods-enabled/mpm_worker.load /etc/apache2/mods-enabled/mpm_worker.conf; ln -sf /etc/apache2/mods-available/mpm_prefork.load /etc/apache2/mods-enabled/mpm_prefork.load; ln -sf /etc/apache2/mods-available/mpm_prefork.conf /etc/apache2/mods-enabled/mpm_prefork.conf; a2enmod rewrite >/dev/null 2>&1 || true; echo 'Aguardando banco ficar pronto...'; until php artisan migrate:status >/dev/null 2>&1; do echo 'Banco ainda indisponível, tentando novamente...'; sleep 3; done; echo 'Rodando migrations...'; php artisan migrate --force; echo 'Subindo Apache...'; exec apache2-foreground"]
+
+CMD ["sh", "-c", "echo 'Iniciando aplicação...'; php artisan config:clear; php artisan cache:clear; php artisan key:generate --force || true; sleep 5; echo 'Rodando migrations...'; php artisan migrate --force; echo 'Subindo Apache...'; exec apache2-foreground"]
