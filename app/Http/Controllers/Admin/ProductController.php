@@ -80,10 +80,18 @@ class ProductController extends Controller
                 ->route('adm.produtos.edit', $product)
                 ->with('success', "Produto {$product->name} criado com sucesso!");
         } catch (\Throwable $e) {
-            Log::error('Erro ao criar produto', ['error' => $e->getMessage()]);
+            Log::error('Erro ao criar produto', [
+                'exception' => $e::class,
+                'error' => $e->getMessage(),
+                'organization_id' => $tenantContext->organizationId(),
+                'unit_id' => $tenantContext->unitId(),
+                'has_image' => $request->hasFile('image'),
+                'payload' => $request->except(['image']),
+            ]);
 
             return back()
-                ->with('error', 'Não foi possível criar o produto. Tente novamente.')
+                ->with('error', 'Não foi possível criar o produto.')
+                ->with('debug_error', $this->formatDiagnosticMessage($e))
                 ->withInput();
         }
     }
@@ -142,9 +150,18 @@ class ProductController extends Controller
                 ->route('adm.produtos.edit', $produto)
                 ->with('success', 'Produto atualizado com sucesso!');
         } catch (\Throwable $e) {
-            Log::error('Erro ao atualizar produto', ['product_id' => $produto->id, 'error' => $e->getMessage()]);
+            Log::error('Erro ao atualizar produto', [
+                'product_id' => $produto->id,
+                'exception' => $e::class,
+                'error' => $e->getMessage(),
+                'organization_id' => $tenantContext->organizationId(),
+                'unit_id' => $tenantContext->unitId(),
+                'has_image' => $request->hasFile('image'),
+                'payload' => $request->except(['image']),
+            ]);
             return back()
-                ->with('error', 'Não foi possível atualizar o produto. Tente novamente.')
+                ->with('error', 'Não foi possível atualizar o produto.')
+                ->with('debug_error', $this->formatDiagnosticMessage($e))
                 ->withInput();
         }
     }
@@ -194,5 +211,17 @@ class ProductController extends Controller
         return CatalogClass::query()
             ->whereKey($product->catalog_class_id)
             ->value('slug') === 'bebidas';
+    }
+
+    private function formatDiagnosticMessage(\Throwable $e): string
+    {
+        $message = trim($e->getMessage()) !== '' ? $e->getMessage() : 'Erro sem mensagem retornada.';
+
+        return implode("\n", [
+            'Ambiente: ' . app()->environment(),
+            'Exceção: ' . $e::class,
+            'Mensagem: ' . $message,
+            'Origem: ' . basename($e->getFile()) . ':' . $e->getLine(),
+        ]);
     }
 }
