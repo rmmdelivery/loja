@@ -41,28 +41,10 @@ class ProductController extends Controller
 
     public function create(Request $request, TenantContext $tenantContext): View
     {
-        $organizationId = $tenantContext->organizationId();
-        $unitId = $tenantContext->unitId();
-
-        $this->catalogSetupService->ensureDefaults($organizationId, $unitId);
-
-        $classes = CatalogClass::query()
-            ->where('organization_id', $organizationId)
-            ->where('unit_id', $unitId)
-            ->where('active', true)
-            ->where('slug', '!=', 'bebidas')
-            ->with([
-                'subclasses' => fn ($query) => $query->where('active', true)->orderBy('name'),
-            ])
-            ->orderBy('name')
-            ->get();
-
-        return view('adm.produtos.create', [
-            'classes' => $classes,
-        ]);
+        return view('adm.produtos.create', $this->productCreateViewData($tenantContext));
     }
 
-    public function store(StoreProductRequest $request, TenantContext $tenantContext): RedirectResponse
+    public function store(StoreProductRequest $request, TenantContext $tenantContext): \Symfony\Component\HttpFoundation\Response
     {
         $data = $request->safe()->except(['sizes']);
         $sizes = $this->normalizeSizes($request->input('sizes', []));
@@ -89,11 +71,13 @@ class ProductController extends Controller
                 'payload' => $request->except(['image']),
             ]);
 
-            return redirect()
-                ->route('adm.produtos.create')
-                ->with('error', 'Não foi possível criar o produto.')
-                ->with('debug_error', $this->formatDiagnosticMessage($e))
-                ->withInput();
+            return response()->view('adm.produtos.create', array_merge(
+                $this->productCreateViewData($tenantContext),
+                [
+                    'errorMessage' => 'Não foi possível criar o produto.',
+                    'debugError' => $this->formatDiagnosticMessage($e),
+                ]
+            ), 422);
         }
     }
 
@@ -212,6 +196,32 @@ class ProductController extends Controller
         return CatalogClass::query()
             ->whereKey($product->catalog_class_id)
             ->value('slug') === 'bebidas';
+    }
+
+    /**
+     * @return array{classes: \Illuminate\Database\Eloquent\Collection<int, CatalogClass>}
+     */
+    private function productCreateViewData(TenantContext $tenantContext): array
+    {
+        $organizationId = $tenantContext->organizationId();
+        $unitId = $tenantContext->unitId();
+
+        $this->catalogSetupService->ensureDefaults($organizationId, $unitId);
+
+        $classes = CatalogClass::query()
+            ->where('organization_id', $organizationId)
+            ->where('unit_id', $unitId)
+            ->where('active', true)
+            ->where('slug', '!=', 'bebidas')
+            ->with([
+                'subclasses' => fn ($query) => $query->where('active', true)->orderBy('name'),
+            ])
+            ->orderBy('name')
+            ->get();
+
+        return [
+            'classes' => $classes,
+        ];
     }
 
     private function formatDiagnosticMessage(\Throwable $e): string

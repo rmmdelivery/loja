@@ -2,7 +2,12 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\CatalogClass;
+use App\Support\Tenancy\TenantContext;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Support\ViewErrorBag;
 
 class StoreProductRequest extends FormRequest
 {
@@ -44,5 +49,33 @@ class StoreProductRequest extends FormRequest
         $this->merge([
             'image_url' => $imageUrl !== '' ? $imageUrl : null,
         ]);
+    }
+
+    protected function failedValidation(Validator $validator): void
+    {
+        $tenantContext = app(TenantContext::class);
+
+        $classes = CatalogClass::query()
+            ->where('organization_id', $tenantContext->organizationId())
+            ->where('unit_id', $tenantContext->unitId())
+            ->where('active', true)
+            ->where('slug', '!=', 'bebidas')
+            ->with([
+                'subclasses' => fn ($query) => $query->where('active', true)->orderBy('name'),
+            ])
+            ->orderBy('name')
+            ->get();
+
+        $errorBag = new ViewErrorBag();
+        $errorBag->put('default', $validator->errors());
+
+        throw new HttpResponseException(
+            response()->view('adm.produtos.create', [
+                'classes' => $classes,
+                'errors' => $errorBag,
+                'errorMessage' => 'Confira os campos obrigatórios do produto.',
+                'debugError' => implode("\n", $validator->errors()->all()),
+            ], 422)
+        );
     }
 }

@@ -25,22 +25,26 @@
 
     <div class="py-4">
         <div class="mx-auto w-full max-w-6xl px-3 sm:px-4 lg:px-6">
-            @if (session('error'))
+            @if (($errorMessage ?? session('error')))
                 <div class="mb-4 rounded-lg bg-red-50 text-red-800 px-4 py-3 border border-red-200">
-                    {{ session('error') }}
+                    {{ $errorMessage ?? session('error') }}
                 </div>
             @endif
 
-            @if (session('debug_error'))
+            @if (($debugError ?? session('debug_error')))
                 <div class="mb-4 rounded-lg bg-amber-50 text-amber-900 px-4 py-3 border border-amber-200">
                     <p class="font-semibold">Diagnóstico do cadastro</p>
-                    <pre class="mt-2 whitespace-pre-wrap text-sm font-sans">{{ session('debug_error') }}</pre>
+                    <pre class="mt-2 whitespace-pre-wrap text-sm font-sans">{{ $debugError ?? session('debug_error') }}</pre>
                 </div>
             @endif
 
             @if ($errors->any())
                 <div class="mb-4 rounded-lg bg-red-50 text-red-800 px-4 py-3 border border-red-200">
-                    {{ $errors->first() }}
+                    <ul class="list-disc ms-5 space-y-0.5">
+                        @foreach ($errors->all() as $message)
+                            <li>{{ $message }}</li>
+                        @endforeach
+                    </ul>
                 </div>
             @endif
 
@@ -79,7 +83,7 @@
                                     class="mt-1 block w-full"
                                     required
                                     autocomplete="off"
-                                    :value="old('name')"
+                                    :value="old('name', request('name'))"
                                 />
                                 <x-input-error :messages="$errors->get('name')" class="mt-2" />
                             </div>
@@ -94,7 +98,7 @@
                                     maxlength="100"
                                     placeholder="Ex.: 12584"
                                     autocomplete="off"
-                                    :value="old('sku')"
+                                    :value="old('sku', request('sku'))"
                                 />
                                 <x-input-error :messages="$errors->get('sku')" class="mt-2" />
                             </div>
@@ -112,7 +116,7 @@
                                         <option
                                             value="{{ $class->id }}"
                                             data-slug="{{ $class->slug }}"
-                                            @selected((string) old('catalog_class_id') === (string) $class->id)
+                                            @selected((string) old('catalog_class_id', request('catalog_class_id')) === (string) $class->id)
                                         >
                                             {{ $class->name }}
                                         </option>
@@ -134,7 +138,7 @@
                                             <option
                                                 value="{{ $subclass->id }}"
                                                 data-class-id="{{ $class->id }}"
-                                                @selected((string) old('catalog_subclass_id') === (string) $subclass->id)
+                                                @selected((string) old('catalog_subclass_id', request('catalog_subclass_id')) === (string) $subclass->id)
                                             >
                                                 {{ $subclass->name }}
                                             </option>
@@ -156,7 +160,7 @@
                                     inputmode="decimal"
                                     class="mt-1 block w-full"
                                     required
-                                    :value="old('price')"
+                                    :value="old('price', request('price'))"
                                 />
                                 <x-input-error :messages="$errors->get('price')" class="mt-2" />
                             </div>
@@ -172,7 +176,7 @@
                                     step="0.01"
                                     inputmode="decimal"
                                     class="mt-1 block w-full"
-                                    :value="old('cost_price')"
+                                    :value="old('cost_price', request('cost_price'))"
                                 />
                                 <x-input-error :messages="$errors->get('cost_price')" class="mt-2" />
                             </div>
@@ -191,7 +195,7 @@
                                     name="description"
                                     rows="5"
                                     class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0"
-                                >{{ old('description') }}</textarea>
+                                >{{ old('description', request('description')) }}</textarea>
                                 <x-input-error :messages="$errors->get('description')" class="mt-2" />
                             </div>
 
@@ -211,7 +215,7 @@
                                             step="0.01"
                                             inputmode="decimal"
                                             class="mt-1 block w-full"
-                                            :value="old('sizes.broto')"
+                                            :value="old('sizes.broto', data_get(request('sizes'), 'broto'))"
                                         />
                                         <x-input-error :messages="$errors->get('sizes.broto')" class="mt-2" />
                                     </div>
@@ -225,7 +229,7 @@
                                             step="0.01"
                                             inputmode="decimal"
                                             class="mt-1 block w-full"
-                                            :value="old('sizes.normal')"
+                                            :value="old('sizes.normal', data_get(request('sizes'), 'normal'))"
                                         />
                                         <x-input-error :messages="$errors->get('sizes.normal')" class="mt-2" />
                                     </div>
@@ -239,7 +243,7 @@
                                             step="0.01"
                                             inputmode="decimal"
                                             class="mt-1 block w-full"
-                                            :value="old('sizes.gigante')"
+                                            :value="old('sizes.gigante', data_get(request('sizes'), 'gigante'))"
                                         />
                                         <x-input-error :messages="$errors->get('sizes.gigante')" class="mt-2" />
                                     </div>
@@ -261,7 +265,7 @@
                                 <div class="aspect-square w-full overflow-hidden rounded-lg bg-gray-100">
                                     <img
                                         id="product_image_preview"
-                                        src="{{ old('image_url') ?: 'https://picsum.photos/seed/placeholder/640/640' }}"
+                                        src="{{ old('image_url', request('image_url')) ?: 'https://picsum.photos/seed/placeholder/640/640' }}"
                                         alt="Pré-visualização"
                                         class="h-full w-full object-cover"
                                         loading="lazy"
@@ -291,7 +295,7 @@
                                         placeholder="https://..."
                                         inputmode="url"
                                         autocomplete="off"
-                                        :value="old('image_url')"
+                                        :value="old('image_url', request('image_url'))"
                                     />
                                     <x-input-error :messages="$errors->get('image_url')" class="mt-2" />
                                 </div>
