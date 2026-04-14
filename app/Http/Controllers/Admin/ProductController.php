@@ -59,18 +59,24 @@ class ProductController extends Controller
                 $sizes,
             );
 
+            $submissionReport = $this->buildSubmissionReport($request, $tenantContext, 'sucesso', [
+                'product' => [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'slug' => $product->slug,
+                ],
+            ]);
+
+            session()->put('adm.products.last_submission_report', $submissionReport);
+            session()->put('adm.products.last_success_message', "Produto {$product->name} criado com sucesso!");
+            session()->forget(['adm.products.last_error_message', 'adm.products.last_debug_error']);
+
             return response()->view('adm.produtos.create', array_merge(
                 $this->productCreateViewData($tenantContext),
                 [
                     'successMessage' => "Produto {$product->name} criado com sucesso!",
                     'createdProduct' => $product,
-                    'submissionReport' => $this->buildSubmissionReport($request, $tenantContext, 'sucesso', [
-                        'product' => [
-                            'id' => $product->id,
-                            'name' => $product->name,
-                            'slug' => $product->slug,
-                        ],
-                    ]),
+                    'submissionReport' => $submissionReport,
                 ]
             ), 201);
         } catch (\Throwable $e) {
@@ -83,16 +89,23 @@ class ProductController extends Controller
                 'payload' => $request->except(['image']),
             ]);
 
+            $submissionReport = $this->buildSubmissionReport($request, $tenantContext, 'erro', [
+                'exception' => $e::class,
+                'message' => $e->getMessage(),
+                'file' => basename($e->getFile()) . ':' . $e->getLine(),
+            ]);
+
+            session()->put('adm.products.last_submission_report', $submissionReport);
+            session()->put('adm.products.last_error_message', 'Não foi possível criar o produto.');
+            session()->put('adm.products.last_debug_error', $this->formatDiagnosticMessage($e));
+            session()->forget('adm.products.last_success_message');
+
             return response()->view('adm.produtos.create', array_merge(
                 $this->productCreateViewData($tenantContext),
                 [
                     'errorMessage' => 'Não foi possível criar o produto.',
                     'debugError' => $this->formatDiagnosticMessage($e),
-                    'submissionReport' => $this->buildSubmissionReport($request, $tenantContext, 'erro', [
-                        'exception' => $e::class,
-                        'message' => $e->getMessage(),
-                        'file' => basename($e->getFile()) . ':' . $e->getLine(),
-                    ]),
+                    'submissionReport' => $submissionReport,
                 ]
             ), 422);
         }
@@ -238,6 +251,10 @@ class ProductController extends Controller
 
         return [
             'classes' => $classes,
+            'submissionReport' => session('adm.products.last_submission_report'),
+            'successMessage' => session('adm.products.last_success_message'),
+            'errorMessage' => session('adm.products.last_error_message'),
+            'debugError' => session('adm.products.last_debug_error'),
         ];
     }
 

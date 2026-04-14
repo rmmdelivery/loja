@@ -69,28 +69,35 @@ class StoreProductRequest extends FormRequest
         $errorBag = new ViewErrorBag();
         $errorBag->put('default', $validator->errors());
 
+        $submissionReport = [
+            'timestamp' => now()->format('d/m/Y H:i:s'),
+            'status' => 'erro de validação',
+            'environment' => app()->environment(),
+            'request' => [
+                'url' => $this->fullUrl(),
+                'method' => $this->method(),
+                'has_image' => $this->hasFile('image'),
+                'payload' => $this->except(['_token', 'image']),
+            ],
+            'tenant' => [
+                'organization_id' => $tenantContext->organizationId(),
+                'unit_id' => $tenantContext->unitId(),
+            ],
+            'validation_errors' => $validator->errors()->all(),
+        ];
+
+        session()->put('adm.products.last_submission_report', $submissionReport);
+        session()->put('adm.products.last_error_message', 'Confira os campos obrigatórios do produto.');
+        session()->put('adm.products.last_debug_error', implode("\n", $validator->errors()->all()));
+        session()->forget('adm.products.last_success_message');
+
         throw new HttpResponseException(
             response()->view('adm.produtos.create', [
                 'classes' => $classes,
                 'errors' => $errorBag,
                 'errorMessage' => 'Confira os campos obrigatórios do produto.',
                 'debugError' => implode("\n", $validator->errors()->all()),
-                'submissionReport' => [
-                    'timestamp' => now()->format('d/m/Y H:i:s'),
-                    'status' => 'erro de validação',
-                    'environment' => app()->environment(),
-                    'request' => [
-                        'url' => $this->fullUrl(),
-                        'method' => $this->method(),
-                        'has_image' => $this->hasFile('image'),
-                        'payload' => $this->except(['_token', 'image']),
-                    ],
-                    'tenant' => [
-                        'organization_id' => $tenantContext->organizationId(),
-                        'unit_id' => $tenantContext->unitId(),
-                    ],
-                    'validation_errors' => $validator->errors()->all(),
-                ],
+                'submissionReport' => $submissionReport,
             ], 422)
         );
     }
