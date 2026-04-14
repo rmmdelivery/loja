@@ -30,6 +30,8 @@ class RegisteredUserController extends Controller
      */
     public function store(RegisterUserRequest $request): RedirectResponse
     {
+        $request->session()->forget('url.intended');
+
         $validated = $request->validated();
 
         // Registrar usuário com sua própria organização

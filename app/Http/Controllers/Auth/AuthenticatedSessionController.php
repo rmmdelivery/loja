@@ -29,14 +29,13 @@ class AuthenticatedSessionController extends Controller
 
         $user = $request->user();
 
-        // GERENTE / ADM / DESENVOLVEDOR: podem ir para a URL "pretendida" (ex.: dashboard)
+        // Proteção multi-tenant: nunca reaproveitar uma URL "pretendida"
+        // de outro host/subdomínio salvo em sessão antiga do navegador.
         if ($user && ($user->hasRole('gerente') || $user->hasRole('adm') || $user->hasRole('desenvolvedor'))) {
-            return redirect()->intended(route('dashboard', absolute: false));
+            return redirect($this->resolveSafeIntendedUrl($request, route('dashboard', absolute: false)));
         }
 
-        // CLIENTE: ignora a URL "pretendida" e vai SEMPRE para a vitrine
-        $request->session()->forget('url.intended'); // garante que não vai reaproveitar /dashboard
-        return redirect('/'); // resources/views/welcome.blade.php
+        return redirect($this->resolveSafeIntendedUrl($request, '/'));
     }
 
     /**
@@ -50,5 +49,29 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerateToken();
 
         return redirect('/');
+    }
+
+    private function resolveSafeIntendedUrl(Request $request, string $default): string
+    {
+        $intended = (string) $request->session()->pull('url.intended', '');
+
+        if ($intended === '') {
+            return $default;
+        }
+
+        $intendedHost = parse_url($intended, PHP_URL_HOST);
+
+        if (! is_string($intendedHost) || trim($intendedHost) === '') {
+            return str_starts_with($intended, '/') ? $intended : $default;
+        }
+
+        $currentHost = strtolower((string) $request->getHost());
+        $normalizedIntendedHost = strtolower(trim($intendedHost));
+
+        if ($normalizedIntendedHost === $currentHost) {
+            return $intended;
+        }
+
+        return $default;
     }
 }

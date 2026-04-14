@@ -111,81 +111,75 @@
     </div>
 </section>
 
+{{-- FEED DE PRODUTOS --}}
+<section id="produtos" class="bg-white">
+    <div class="max-w-3xl mx-auto px-4 py-6">
 
-    {{-- MAIS PEDIDAS --}}
-    <section id="produtos" class="bg-white">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
-
-            {{-- Cabeçalho da seção --}}
-            <div class="flex items-end justify-between gap-4 border-b border-gray-100 pb-5">
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-widest text-red-600">Destaque do cardápio</p>
-                    <h2 class="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-900">
-                        Mais Pedidas
-                    </h2>
-                </div>
-                @if(Route::has('produto.show'))
-                    <a href="#" class="hidden sm:inline-flex items-center gap-1 text-sm font-medium text-gray-500 hover:text-red-600 transition">
-                        Ver cardápio completo
-                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/></svg>
-                    </a>
-                @endif
-            </div>
-
-            @isset($produtos)
-                @php $top5 = $produtos->take(5); @endphp
-
-                @if($top5->isNotEmpty())
-                    <div class="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5">
-                        @foreach($top5 as $i => $p)
-                            <article class="group relative bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
-
-                                {{-- Badge de posição --}}
-                                <div class="absolute top-2 left-2 z-10 flex h-6 w-6 items-center justify-center rounded-full {{ $i === 0 ? 'bg-yellow-400 text-gray-900' : 'bg-white/80 text-gray-700' }} text-xs font-extrabold shadow backdrop-blur-sm">
-                                    {{ $i + 1 }}
-                                </div>
-
-                                {{-- Imagem --}}
-                                <div class="aspect-square overflow-hidden bg-gray-50">
-                                    <img
-                                        src="{{ $p->cover_url }}"
-                                        alt="{{ $p->name }}"
-                                        loading="{{ $i < 2 ? 'eager' : 'lazy' }}"
-                                        fetchpriority="{{ $i === 0 ? 'high' : 'auto' }}"
-                                        class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                                    >
-                                </div>
-
-                                {{-- Info --}}
-                                <div class="p-3">
-                                    <h3 class="text-sm font-semibold text-gray-900 line-clamp-2 leading-snug">
-                                        {{ $p->name }}
-                                    </h3>
-
-                                    <div class="mt-2 flex items-center justify-between gap-2">
-                                        <span class="text-base font-extrabold text-gray-900">
-                                            R$ {{ number_format($p->display_price, 2, ',', '.') }}
-                                        </span>
-
-                                        @if(Route::has('cart.add'))
-                                                <a
-                                                    href="{{ route('bebidas.selecionar', $p) }}"
-                                                    class="inline-flex items-center rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-red-700 active:scale-95 transition"
-                                                    aria-label="Pedir {{ $p->name }}"
-                                                >
-                                                    + Pedir
-                                                </a>
-                                        @endif
-                                    </div>
-                                </div>
-                            </article>
-                        @endforeach
-                    </div>
-                @else
-                    <p class="mt-8 text-center text-gray-400">Nenhum produto disponível no momento.</p>
-                @endif
-            @endisset
-
+        {{-- TÍTULO --}}
+        <div class="mb-4">
+            <h2 class="text-xl font-extrabold text-gray-900">
+                Cardápio
+            </h2>
+            <p class="text-sm text-gray-500">
+                Escolha seus itens e monte seu pedido
+            </p>
         </div>
-    </section>
+
+        @isset($produtos)
+            @if($produtos->isNotEmpty())
+
+                <div class="space-y-4">
+
+                    @foreach($produtos as $p)
+                        <article class="flex gap-3 bg-white rounded-xl border border-gray-100 p-3 shadow-sm">
+
+                            {{-- IMAGEM --}}
+                            <img
+                                src="{{ $p->cover_url }}"
+                                alt="{{ $p->name }}"
+                                class="w-24 h-24 object-cover rounded-lg"
+                            >
+
+                            {{-- INFO --}}
+                            <div class="flex-1 min-w-0">
+
+                                <h3 class="text-sm font-bold text-gray-900 line-clamp-2">
+                                    {{ $p->name }}
+                                </h3>
+
+                                @if($p->description)
+                                    <p class="text-xs text-gray-500 mt-1 line-clamp-2">
+                                        {{ $p->description }}
+                                    </p>
+                                @endif
+
+                                <div class="mt-2 flex items-center justify-between">
+
+                                    <span class="text-base font-extrabold text-gray-900">
+                                        R$ {{ number_format($p->display_price, 2, ',', '.') }}
+                                    </span>
+
+                                    {{-- BOTÃO CORRETO --}}
+                                    <button
+                                        class="bg-red-600 text-white text-xs font-bold px-3 py-2 rounded-lg hover:bg-red-700 active:scale-95 transition">
+                                        Adicionar
+                                    </button>
+
+                                </div>
+                            </div>
+                        </article>
+                    @endforeach
+
+                </div>
+
+            @else
+                <p class="text-center text-gray-400 mt-10">
+                    Nenhum produto disponível no momento.
+                </p>
+            @endif
+        @endisset
+
+    </div>
+</section>
+  
 </x-app-layout>

@@ -158,26 +158,28 @@ return [
 
     'domain' => env('APP_ENV') === 'testing'
         ? null
-        : (static function (): ?string {
-            $configuredDomain = trim((string) env('SESSION_DOMAIN', ''));
+        : (env('SESSION_SHARE_ACROSS_SUBDOMAINS', false)
+            ? (static function (): ?string {
+                $configuredDomain = trim((string) env('SESSION_DOMAIN', ''));
 
-            if ($configuredDomain === '') {
-                return null;
-            }
+                if ($configuredDomain === '') {
+                    return null;
+                }
 
-            $appHost = parse_url((string) env('APP_URL', ''), PHP_URL_HOST);
+                $appHost = parse_url((string) env('APP_URL', ''), PHP_URL_HOST);
 
-            if (! is_string($appHost) || trim($appHost) === '') {
-                return $configuredDomain;
-            }
+                if (! is_string($appHost) || trim($appHost) === '') {
+                    return $configuredDomain;
+                }
 
-            $normalizedHost = ltrim($appHost, '.');
-            $normalizedDomain = ltrim($configuredDomain, '.');
+                $normalizedHost = ltrim($appHost, '.');
+                $normalizedDomain = ltrim($configuredDomain, '.');
 
-            return str_ends_with($normalizedHost, $normalizedDomain)
-                ? $configuredDomain
-                : null;
-        })(),
+                return str_ends_with($normalizedHost, $normalizedDomain)
+                    ? $configuredDomain
+                    : null;
+            })()
+            : null),
 
     /*
     |--------------------------------------------------------------------------
