@@ -210,10 +210,12 @@ class MercadoPagoService
      */
     public function getOAuthAuthorizationUrl(Unit|Organization $owner, string $scope = 'unit'): string
     {
+        $redirectUri = (string) Config::get('mercado-pago.redirect_uri', '');
+
         return Config::get('mercado-pago.oauth_url') . '?' . http_build_query([
             'client_id' => Config::get('mercado-pago.client_id'),
             'response_type' => 'code',
-            'redirect_uri' => route('admin.mercado-pago.callback'),
+            'redirect_uri' => filled($redirectUri) ? $redirectUri : route('admin.mercado-pago.callback'),
             'state' => encrypt([
                 'scope' => $scope,
                 'id' => $owner->id,

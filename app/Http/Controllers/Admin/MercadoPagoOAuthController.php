@@ -91,12 +91,14 @@ class MercadoPagoOAuthController extends Controller
             abort_unless((int) $organization->id === (int) $request->user()->organization_id, 403);
 
             // Trocar código por access token
+            $redirectUri = (string) Config::get('mercado-pago.redirect_uri', '');
+
             $response = Http::post('https://api.mercadopago.com/oauth/token', [
                 'client_id' => Config::get('mercado-pago.client_id'),
                 'client_secret' => Config::get('mercado-pago.client_secret'),
                 'grant_type' => 'authorization_code',
                 'code' => $code,
-                'redirect_uri' => route('admin.mercado-pago.callback'),
+                'redirect_uri' => filled($redirectUri) ? $redirectUri : route('admin.mercado-pago.callback'),
             ]);
 
             if (!$response->successful()) {

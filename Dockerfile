@@ -75,4 +75,4 @@ COPY --from=asset_builder /app/public/build ./public/build
 RUN chown -R www-data:www-data storage bootstrap/cache public/build
 
 EXPOSE 80
-CMD ["sh", "-c", "rm -f /etc/apache2/mods-enabled/mpm_event.load /etc/apache2/mods-enabled/mpm_event.conf /etc/apache2/mods-enabled/mpm_worker.load /etc/apache2/mods-enabled/mpm_worker.conf; a2enmod mpm_prefork rewrite >/dev/null 2>&1 || true; php artisan migrate --force; exec apache2-foreground"]
+CMD ["sh", "-c", "rm -f /etc/apache2/mods-enabled/mpm_event.load /etc/apache2/mods-enabled/mpm_event.conf /etc/apache2/mods-enabled/mpm_worker.load /etc/apache2/mods-enabled/mpm_worker.conf; a2enmod mpm_prefork rewrite >/dev/null 2>&1 || true; echo 'Aguardando banco ficar pronto...'; until php artisan migrate:status >/dev/null 2>&1; do echo 'Banco ainda indisponível, tentando novamente...'; sleep 3; done; php artisan migrate --force || exit 1; exec apache2-foreground"]

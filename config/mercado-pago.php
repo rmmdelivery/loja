@@ -16,6 +16,7 @@ return [
     // URLs de callback/webhook
     'webhook_path' => '/webhooks/mercado-pago',
     'oauth_callback_path' => '/admin/mercado-pago/callback',
+    'redirect_uri' => env('MERCADO_PAGO_REDIRECT_URI', ''),
 
     // Modo: sandbox ou production
     'mode' => env('MERCADO_PAGO_MODE', 'sandbox'),
