@@ -91,11 +91,11 @@
                     {{-- CATÁLOGO (staff) --}}
                     @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('adm.produtos.index'))
                     <div x-data="{drop:false}" @mouseenter="drop=true" @mouseleave="drop=false" @click.outside="drop=false" class="relative sm:flex sm:items-center">
-                        <x-nav-link class="h-16" :href="route('adm.produtos.index')" :active="request()->routeIs('adm.produtos.*')" aria-haspopup="true" x-bind:aria-expanded="drop ? 'true' : 'false'">Catálogo</x-nav-link>
+                        <x-nav-link class="h-16" :href="route('adm.produtos.index', absolute: false)" :active="request()->routeIs('adm.produtos.*')" aria-haspopup="true" x-bind:aria-expanded="drop ? 'true' : 'false'">Catálogo</x-nav-link>
                         <div x-cloak x-show="drop" class="absolute left-0 top-full mt-0 w-56 rounded-md bg-white shadow border z-50">
                             <div class="py-1">
                                 @if(Route::has('adm.produtos.create'))
-                                <a href="{{ route('adm.produtos.create') }}" class="block px-4 py-2 text-sm hover:bg-gray-50">Novo produto</a>
+                                <a href="{{ route('adm.produtos.create', absolute: false) }}" class="block px-4 py-2 text-sm hover:bg-gray-50">Novo produto</a>
                                 @endif
                             </div>
                         </div>

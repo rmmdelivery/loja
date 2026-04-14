@@ -22,7 +22,7 @@
                             Nova bebida SaaS
                         </a>
                     @endif
-                    <a href="{{ route('adm.produtos.create') }}"
+                    <a href="{{ route('adm.produtos.create', absolute: false) }}"
                        class="w-full sm:w-auto inline-flex items-center justify-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
                         Novo produto
                     </a>
@@ -85,10 +85,10 @@
 
                     {{-- Atalhos de status em telas pequenas (opcional) --}}
                     <div class="mt-3 flex flex-wrap gap-2 sm:hidden">
-                        <a href="{{ route('adm.produtos.index') }}" class="text-xs rounded-full border px-3 py-1">Todos</a>
-                        <a href="{{ route('adm.produtos.index', ['class' => 'bebidas']) }}" class="text-xs rounded-full border px-3 py-1">Bebidas</a>
-                        <a href="{{ route('adm.produtos.index', ['active' => '1']) }}" class="text-xs rounded-full border px-3 py-1">Ativos</a>
-                        <a href="{{ route('adm.produtos.index', ['active' => '0']) }}" class="text-xs rounded-full border px-3 py-1">Inativos</a>
+                        <a href="{{ route('adm.produtos.index', absolute: false) }}" class="text-xs rounded-full border px-3 py-1">Todos</a>
+                        <a href="{{ route('adm.produtos.index', ['class' => 'bebidas'], false) }}" class="text-xs rounded-full border px-3 py-1">Bebidas</a>
+                        <a href="{{ route('adm.produtos.index', ['active' => '1'], false) }}" class="text-xs rounded-full border px-3 py-1">Ativos</a>
+                        <a href="{{ route('adm.produtos.index', ['active' => '0'], false) }}" class="text-xs rounded-full border px-3 py-1">Inativos</a>
                     </div>
                 </form>
 

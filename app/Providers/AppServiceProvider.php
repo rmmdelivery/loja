@@ -22,21 +22,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if (app()->environment('production')) {
-            // Lê a APP_URL do .env / ambiente
-            $appUrl = config('app.url');
-
-            if (! empty($appUrl)) {
-                // Força host/raiz das URLs (route(), url(), etc.)
-                URL::forceRootUrl($appUrl);
-
-                // Se APP_URL começar com https, força o esquema https
-                if (str_starts_with($appUrl, 'https://')) {
-                    URL::forceScheme('https');
-                }
-            } else {
-                // Fallback: pelo menos garante https
-                URL::forceScheme('https');
-            }
+            // Em produção multi-tenant, manter o host atual da requisição.
+            // Forçar a APP_URL aqui quebrava os subdomínios e enviava formulários
+            // para o domínio base em vez da unidade atual.
+            URL::forceScheme('https');
         }
     }
 }

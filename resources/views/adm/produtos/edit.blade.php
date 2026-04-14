@@ -11,7 +11,7 @@
             </div>
 
             <div class="w-full sm:w-auto">
-                <a href="{{ route('adm.produtos.index') }}"
+                <a href="{{ route('adm.produtos.index', absolute: false) }}"
                    class="w-full sm:w-auto inline-flex items-center justify-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-gray-50">
                     Voltar ao catálogo
                 </a>
@@ -68,7 +68,7 @@
                     >
                         <form
                             method="POST"
-                            action="{{ route('adm.produtos.update', $product) }}"
+                            action="{{ route('adm.produtos.update', $product, false) }}"
                             enctype="multipart/form-data"
                             class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5"
                         >

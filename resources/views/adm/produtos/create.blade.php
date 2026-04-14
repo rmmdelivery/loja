@@ -13,7 +13,7 @@
             <div class="w-full xs:w-auto">
                 @if(Route::has('adm.produtos.index'))
                     <div class="flex flex-col xs:flex-row gap-2">
-                        <a href="{{ route('adm.produtos.index') }}"
+                        <a href="{{ route('adm.produtos.index', absolute: false) }}"
                            class="w-full xs:w-auto inline-flex items-center justify-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-gray-50">
                             Voltar ao catálogo
                         </a>
@@ -72,7 +72,7 @@
                     <form
                         id="product-create-form"
                         method="POST"
-                        action="{{ route('adm.produtos.store') }}"
+                        action="{{ route('adm.produtos.store', absolute: false) }}"
                         enctype="multipart/form-data"
                         class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5"
                     >
@@ -310,7 +310,7 @@
 
                             <div class="mt-4 flex flex-col xs:flex-row items-stretch xs:items-center gap-2">
                                 <x-primary-button class="w-full xs:w-auto justify-center">Salvar produto</x-primary-button>
-                                <a href="{{ route('adm.produtos.index') }}"
+                                <a href="{{ route('adm.produtos.index', absolute: false) }}"
                                    class="w-full xs:w-auto inline-flex justify-center rounded-md border px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
                                     Ver todos
                                 </a>
