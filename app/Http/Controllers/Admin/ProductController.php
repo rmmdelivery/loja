@@ -89,7 +89,8 @@ class ProductController extends Controller
                 'payload' => $request->except(['image']),
             ]);
 
-            return back()
+            return redirect()
+                ->route('adm.produtos.create')
                 ->with('error', 'Não foi possível criar o produto.')
                 ->with('debug_error', $this->formatDiagnosticMessage($e))
                 ->withInput();

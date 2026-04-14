@@ -6,6 +6,8 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StoreProductRequest extends FormRequest
 {
+    protected $redirectRoute = 'adm.produtos.create';
+
     public function authorize(): bool
     {
         return $this->user() !== null;

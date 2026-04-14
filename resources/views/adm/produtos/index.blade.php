@@ -45,6 +45,13 @@
                 </div>
             @endif
 
+            @if (session('debug_error'))
+                <div class="mb-4 rounded-lg bg-amber-50 text-amber-900 px-4 py-3 border border-amber-200">
+                    <p class="font-semibold">Diagnóstico do cadastro</p>
+                    <pre class="mt-2 whitespace-pre-wrap text-sm font-sans">{{ session('debug_error') }}</pre>
+                </div>
+            @endif
+
             <div class="bg-white shadow-sm sm:rounded-lg overflow-hidden">
                 {{-- Filtros --}}
                 <form method="GET" class="p-4 border-b">
