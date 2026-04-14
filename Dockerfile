@@ -30,29 +30,20 @@ COPY . .
 RUN npm run build
 
 ##############################
-# 3) Runtime (PHP + Apache)
+# 3) Runtime (PHP CLI)
 ##############################
-FROM public.ecr.aws/docker/library/php:8.2-apache
+FROM public.ecr.aws/docker/library/php:8.2-cli
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         libpng-dev \
         libjpeg62-turbo-dev \
         libfreetype6-dev \
-        mariadb-client \
         git \
         unzip \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j"$(nproc)" gd pdo_mysql \
-    && rm -f /etc/apache2/mods-enabled/mpm_event.load /etc/apache2/mods-enabled/mpm_event.conf \
-    && rm -f /etc/apache2/mods-enabled/mpm_worker.load /etc/apache2/mods-enabled/mpm_worker.conf \
-    && rm -f /etc/apache2/mods-enabled/mpm_prefork.load /etc/apache2/mods-enabled/mpm_prefork.conf \
-    && ln -sf /etc/apache2/mods-available/mpm_prefork.load /etc/apache2/mods-enabled/mpm_prefork.load \
-    && ln -sf /etc/apache2/mods-available/mpm_prefork.conf /etc/apache2/mods-enabled/mpm_prefork.conf \
-    && a2enmod rewrite \
-    && rm -rf /var/lib/apt/lists/* \
-    && sed -ri 's!/var/www/html!/var/www/html/public!g' /etc/apache2/sites-available/000-default.conf \
-    && echo "ServerName localhost" >> /etc/apache2/apache2.conf
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /var/www/html
 
@@ -66,9 +57,22 @@ COPY --from=asset_builder /app/public/build ./public/build
 # Permissões
 RUN chown -R www-data:www-data storage bootstrap/cache public/build
 
-EXPOSE 80
+# Railway usa porta dinâmica
+ENV PORT=8080
+
+EXPOSE 8080
 
 ##############################
-# START LIMPO (SEM BUG)
+# START CORRETO PARA RAILWAY
 ##############################
-CMD ["sh", "-c", "set -e; echo 'Iniciando aplicação...'; rm -f /etc/apache2/mods-enabled/mpm_event.load /etc/apache2/mods-enabled/mpm_event.conf /etc/apache2/mods-enabled/mpm_worker.load /etc/apache2/mods-enabled/mpm_worker.conf; ln -sf /etc/apache2/mods-available/mpm_prefork.load /etc/apache2/mods-enabled/mpm_prefork.load; ln -sf /etc/apache2/mods-available/mpm_prefork.conf /etc/apache2/mods-enabled/mpm_prefork.conf; php artisan config:clear; php artisan cache:clear; sleep 5; echo 'Rodando migrations...'; php artisan migrate --force; echo 'Subindo Apache...'; exec apache2-foreground"]
+CMD ["sh", "-c", "\
+echo 'Iniciando Laravel...'; \
+php artisan config:clear; \
+php artisan cache:clear; \
+php artisan route:clear; \
+php artisan view:clear; \
+echo 'Rodando migrations...'; \
+php artisan migrate --force || true; \
+echo 'Subindo servidor na porta $PORT'; \
+php artisan serve --host=0.0.0.0 --port=$PORT \
+"]
