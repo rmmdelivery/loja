@@ -14,6 +14,7 @@ use App\Http\Controllers\Store\GuestCheckoutController;
 use App\Http\Controllers\Store\PaymentController;
 use App\Http\Controllers\Store\BeverageSelectionController;
 use App\Http\Controllers\Store\ProductImageController;
+use App\Http\Controllers\Store\BeverageImageController;
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Customer\SupportTicketController;
 
@@ -48,36 +49,46 @@ use App\Http\Controllers\DashboardController;
 
 // Página inicial (home)
 Route::get('/', function (TenantContext $tenantContext) {
-    // se sua vitrine "ativa" usa active=1, mantenha; se usa active=0, troque para where('active', 0)
+    $organizationId = $tenantContext->organizationId();
+    $unitId = $tenantContext->unitId();
+
+    if ($organizationId <= 0 || $unitId <= 0) {
+        return view('welcome', [
+            'produtos' => collect(),
+            'bebidas' => collect(),
+            'promotion' => null,
+        ]);
+    }
+
     $produtos = Product::query()
-        ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+        ->tenant($organizationId, $unitId)
         ->where('active', true)
         ->latest()
         ->take(10000)
         ->get();
-    
+
     $bebidas = Beverage::where('active', true)
-        ->where('organization_id', $tenantContext->organizationId())
-        ->where('unit_id', $tenantContext->unitId())
+        ->where('organization_id', $organizationId)
+        ->where('unit_id', $unitId)
         ->latest()
         ->take(10000)
         ->get();
 
     $promotion = DailyPromotion::query()
-        ->where('organization_id', $tenantContext->organizationId())
-        ->where('unit_id', $tenantContext->unitId())
+        ->where('organization_id', $organizationId)
+        ->where('unit_id', $unitId)
         ->where('promotion_date', now()->toDateString())
         ->where('active', true)
         ->with([
             'products' => fn ($query) => $query
-                ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+                ->tenant($organizationId, $unitId)
                 ->where('active', true),
             'beverages' => fn ($query) => $query
-                ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+                ->tenant($organizationId, $unitId)
                 ->where('active', true),
         ])
         ->first();
-    
+
     return view('welcome', compact('produtos', 'bebidas', 'promotion'));
 })->name('home')->middleware(['web', 'tenant.context']);
 
@@ -279,6 +290,8 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
 */
 Route::middleware(['tenant.context'])->get('/media/produtos/{product}/imagem', ProductImageController::class)
     ->name('produto.image');
+Route::middleware(['tenant.context'])->get('/media/bebidas/{beverage}/imagem', BeverageImageController::class)
+    ->name('bebida.image');
 
 Route::get('/produto/{ref}', [ProductPublicController::class, 'show'])
     ->where('ref', '[A-Za-z0-9\-]+')

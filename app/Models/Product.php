@@ -66,6 +66,10 @@ class Product extends Model
      */
     public function scopeTenant(Builder $query, int $organizationId, int $unitId): Builder
     {
+        if ($organizationId <= 0 || $unitId <= 0) {
+            return $query->whereRaw('1 = 0');
+        }
+
         return $query->where('organization_id', $organizationId)
                      ->where('unit_id', $unitId);
     }

@@ -66,7 +66,12 @@ class BeverageController extends Controller
         $data['image_url'] = $this->normalizeImageUrl($data['image_url'] ?? null);
 
         if ($request->hasFile('image')) {
-            $data['image_path'] = $request->file('image')->store('beverages', 'public');
+            $data['image_path'] = $this->storeBeverageImage(
+                $request->file('image'),
+                $tenantContext->organizationId(),
+                $tenantContext->unitId(),
+                (string) $data['name']
+            );
         }
 
         try {
@@ -130,7 +135,12 @@ class BeverageController extends Controller
                 Storage::disk('public')->delete($bebida->image_path);
             }
 
-            $data['image_path'] = $request->file('image')->store('beverages', 'public');
+            $data['image_path'] = $this->storeBeverageImage(
+                $request->file('image'),
+                $tenantContext->organizationId(),
+                $tenantContext->unitId(),
+                (string) ($data['name'] ?? $bebida->name)
+            );
         }
 
         try {
@@ -185,6 +195,16 @@ class BeverageController extends Controller
         }
 
         return filter_var($value, FILTER_VALIDATE_URL) ? $value : null;
+    }
+
+    private function storeBeverageImage(\Illuminate\Http\UploadedFile $image, int $organizationId, int $unitId, string $beverageName): string
+    {
+        $safeName = Str::slug($beverageName);
+        $extension = strtolower($image->getClientOriginalExtension() ?: $image->extension() ?: 'bin');
+        $directory = sprintf('organizations/%d/units/%d/beverages', $organizationId, $unitId);
+        $fileName = sprintf('%s-%s.%s', $safeName !== '' ? $safeName : 'beverage', Str::uuid(), $extension);
+
+        return $image->storeAs($directory, $fileName, 'public');
     }
 
     private function normalizeMoney(mixed $value): float

@@ -4,6 +4,7 @@ use App\Models\Organization;
 use App\Models\Product;
 use App\Models\Unit;
 use Illuminate\Support\Facades\Storage;
+use function Pest\Laravel\get;
 
 it('serves product image only within the matching tenant host', function () {
     Storage::fake('public');
@@ -51,9 +52,9 @@ it('serves product image only within the matching tenant host', function () {
 
     Storage::disk('public')->put($product->image_path, 'fake-image-content');
 
-    $this->get('http://mypizza_matriz.ebdsystems.lvh.me/media/produtos/' . $product->id . '/imagem')
+    get('http://mypizza_matriz.ebdsystems.lvh.me/media/produtos/' . $product->id . '/imagem')
         ->assertOk();
 
-    $this->get('http://outrapizza_filial.ebdsystems.lvh.me/media/produtos/' . $product->id . '/imagem')
+    get('http://outrapizza_filial.ebdsystems.lvh.me/media/produtos/' . $product->id . '/imagem')
         ->assertNotFound();
 });

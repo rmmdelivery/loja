@@ -94,11 +94,11 @@
                             <img
                                 src="{{ $promoBeverage->cover_url }}"
                                 class="w-full h-28 sm:h-36 lg:h-40 object-cover"
-                                alt="{{ $promoBeverage->brand }} {{ $promoBeverage->name }}"
+                                alt="{{ $promoBeverage->name }}"
                                 loading="eager"
                             >
                             <div class="bg-white px-2 py-1.5 text-center">
-                                <p class="text-[11px] font-bold text-gray-900 truncate">{{ $promoBeverage->brand }}</p>
+                                <p class="text-[11px] font-bold text-gray-900 truncate">{{ $promoBeverage->name }}</p>
                                 <p class="text-[10px] text-gray-500">{{ $promoBeverage->volume_ml }}ml</p>
                             </div>
                         </div>

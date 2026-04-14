@@ -1,0 +1,44 @@
+<?php
+
+use App\Models\Organization;
+use App\Models\Product;
+use App\Models\Unit;
+use function Pest\Laravel\get;
+
+it('does not leak tenant catalog on the apex domain', function () {
+    $organization = Organization::create([
+        'name' => 'RO Pizzaria',
+        'slug' => 'ro',
+        'active' => true,
+    ]);
+
+    $unit = Unit::create([
+        'organization_id' => $organization->id,
+        'name' => 'Matriz',
+        'slug' => 'matriz',
+        'is_headquarters' => true,
+        'active' => true,
+    ]);
+
+    Product::create([
+        'organization_id' => $organization->id,
+        'unit_id' => $unit->id,
+        'name' => 'Pizza Segura',
+        'slug' => 'pizza-segura',
+        'description' => 'Produto do tenant RO',
+        'price' => 59.90,
+        'cost_price' => 20,
+        'stock' => 10,
+        'active' => true,
+    ]);
+
+    $baseDomain = config('tenancy.domains.development', 'edbsystem.lvh.me');
+
+    get('http://ro_matriz.' . $baseDomain . '/')
+        ->assertOk()
+        ->assertSee('Pizza Segura');
+
+    get('http://' . $baseDomain . '/')
+        ->assertOk()
+        ->assertDontSee('Pizza Segura');
+});

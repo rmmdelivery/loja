@@ -25,7 +25,7 @@ class ProductImageController extends Controller
             abort(404);
         }
 
-        return Storage::disk('public')->response($path, basename($path), [
+        return response()->file(Storage::disk('public')->path($path), [
             'Cache-Control' => 'public, max-age=86400',
         ]);
     }

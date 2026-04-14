@@ -134,13 +134,16 @@ class BindTenantContext
         $organizationSlug = trim((string) config('tenancy.fallback.organization_slug', ''));
         $unitSlug = trim((string) config('tenancy.fallback.unit_slug', ''));
 
-        $orgQuery = Organization::query()->active();
-
-        if ($organizationSlug !== '') {
-            $orgQuery->bySlug($organizationSlug);
+        // Segurança multi-tenant: sem fallback explicitamente configurado,
+        // o domínio base não pode herdar dados do primeiro tenant ativo.
+        if ($organizationSlug === '') {
+            return new TenantContext(0, 0, $userId);
         }
 
-        $org = $orgQuery->orderBy('id')->first();
+        $org = Organization::query()
+            ->active()
+            ->bySlug($organizationSlug)
+            ->first();
 
         if (! $org) {
             return new TenantContext(0, 0, $userId);
