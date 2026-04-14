@@ -11,6 +11,7 @@ use App\Services\AdminProductService;
 use App\Services\CatalogSetupService;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -63,6 +64,13 @@ class ProductController extends Controller
                 [
                     'successMessage' => "Produto {$product->name} criado com sucesso!",
                     'createdProduct' => $product,
+                    'submissionReport' => $this->buildSubmissionReport($request, $tenantContext, 'sucesso', [
+                        'product' => [
+                            'id' => $product->id,
+                            'name' => $product->name,
+                            'slug' => $product->slug,
+                        ],
+                    ]),
                 ]
             ), 201);
         } catch (\Throwable $e) {
@@ -80,6 +88,11 @@ class ProductController extends Controller
                 [
                     'errorMessage' => 'Não foi possível criar o produto.',
                     'debugError' => $this->formatDiagnosticMessage($e),
+                    'submissionReport' => $this->buildSubmissionReport($request, $tenantContext, 'erro', [
+                        'exception' => $e::class,
+                        'message' => $e->getMessage(),
+                        'file' => basename($e->getFile()) . ':' . $e->getLine(),
+                    ]),
                 ]
             ), 422);
         }
@@ -238,5 +251,49 @@ class ProductController extends Controller
             'Mensagem: ' . $message,
             'Origem: ' . basename($e->getFile()) . ':' . $e->getLine(),
         ]);
+    }
+
+    /**
+     * @param array<string, mixed> $extra
+     * @return array<string, mixed>
+     */
+    private function buildSubmissionReport(Request $request, TenantContext $tenantContext, string $status, array $extra = []): array
+    {
+        $defaultConnection = (string) config('database.default');
+        $databaseConfig = (array) config("database.connections.{$defaultConnection}", []);
+
+        $databaseStatus = [
+            'reachable' => false,
+        ];
+
+        try {
+            DB::connection()->getPdo();
+            $databaseStatus['reachable'] = true;
+        } catch (\Throwable $databaseException) {
+            $databaseStatus['ping_error'] = $databaseException->getMessage();
+        }
+
+        return array_merge([
+            'timestamp' => now()->format('d/m/Y H:i:s'),
+            'status' => $status,
+            'environment' => app()->environment(),
+            'request' => [
+                'url' => $request->fullUrl(),
+                'method' => $request->method(),
+                'has_image' => $request->hasFile('image'),
+                'payload' => $request->except(['_token', 'image']),
+            ],
+            'tenant' => [
+                'organization_id' => $tenantContext->organizationId(),
+                'unit_id' => $tenantContext->unitId(),
+            ],
+            'database' => [
+                'connection' => $defaultConnection,
+                'host' => $databaseConfig['host'] ?? null,
+                'port' => $databaseConfig['port'] ?? null,
+                'database' => $databaseConfig['database'] ?? null,
+                'status' => $databaseStatus,
+            ],
+        ], $extra);
     }
 }

@@ -75,6 +75,22 @@ class StoreProductRequest extends FormRequest
                 'errors' => $errorBag,
                 'errorMessage' => 'Confira os campos obrigatórios do produto.',
                 'debugError' => implode("\n", $validator->errors()->all()),
+                'submissionReport' => [
+                    'timestamp' => now()->format('d/m/Y H:i:s'),
+                    'status' => 'erro de validação',
+                    'environment' => app()->environment(),
+                    'request' => [
+                        'url' => $this->fullUrl(),
+                        'method' => $this->method(),
+                        'has_image' => $this->hasFile('image'),
+                        'payload' => $this->except(['_token', 'image']),
+                    ],
+                    'tenant' => [
+                        'organization_id' => $tenantContext->organizationId(),
+                        'unit_id' => $tenantContext->unitId(),
+                    ],
+                    'validation_errors' => $validator->errors()->all(),
+                ],
             ], 422)
         );
     }

@@ -319,6 +319,59 @@
                 </div>
             </div>
 
+            <div class="mt-4 overflow-hidden rounded-lg bg-slate-900 text-slate-100 shadow-sm sm:rounded-lg">
+                <div class="border-b border-slate-700 px-4 py-3 sm:px-5">
+                    <h3 class="text-base font-semibold">Relatório do envio</h3>
+                    <p class="mt-1 text-sm text-slate-300">Este card mostra o retorno do cadastro para descobrir por que o produto não grava no banco.</p>
+                </div>
+
+                @if (!empty($submissionReport))
+                    <div class="grid grid-cols-1 gap-4 px-4 py-4 sm:px-5 lg:grid-cols-3">
+                        <div class="space-y-2 text-sm">
+                            <div><span class="text-slate-400">Status:</span> <strong>{{ data_get($submissionReport, 'status', '-') }}</strong></div>
+                            <div><span class="text-slate-400">Data:</span> {{ data_get($submissionReport, 'timestamp', '-') }}</div>
+                            <div><span class="text-slate-400">Ambiente:</span> {{ data_get($submissionReport, 'environment', '-') }}</div>
+                            <div><span class="text-slate-400">URL:</span> {{ data_get($submissionReport, 'request.url', '-') }}</div>
+                            <div><span class="text-slate-400">Método:</span> {{ data_get($submissionReport, 'request.method', '-') }}</div>
+                        </div>
+
+                        <div class="space-y-2 text-sm">
+                            <div><span class="text-slate-400">Organização:</span> {{ data_get($submissionReport, 'tenant.organization_id', '-') }}</div>
+                            <div><span class="text-slate-400">Unidade:</span> {{ data_get($submissionReport, 'tenant.unit_id', '-') }}</div>
+                            <div><span class="text-slate-400">Conexão:</span> {{ data_get($submissionReport, 'database.connection', '-') }}</div>
+                            <div><span class="text-slate-400">Banco:</span> {{ data_get($submissionReport, 'database.database', '-') }}</div>
+                            <div><span class="text-slate-400">Host:</span> {{ data_get($submissionReport, 'database.host', '-') }}:{{ data_get($submissionReport, 'database.port', '-') }}</div>
+                            <div><span class="text-slate-400">Banco acessível:</span> {{ data_get($submissionReport, 'database.status.reachable') ? 'sim' : 'não' }}</div>
+                        </div>
+
+                        <div class="space-y-2 text-sm">
+                            @if (data_get($submissionReport, 'message'))
+                                <div>
+                                    <span class="text-slate-400">Mensagem:</span>
+                                    <div class="mt-1 rounded bg-slate-800 px-3 py-2 text-amber-200">{{ data_get($submissionReport, 'message') }}</div>
+                                </div>
+                            @endif
+
+                            @if (data_get($submissionReport, 'database.status.ping_error'))
+                                <div>
+                                    <span class="text-slate-400">Erro de conexão:</span>
+                                    <div class="mt-1 rounded bg-slate-800 px-3 py-2 text-red-300">{{ data_get($submissionReport, 'database.status.ping_error') }}</div>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-700 px-4 py-4 sm:px-5">
+                        <p class="mb-2 text-sm font-medium text-slate-300">Detalhes completos</p>
+                        <pre class="overflow-x-auto rounded bg-slate-950 p-3 text-xs text-slate-100">{{ json_encode($submissionReport, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
+                    </div>
+                @else
+                    <div class="px-4 py-4 text-sm text-slate-300 sm:px-5">
+                        Nenhum envio foi registrado ainda nesta tela.
+                    </div>
+                @endif
+            </div>
+
             {{-- Dicas de toque para mobile (opcional, não exibido em telas grandes) --}}
             <p class="mt-3 text-xs text-gray-500 sm:hidden">
                 Dica: toque nos campos para abrir o teclado numérico/decimal onde aplicável.
