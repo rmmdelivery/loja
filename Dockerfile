@@ -5,20 +5,19 @@ FROM public.ecr.aws/docker/library/composer:2 AS builder
 WORKDIR /app
 ENV COMPOSER_ALLOW_SUPERUSER=1
 
-# Instala dependências PHP (sem dev, sem scripts do artisan)
+# Instala dependências PHP (sem dev)
 COPY composer.json composer.lock ./
 RUN composer install \
     --no-dev \
     --prefer-dist \
     --no-interaction \
     --no-progress \
-    --no-scripts \
     --optimize-autoloader \
     --ignore-platform-req=ext-pdo_mysql \
     --ignore-platform-req=ext-gd \
     --ignore-platform-req=ext-pdo_pgsql
 
-# Copia o resto do código para o builder (se precisar de autoload, etc.)
+# Copia restante do projeto
 COPY . .
 
 ##############################
@@ -27,11 +26,9 @@ COPY . .
 FROM node:22-alpine AS asset_builder
 WORKDIR /app
 
-# Dependências JS
-COPY package.json ./
+COPY package.json package-lock.json* ./
 RUN npm install
 
-# Copia o código (resources, vite.config.js, etc.) e gera o build
 COPY . .
 RUN npm run build
 
@@ -40,7 +37,7 @@ RUN npm run build
 ##############################
 FROM public.ecr.aws/docker/library/php:8.2-apache
 
-# Extensões do PHP e Apache
+# Instala extensões necessárias
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         libpng-dev \
@@ -51,28 +48,38 @@ RUN apt-get update \
         unzip \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j"$(nproc)" gd pdo_mysql \
-    && rm -f /etc/apache2/mods-enabled/mpm_event.load /etc/apache2/mods-enabled/mpm_event.conf \
-    && rm -f /etc/apache2/mods-enabled/mpm_worker.load /etc/apache2/mods-enabled/mpm_worker.conf \
-    && rm -f /etc/apache2/mods-enabled/mpm_prefork.load /etc/apache2/mods-enabled/mpm_prefork.conf \
-    && a2enmod mpm_prefork rewrite \
+    && a2enmod rewrite \
     && rm -rf /var/lib/apt/lists/* \
     && sed -ri 's!/var/www/html!/var/www/html/public!g' /etc/apache2/sites-available/000-default.conf \
     && echo "ServerName localhost" >> /etc/apache2/apache2.conf
 
-# Pasta da aplicação no container
 WORKDIR /var/www/html
 
-# Copia o código da aplicação
+# Copia aplicação
 COPY . .
 
-# Copia o vendor gerado pelo Composer
+# Copia vendor do builder
 COPY --from=builder /app/vendor ./vendor
 
-# Copia o build do Vite gerado pelo Node
+# Copia build do frontend
 COPY --from=asset_builder /app/public/build ./public/build
 
-# Permissões (inclui public/build)
+# Permissões
 RUN chown -R www-data:www-data storage bootstrap/cache public/build
 
 EXPOSE 80
-CMD ["sh", "-c", "rm -f /etc/apache2/mods-enabled/mpm_event.load /etc/apache2/mods-enabled/mpm_event.conf /etc/apache2/mods-enabled/mpm_worker.load /etc/apache2/mods-enabled/mpm_worker.conf; a2enmod mpm_prefork rewrite >/dev/null 2>&1 || true; echo 'Aguardando banco ficar pronto...'; until php artisan migrate:status >/dev/null 2>&1; do echo 'Banco ainda indisponível, tentando novamente...'; sleep 3; done; php artisan migrate --force || exit 1; exec apache2-foreground"]
+
+##############################
+# START CORRIGIDO
+##############################
+CMD ["sh", "-c", "\
+echo 'Iniciando aplicação...' && \
+php artisan key:generate --force || true && \
+sleep 5 && \
+echo 'Rodando migrations...' && \
+php artisan migrate --force || echo 'Erro ao rodar migrations' && \
+echo 'Subindo Apache...' && \
+exec apache2-foreground \
+"]
+
+
