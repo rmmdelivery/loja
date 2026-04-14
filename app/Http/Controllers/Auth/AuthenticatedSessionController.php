@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\Organization;
+use App\Models\Unit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -29,13 +31,13 @@ class AuthenticatedSessionController extends Controller
 
         $user = $request->user();
 
-        // Proteção multi-tenant: nunca reaproveitar uma URL "pretendida"
-        // de outro host/subdomínio salvo em sessão antiga do navegador.
+        // Proteção multi-tenant: nunca reaproveitar host antigo e sempre
+        // redirecionar para o tenant canônico atual do usuário quando necessário.
         if ($user && ($user->hasRole('gerente') || $user->hasRole('adm') || $user->hasRole('desenvolvedor'))) {
-            return redirect($this->resolveSafeIntendedUrl($request, route('dashboard', absolute: false)));
+            return redirect($this->resolveTenantAwareRedirect($request, route('dashboard', absolute: false)));
         }
 
-        return redirect($this->resolveSafeIntendedUrl($request, '/'));
+        return redirect($this->resolveTenantAwareRedirect($request, '/'));
     }
 
     /**
@@ -73,5 +75,58 @@ class AuthenticatedSessionController extends Controller
         }
 
         return $default;
+    }
+
+    private function resolveTenantAwareRedirect(Request $request, string $default): string
+    {
+        $safeTarget = $this->resolveSafeIntendedUrl($request, $default);
+        $user = $request->user();
+
+        if (! $user) {
+            return $safeTarget;
+        }
+
+        $organizationSlug = (string) Organization::query()
+            ->whereKey($user->organization_id)
+            ->value('slug');
+        $unitSlug = (string) Unit::query()
+            ->where('organization_id', $user->organization_id)
+            ->whereKey($user->unit_id)
+            ->value('slug');
+
+        if ($organizationSlug === '' || $unitSlug === '') {
+            return $safeTarget;
+        }
+
+        $isProduction = app()->environment('production');
+        $baseDomain = $isProduction
+            ? (string) config('tenancy.domains.production', 'ebdsystems.com')
+            : (string) config('tenancy.domains.development', 'edbsystem.lvh.me');
+        $scheme = $isProduction
+            ? (string) config('tenancy.schemes.production', 'https')
+            : (string) config('tenancy.schemes.development', 'http');
+        $port = $isProduction
+            ? config('tenancy.ports.production')
+            : config('tenancy.ports.development');
+        $portSuffix = ! empty($port) ? ":{$port}" : '';
+        $canonicalHost = strtolower("{$organizationSlug}_{$unitSlug}.{$baseDomain}");
+        $currentHost = strtolower((string) $request->getHost());
+
+        if ($currentHost === $canonicalHost) {
+            return $safeTarget;
+        }
+
+        $path = parse_url($safeTarget, PHP_URL_PATH);
+        $query = parse_url($safeTarget, PHP_URL_QUERY);
+
+        if (! is_string($path) || trim($path) === '') {
+            $path = str_starts_with($safeTarget, '/') ? $safeTarget : $default;
+        }
+
+        if (is_string($query) && $query !== '') {
+            $path .= '?' . $query;
+        }
+
+        return "{$scheme}://{$canonicalHost}{$portSuffix}{$path}";
     }
 }

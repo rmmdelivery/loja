@@ -168,8 +168,10 @@ class LoginRequest extends FormRequest
             ->bySlug($orgSlug)
             ->first();
 
+        // Se o subdomínio do host estiver velho/inválido, não bloquear o login aqui.
+        // O redirect pós-login levará o usuário para o tenant canônico atual.
         if (! $org) {
-            return ['organization_id' => -1, 'unit_id' => -1];
+            return null;
         }
 
         $unit = $org->units()
@@ -178,7 +180,7 @@ class LoginRequest extends FormRequest
             ->first();
 
         if (! $unit) {
-            return ['organization_id' => -1, 'unit_id' => -1];
+            return null;
         }
 
         return [
