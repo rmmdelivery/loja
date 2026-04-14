@@ -10,6 +10,7 @@ use App\Support\Tenancy\TenantContext;
 use App\Http\Controllers\Store\ProductPublicController;
 use App\Http\Controllers\Store\CartController;
 use App\Http\Controllers\Store\CheckoutController;
+use App\Http\Controllers\Store\GuestCheckoutController;
 use App\Http\Controllers\Store\PaymentController;
 use App\Http\Controllers\Store\BeverageSelectionController;
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
@@ -22,6 +23,8 @@ use App\Http\Controllers\Admin\CatalogStructureController;
 use App\Http\Controllers\Admin\GlobalBeverageController;
 use App\Http\Controllers\Admin\BeverageController;
 use App\Http\Controllers\Admin\DailyPromotionController;
+use App\Http\Controllers\Admin\MercadoPagoOAuthController;
+use App\Http\Controllers\Webhooks\MercadoPagoWebhookController;
 use App\Http\Controllers\Gerente\OrderController as ManagerOrderController;
 use App\Http\Controllers\Gerente\ReportController;
 use App\Http\Controllers\Manager\UnitAllocationController;
@@ -288,12 +291,19 @@ Route::prefix('carrinho')->group(function () {
 
 /*
 |--------------------------------------------------------------------------
-| Checkout e Pagamento (logado)
+| Checkout (cliente logado) e pagamento Pix
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'address.required', 'tenant.context'])->group(function () {
+Route::middleware(['tenant.context'])->group(function () {
+    Route::get('/checkout/dados', [GuestCheckoutController::class, 'create'])->name('checkout.customer.create');
+    Route::post('/checkout/dados', [GuestCheckoutController::class, 'store'])->name('checkout.customer.store');
+    Route::post('/checkout/combo/iniciar', [CheckoutController::class, 'startComboCheckout'])->name('checkout.combo-start');
+
+    Route::middleware(['auth'])->group(function () {
     Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
     Route::post('/checkout/combo-direto', [CheckoutController::class, 'comboDirectCheckout'])->name('checkout.combo-direto');
+    });
+
     Route::get('/pagamento/pix/{order}', [PaymentController::class, 'show'])->name('pix.show');
     Route::post('/pagamento/pix/{order}/confirmar', [PaymentController::class, 'confirm'])->name('pix.confirm');
 });
@@ -321,3 +331,32 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
         ->names('enderecos')
         ->except(['show']);
 });
+
+/*
+|--------------------------------------------------------------------------
+| Mercado Pago OAuth (gerenciamento de integração)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'verified', 'role:adm|gerente'])->prefix('admin/mercado-pago')->as('admin.mercado-pago.')->group(function () {
+    Route::get('/', [MercadoPagoOAuthController::class, 'index'])->name('index');
+
+    Route::get('/organizacao/autorizar', [MercadoPagoOAuthController::class, 'redirectOrganizationToOAuth'])->name('organization.authorize');
+    Route::post('/organizacao/desconectar', [MercadoPagoOAuthController::class, 'disconnectOrganization'])->name('organization.disconnect');
+
+    Route::get('/unidades/{unit}/autorizar', [MercadoPagoOAuthController::class, 'redirectToOAuth'])->name('authorize');
+    Route::post('/unidades/{unit}/desconectar', [MercadoPagoOAuthController::class, 'disconnect'])->name('disconnect');
+
+    Route::get('/{unit}/autorizar', [MercadoPagoOAuthController::class, 'redirectToOAuth']);
+    Route::post('/{unit}/desconectar', [MercadoPagoOAuthController::class, 'disconnect']);
+
+    Route::get('/callback', [MercadoPagoOAuthController::class, 'callback'])->name('callback');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Webhooks (públicos - sem autenticação)
+|--------------------------------------------------------------------------
+*/
+Route::post('/webhooks/mercado-pago', [MercadoPagoWebhookController::class, 'handle'])
+    ->name('webhooks.mercado-pago')
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class]);

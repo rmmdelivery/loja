@@ -119,29 +119,12 @@
                                     </div>
                                 </dl>
 
-                                @guest
-                                    <div class="mt-4 flex flex-col gap-2">
-                                        <a href="{{ route('login') }}"
-                                           class="w-full inline-flex items-center justify-center rounded-md bg-pink-600 px-5 py-3 text-sm font-semibold text-white hover:bg-pink-700">
-                                           Entrar para finalizar
-                                        </a>
-                                        @if (Route::has('register'))
-                                            <a href="{{ route('register') }}"
-                                               class="w-full inline-flex items-center justify-center rounded-md bg-white px-5 py-3 text-sm font-semibold text-gray-900 ring-1 ring-gray-200 hover:bg-gray-50">
-                                               Criar conta
-                                            </a>
-                                        @endif
-                                    </div>
-                                @else
-                                    <div class="mt-4">
-                                        <form method="POST" action="{{ route('checkout.store') }}">
-                                            @csrf
-                                            <x-primary-button class="w-full justify-center bg-pink-600 hover:bg-pink-700">
-                                                Pagar com Pix
-                                            </x-primary-button>
-                                        </form>
-                                    </div>
-                                @endguest
+                                <div class="mt-4">
+                                    <a href="{{ route('checkout.customer.create') }}"
+                                       class="w-full inline-flex items-center justify-center rounded-md bg-pink-600 px-5 py-3 text-sm font-semibold text-white hover:bg-pink-700">
+                                       Confirmar destino e pagar com Pix
+                                    </a>
+                                </div>
                             </div>
                         </aside>
                     </div>

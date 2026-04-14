@@ -12,10 +12,14 @@ class Organization extends Model
         'slug',
         'active',
         'performed_by_user_id',
+        'mercado_pago_access_token',
+        'mercado_pago_user_id',
+        'mercado_pago_connected_at',
     ];
 
     protected $casts = [
         'active' => 'boolean',
+        'mercado_pago_connected_at' => 'datetime',
     ];
 
     public function units(): HasMany
@@ -26,6 +30,11 @@ class Organization extends Model
     public function headquarters(): Unit
     {
         return $this->units()->where('is_headquarters', true)->firstOrFail();
+    }
+
+    public function isMercadoPagoConnected(): bool
+    {
+        return filled($this->mercado_pago_access_token) && filled($this->mercado_pago_user_id);
     }
 
     public function scopeActive($query)

@@ -12,6 +12,11 @@ class Address extends Model
         'user_id',
         'organization_id',
         'unit_id',
+        'full_name',
+        'phone',
+        'phone_digits',
+        'is_preferred',
+        'is_alternative',
         'logradouro',
         'numero',
         'complemento',
@@ -19,6 +24,11 @@ class Address extends Model
         'cidade',
         'estado',
         'cep',
+    ];
+
+    protected $casts = [
+        'is_preferred' => 'boolean',
+        'is_alternative' => 'boolean',
     ];
 
     public function user(): BelongsTo
@@ -30,5 +40,13 @@ class Address extends Model
     {
         return $query->where('organization_id', $organizationId)
                      ->where('unit_id', $unitId);
+    }
+
+    public function scopePreferredByPhone(Builder $query, int $organizationId, int $unitId, string $phoneDigits): Builder
+    {
+        return $query
+            ->tenant($organizationId, $unitId)
+            ->where('phone_digits', $phoneDigits)
+            ->where('is_preferred', true);
     }
 }

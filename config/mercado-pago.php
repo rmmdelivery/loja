@@ -1,0 +1,33 @@
+<?php
+
+return [
+    // Credenciais OAuth
+    'client_id' => env('MERCADO_PAGO_CLIENT_ID', ''),
+    'client_secret' => env('MERCADO_PAGO_CLIENT_SECRET', ''),
+
+    // Token fixo da API (fase 1 / sandbox)
+    'access_token' => env('MERCADO_PAGO_ACCESS_TOKEN', ''),
+
+    // URLs
+    'oauth_url' => 'https://auth.mercadopago.com/authorization',
+    'api_url' => 'https://api.mercadopago.com',
+    'sandbox_url' => 'https://sandbox.mercadopago.com',
+
+    // URLs de callback/webhook
+    'webhook_path' => '/webhooks/mercado-pago',
+    'oauth_callback_path' => '/admin/mercado-pago/callback',
+
+    // Modo: sandbox ou production
+    'mode' => env('MERCADO_PAGO_MODE', 'sandbox'),
+
+    // Configurações de pagamento
+    'pix' => [
+        'expires_in' => 900, // segundos (15 minutos)
+    ],
+
+    // Comissão da plataforma (em porcentagem)
+    'platform_commission' => 1.0, // 1%
+
+    // Categorias de negócio (obrigatório no OAuth)
+    'category' => 'food_delivery', // ou 'food' para pizzarias
+];

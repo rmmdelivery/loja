@@ -24,11 +24,13 @@ class CheckoutService
 
     /**
      * @param array{items?: array<int, array{id:int,qty:int,price:float}>, subtotal?: float|int} $cart
-     * @param array{name?: ?string, email?: ?string} $customer
+     * @param array{name?: ?string, email?: ?string, phone?: ?string, delivery_address_id?: ?int, delivery_snapshot?: ?array<string,mixed>} $customer
      */
-    public function createOrderFromCart(TenantContext $tenantContext, User $user, array $cart, array $customer = []): Order
+    public function createOrderFromCart(TenantContext $tenantContext, ?User $user, array $cart, array $customer = []): Order
     {
-        $this->assertTenantUser($tenantContext, $user);
+        if ($user !== null) {
+            $this->assertTenantUser($tenantContext, $user);
+        }
 
         $cartItems = $cart['items'] ?? [];
 
@@ -48,11 +50,14 @@ class CheckoutService
             $order = Order::create([
                 'organization_id' => $tenantContext->organizationId(),
                 'unit_id'         => $tenantContext->unitId(),
-                'user_id'         => $user->id,
+                'user_id'         => $user?->id,
                 'status'          => 'pending',
                 'total'           => $snapshot->total,
-                'customer_name'   => $customer['name'] ?? $user->name,
-                'customer_email'  => $customer['email'] ?? $user->email,
+                'customer_name'   => $customer['name'] ?? $user?->name,
+                'customer_email'  => $customer['email'] ?? $user?->email,
+                'customer_phone'  => $customer['phone'] ?? null,
+                'delivery_address_id' => $customer['delivery_address_id'] ?? null,
+                'delivery_snapshot' => $customer['delivery_snapshot'] ?? null,
                 'pix_txid'        => 'LJ' . Str::upper(Str::random(10)),
             ]);
 

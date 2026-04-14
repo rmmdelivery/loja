@@ -129,8 +129,13 @@
             </div>
 
             {{-- PERFIL / LOGIN (direita) --}}
-            <div class="hidden sm:flex sm:items-center sm:ms-6">
+            <div class="hidden sm:flex sm:items-center sm:ms-6 sm:gap-3">
                 @auth
+                @if(auth()->user()?->hasRole(['adm','gerente','desenvolvedor']) && Route::has('admin.mercado-pago.index'))
+                    <a href="{{ route('admin.mercado-pago.index') }}" class="inline-flex items-center rounded-md bg-sky-600 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-700">
+                        Mercado Pago
+                    </a>
+                @endif
                 <details class="relative">
                     <summary class="list-none inline-flex cursor-pointer items-center px-3 py-2 text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition" title="Perfil">
                         <span>
@@ -262,6 +267,11 @@
             {{-- Filiais --}}
             @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('gerente.filiais.index'))
             <x-responsive-nav-link :href="route('gerente.filiais.index')" :active="request()->routeIs('gerente.filiais.*')">Filiais</x-responsive-nav-link>
+            @endif
+
+            {{-- Mercado Pago --}}
+            @if(auth()->user()?->hasRole(['adm','gerente','desenvolvedor']) && Route::has('admin.mercado-pago.index'))
+            <x-responsive-nav-link :href="route('admin.mercado-pago.index')" :active="request()->routeIs('admin.mercado-pago.*')">Mercado Pago</x-responsive-nav-link>
             @endif
 
             {{-- Vitrine --}}

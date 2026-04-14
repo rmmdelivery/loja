@@ -1,0 +1,184 @@
+@extends('layouts.app')
+
+@section('content')
+<div class="container mx-auto px-4 py-8">
+    <div class="max-w-2xl mx-auto">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-800">
+                🎉 Seu pedido foi confirmado!
+            </h1>
+            <p class="text-gray-600 mt-2">
+                Pedido #{{ $order->id }}
+            </p>
+        </div>
+
+        <!-- Resumo do Pedido -->
+        <div class="bg-white border border-gray-200 rounded-lg p-6 mb-8">
+            <h2 class="text-xl font-semibold mb-4">Resumo do Pedido</h2>
+            
+            <div class="space-y-2 mb-6">
+                @foreach($order->items as $item)
+                    <div class="flex justify-between">
+                        <span>{{ $item->quantity }}x {{ $item->product->name }}</span>
+                        <span class="font-semibold">R$ {{ number_format($item->total, 2, ',', '.') }}</span>
+                    </div>
+                @endforeach
+            </div>
+
+            <div class="border-t border-gray-200 pt-4">
+                <div class="flex justify-between text-lg font-bold">
+                    <span>Total:</span>
+                    <span class="text-2xl text-green-600">R$ {{ number_format($order->total, 2, ',', '.') }}</span>
+                </div>
+            </div>
+
+            @if($order->customer_name)
+                <div class="mt-4 pt-4 border-t border-gray-200">
+                    <p class="text-sm text-gray-600">
+                        <strong>Cliente:</strong> {{ $order->customer_name }}
+                    </p>
+                    @if($order->customer_email)
+                        <p class="text-sm text-gray-600">
+                            <strong>Email:</strong> {{ $order->customer_email }}
+                        </p>
+                    @endif
+                    @if($order->customer_phone)
+                        <p class="text-sm text-gray-600">
+                            <strong>Telefone:</strong> {{ $order->customer_phone }}
+                        </p>
+                    @endif
+                </div>
+            @endif
+        </div>
+
+        <!-- Seção de Pagamento -->
+        <div class="bg-gray-50 border-2 border-purple-500 rounded-lg p-8">
+            <h2 class="text-2xl font-bold text-center mb-6">
+                💳 Complete o Pagamento
+            </h2>
+
+            <div class="bg-white p-8 rounded-lg mb-6">
+                <!-- QR Code -->
+                @if($paymentData['qr_code_base64'])
+                    <div class="text-center mb-6">
+                        <img 
+                            src="data:image/png;base64,{{ $paymentData['qr_code_base64'] }}" 
+                            alt="QR Code PIX" 
+                            class="w-64 h-64 mx-auto border-2 border-gray-300 rounded-lg"
+                        >
+                        <p class="text-gray-600 mt-4 text-sm">
+                            Digitalize o código QR com seu telefone
+                        </p>
+                    </div>
+                @elseif($paymentData['qr_code'])
+                    <div class="text-center mb-6">
+                        <p class="text-gray-600 text-sm bg-yellow-50 border border-yellow-200 p-4 rounded">
+                            QR Code não estava disponível em formato base64
+                        </p>
+                    </div>
+                @endif
+
+                <!-- Chave Pix Copia e Cola -->
+                @if($paymentData['copy_and_paste'])
+                    <div class="mb-6 border-t border-gray-200 pt-6">
+                        <h3 class="font-semibold text-gray-700 mb-3">
+                            📋 Ou copie a chave PIX (Copia e Cola)
+                        </h3>
+                        <div class="flex gap-2">
+                            <input 
+                                type="text" 
+                                readonly 
+                                value="{{ $paymentData['copy_and_paste'] }}"
+                                class="flex-1 px-4 py-2 bg-gray-100 border border-gray-300 rounded text-sm font-mono"
+                                id="pixKey"
+                            >
+                            <button
+                                onclick="copyToClipboard('pixKey')"
+                                class="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 transition"
+                            >
+                                Copiar
+                            </button>
+                        </div>
+                    </div>
+                @endif
+
+                <!-- Tempo de Expiração -->
+                @if($paymentData['expiration_time'])
+                    <div class="bg-orange-50 border border-orange-200 p-4 rounded text-center">
+                        <p class="text-sm text-orange-800">
+                            ⏰ <strong>Validade:</strong> {{ floor($paymentData['expiration_time'] / 60) }} minutos
+                        </p>
+                    </div>
+                @endif
+            </div>
+
+            <!-- Checklist de Pagamento -->
+            <div class="bg-blue-50 border border-blue-200 p-4 rounded">
+                <h3 class="font-semibold text-blue-800 mb-3">✅ Como Pagar</h3>
+                <ul class="space-y-2 text-sm text-blue-800">
+                    <li>1️⃣ Abra seu app de banco ou carteira digital</li>
+                    <li>2️⃣ Escolha a opção <strong>PIX</strong></li>
+                    <li>3️⃣ Digitalize o QR Code com sua câmera</li>
+                    <li>4️⃣ Confirme a transferência</li>
+                    <li>5️⃣ Acesse seu pedido quando receber a confirmação</li>
+                </ul>
+            </div>
+
+            <!-- Status -->
+            @if($order->payment_status === 'pending')
+                <div class="mt-6 p-4 bg-yellow-50 border border-yellow-200 rounded text-center">
+                    <p class="text-yellow-800">
+                        <strong>❌ Aguardando pagamento...</strong>
+                    </p>
+                    <p class="text-sm text-yellow-700 mt-2">
+                        A página será atualizada automaticamente após o pagamento.
+                    </p>
+                </div>
+            @elseif($order->payment_status === 'approved')
+                <div class="mt-6 p-4 bg-green-50 border border-green-200 rounded text-center">
+                    <p class="text-green-800 font-semibold">
+                        ✅ Pagamento confirmado!
+                    </p>
+                    <a href="{{ route('home') }}" class="mt-3 inline-block px-6 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition">
+                        Voltar à Vitrine
+                    </a>
+                </div>
+            @endif
+        </div>
+
+        <!-- Suporte -->
+        <div class="mt-8 p-4 bg-gray-50 rounded text-center">
+            <p class="text-gray-600 text-sm">
+                Dúvidas? 
+                <a href="#" class="text-purple-600 hover:underline">Entre em contato conosco</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Auto-refresh a cada 5 segundos se pagamento pendente -->
+@if($order->payment_status === 'pending')
+    <script>
+        setTimeout(() => {
+            location.reload();
+        }, 5000);
+    </script>
+@endif
+
+<!-- Copiar para clipboard -->
+<script>
+    function copyToClipboard(elementId) {
+        const element = document.getElementById(elementId);
+        element.select();
+        document.execCommand('copy');
+        
+        const btn = event.target;
+        const originalText = btn.textContent;
+        btn.textContent = '✅ Copiado!';
+        setTimeout(() => {
+            btn.textContent = originalText;
+        }, 2000);
+    }
+</script>
+@endsection

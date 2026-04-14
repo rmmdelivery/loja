@@ -74,12 +74,26 @@
                             @foreach ($addresses as $a)
                                 <div class="rounded-lg border border-gray-200 p-3 transition-shadow hover:shadow-sm">
                                     <div class="text-sm font-medium text-gray-900">
+                                        @if($a->full_name)
+                                            <span class="font-semibold">{{ $a->full_name }}</span> -
+                                        @endif
                                         {{ $a->logradouro }}, {{ $a->numero }}
                                         @if ($a->complemento) — {{ $a->complemento }} @endif
                                         @if ($a->bairro) — {{ $a->bairro }} @endif
                                     </div>
                                     <div class="mt-1 text-xs text-gray-600">
                                         {{ $a->cidade }}/{{ strtoupper($a->estado) }} · CEP: {{ $a->cep ?: '—' }}
+                                        @if($a->phone)
+                                            · Celular: {{ $a->phone }}
+                                        @endif
+                                    </div>
+                                    <div class="mt-1 flex gap-2">
+                                        @if($a->is_preferred)
+                                            <span class="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Preferencial</span>
+                                        @endif
+                                        @if($a->is_alternative)
+                                            <span class="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">Alternativo</span>
+                                        @endif
                                     </div>
 
                                     <div class="mt-3 flex flex-col xs:flex-row flex-wrap gap-2">
@@ -128,6 +142,7 @@
                                     <thead class="border-b bg-gray-50 text-left text-gray-600">
                                     <tr>
                                         <th class="py-2.5 pr-4 font-semibold">Endereço</th>
+                                        <th class="py-2.5 pr-4 font-semibold">Contato</th>
                                         <th class="py-2.5 pr-4 font-semibold">Cidade/UF</th>
                                         <th class="py-2.5 pr-4 font-semibold">CEP</th>
                                         <th class="w-64 py-2.5 pr-4 font-semibold">Ações</th>
@@ -138,10 +153,24 @@
                                         <tr class="hover:bg-gray-50/50">
                                             <td class="max-w-[520px] py-3.5 pr-4">
                                                 <div class="truncate text-gray-900">
+                                                    @if($a->full_name)
+                                                        <span class="font-semibold">{{ $a->full_name }}</span> -
+                                                    @endif
                                                     {{ $a->logradouro }}, {{ $a->numero }}
                                                     @if ($a->complemento) — {{ $a->complemento }} @endif
                                                     @if ($a->bairro) — {{ $a->bairro }} @endif
                                                 </div>
+                                                <div class="mt-1 flex gap-2">
+                                                    @if($a->is_preferred)
+                                                        <span class="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Preferencial</span>
+                                                    @endif
+                                                    @if($a->is_alternative)
+                                                        <span class="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">Alternativo</span>
+                                                    @endif
+                                                </div>
+                                            </td>
+                                            <td class="whitespace-nowrap py-3.5 pr-4 text-gray-700">
+                                                {{ $a->phone ?: '—' }}
                                             </td>
                                             <td class="whitespace-nowrap py-3.5 pr-4 text-gray-700">
                                                 {{ $a->cidade }}/{{ strtoupper($a->estado) }}

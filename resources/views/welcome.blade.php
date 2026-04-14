@@ -52,8 +52,8 @@
 
                 {{-- CTA --}}
                 <div class="mt-6 flex flex-wrap items-center gap-3">
-                    @if($promoProduct && $promoBeverage && $promotion?->combo_price && Route::has('cart.add-promotion-combo'))
-                            <form method="POST" action="{{ route('checkout.combo-direto') }}">
+                    @if($promoProduct && $promoBeverage && $promotion?->combo_price)
+                            <form method="POST" action="{{ route('checkout.combo-start') }}">
                             @csrf
                             <button class="inline-flex items-center gap-2 rounded-xl bg-yellow-400 px-6 py-3 text-base font-extrabold text-gray-900 shadow-lg shadow-yellow-500/30 transition hover:bg-yellow-300 hover:scale-105 active:scale-100">
                                 Pedir combo agora

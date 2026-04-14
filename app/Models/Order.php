@@ -17,13 +17,22 @@ class Order extends Model
         'total',
         'pix_txid',
         'pix_payload',
+        'mercado_pago_payment_id',
+        'payment_method',
+        'payment_status',
+        'payment_confirmed_at',
         'customer_name',
         'customer_email',
+        'customer_phone',
+        'delivery_address_id',
+        'delivery_snapshot',
         'tracking_code',
     ];
 
     protected $casts = [
         'total' => 'decimal:2',
+        'delivery_snapshot' => 'array',
+        'payment_confirmed_at' => 'datetime',
     ];
 
     // Se você quiser que o label apareça também em toArray()/JSON, deixe 'status_label' aqui:
@@ -43,6 +52,21 @@ class Order extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class);
+    }
+
+    public function unit(): BelongsTo
+    {
+        return $this->belongsTo(Unit::class);
+    }
+
+    public function payment()
+    {
+        return $this->hasOne(Payment::class);
     }
 
     // --- Scopes ---

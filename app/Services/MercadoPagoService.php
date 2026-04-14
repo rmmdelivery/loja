@@ -1,0 +1,224 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Order;
+use App\Models\Organization;
+use App\Models\Payment;
+use App\Models\Unit;
+use App\Support\Tenancy\TenantContext;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+
+class MercadoPagoService
+{
+    private readonly string $apiUrl;
+    private readonly string $mode;
+
+    public function __construct()
+    {
+        $this->mode = Config::get('mercado-pago.mode', 'sandbox');
+        $this->apiUrl = Config::get('mercado-pago.api_url', 'https://api.mercadopago.com');
+    }
+
+    /**
+     * Criar um payment PIX no Mercado Pago
+     * 
+     * @param Unit $unit - Unidade/pizzaria conectada
+     * @param Order $order - Pedido a pagar
+     * @return array ['id', 'qr_code', 'point_of_interaction']
+     * @throws \Exception
+     */
+    public function createPixPayment(Unit $unit, Order $order): array
+    {
+        $accessToken = $this->resolveAccessToken($unit);
+
+        if (! $accessToken) {
+            throw new \Exception('Nenhum token do Mercado Pago foi configurado no tenant nem no ambiente.');
+        }
+
+        $payload = [
+            'transaction_amount' => (float) $order->total,
+            'description' => 'Pedido #' . $order->id,
+            'payment_method_id' => 'pix',
+            'payer' => [
+                'email' => $order->customer_email ?? 'guest@lojinha.local',
+                'first_name' => explode(' ', $order->customer_name ?? 'Cliente')[0] ?? 'Cliente',
+            ],
+            'notification_url' => route('webhooks.mercado-pago'),
+            'metadata' => [
+                'order_id' => (string) $order->id,
+                'organization_id' => (string) $order->organization_id,
+                'unit_id' => (string) $order->unit_id,
+            ],
+            'date_of_expiration' => now()
+                ->addSeconds(Config::get('mercado-pago.pix.expires_in', 900))
+                ->toIso8601String(),
+        ];
+
+        Log::channel('mercado-pago')->info('Creating PIX payment', ['order_id' => $order->id, 'payload' => $payload]);
+
+        try {
+            $response = Http::withHeaders([
+                'Authorization' => 'Bearer ' . $accessToken,
+                'Content-Type' => 'application/json',
+                'X-Idempotency-Key' => 'order_' . $order->id . '_' . now()->timestamp,
+            ])->post($this->apiUrl . '/v1/payments', $payload);
+
+            if (!$response->successful()) {
+                Log::channel('mercado-pago')->error('Payment creation failed', [
+                    'order_id' => $order->id,
+                    'status' => $response->status(),
+                    'response' => $response->json(),
+                ]);
+                throw new \Exception('Erro ao criar payment: ' . $response->json('message'));
+            }
+
+            $data = $response->json();
+
+            // Salvar payment no banco
+            $payment = Payment::create([
+                'order_id' => $order->id,
+                'organization_id' => $order->organization_id,
+                'unit_id' => $order->unit_id,
+                'mercado_pago_payment_id' => $data['id'],
+                'payment_method' => 'pix',
+                'status' => $data['status'],
+                'amount' => (float) $order->total,
+                'platform_fee' => $this->calculateFee((float) $order->total),
+                'metadata' => $data,
+            ]);
+
+            // Atualizar order
+            $order->update([
+                'mercado_pago_payment_id' => $data['id'],
+                'payment_status' => $data['status'],
+                'payment_method' => 'pix',
+            ]);
+
+            Log::channel('mercado-pago')->info('Payment created successfully', [
+                'order_id' => $order->id,
+                'payment_id' => $data['id'],
+            ]);
+
+            return [
+                'id' => $data['id'],
+                'qr_code' => $data['point_of_interaction']['transaction_data']['qr_code'] ?? null,
+                'qr_code_base64' => $data['point_of_interaction']['transaction_data']['qr_code_base64'] ?? null,
+                'copy_and_paste' => $data['point_of_interaction']['transaction_data']['copy_and_paste'] ?? null,
+                'ticket_url' => $data['point_of_interaction']['transaction_data']['ticket_url'] ?? null,
+                'expiration_time' => Config::get('mercado-pago.pix.expires_in', 900),
+            ];
+        } catch (\Exception $e) {
+            Log::channel('mercado-pago')->error('Exception creating payment', [
+                'order_id' => $order->id,
+                'error' => $e->getMessage(),
+            ]);
+            throw $e;
+        }
+    }
+
+    /**
+     * Obter status de um payment
+     */
+    public function getPaymentStatus(Unit $unit, string $paymentId): array
+    {
+        $accessToken = $this->resolveAccessToken($unit);
+
+        if (! $accessToken) {
+            throw new \Exception('Nenhum token do Mercado Pago foi configurado no tenant nem no ambiente.');
+        }
+
+        try {
+            $response = Http::withHeaders([
+                'Authorization' => 'Bearer ' . $accessToken,
+            ])->get($this->apiUrl . '/v1/payments/' . $paymentId);
+
+            if (!$response->successful()) {
+                throw new \Exception('Erro ao obter payment: ' . $response->json('message'));
+            }
+
+            return $response->json();
+        } catch (\Exception $e) {
+            Log::channel('mercado-pago')->error('Exception getting payment status', [
+                'payment_id' => $paymentId,
+                'error' => $e->getMessage(),
+            ]);
+            throw $e;
+        }
+    }
+
+    /**
+     * Confirmar pagamento (chamado pelo webhook ou manualmente)
+     */
+    public function confirmPayment(Order $order, array $paymentData): void
+    {
+        $payment = Payment::byMercadoPago($paymentData['id'])->first();
+
+        if ($payment) {
+            $payment->update([
+                'status' => $paymentData['status'],
+                'metadata' => $paymentData,
+            ]);
+
+            if ($paymentData['status'] === 'approved') {
+                $payment->markAsApproved();
+                $order->update(['payment_confirmed_at' => now()]);
+            }
+        }
+    }
+
+    /**
+     * Calcular comissão da plataforma
+     */
+    private function calculateFee(float $amount): float
+    {
+        $percentage = Config::get('mercado-pago.platform_commission', 1.0);
+        return ($amount * $percentage) / 100;
+    }
+
+    /**
+     * Verificar se unit está conectado ao Mercado Pago
+     */
+    public function isConnected(Unit $unit): bool
+    {
+        return filled($this->resolveAccessToken($unit));
+    }
+
+    public function resolveAccessToken(Unit $unit): ?string
+    {
+        if (filled($unit->mercado_pago_access_token)) {
+            return $unit->mercado_pago_access_token;
+        }
+
+        $organizationToken = $unit->relationLoaded('organization')
+            ? $unit->organization?->mercado_pago_access_token
+            : $unit->organization()->value('mercado_pago_access_token');
+
+        if (filled($organizationToken)) {
+            return $organizationToken;
+        }
+
+        $envToken = (string) Config::get('mercado-pago.access_token', '');
+
+        return filled($envToken) ? $envToken : null;
+    }
+
+    /**
+     * Gerar URL de autorização OAuth
+     */
+    public function getOAuthAuthorizationUrl(Unit|Organization $owner, string $scope = 'unit'): string
+    {
+        return Config::get('mercado-pago.oauth_url') . '?' . http_build_query([
+            'client_id' => Config::get('mercado-pago.client_id'),
+            'response_type' => 'code',
+            'redirect_uri' => route('admin.mercado-pago.callback'),
+            'state' => encrypt([
+                'scope' => $scope,
+                'id' => $owner->id,
+            ]),
+            'scope' => 'payments_api',
+        ]);
+    }
+}

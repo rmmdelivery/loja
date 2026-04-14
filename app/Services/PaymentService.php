@@ -75,10 +75,19 @@ class PaymentService
     private function assertTenantOrder(TenantContext $tenantContext, Order $order): void
     {
         $tenantUserId = $tenantContext->userId();
-        if ($tenantUserId === null ||
-            (int) $order->organization_id !== $tenantContext->organizationId() ||
-            (int) $order->unit_id !== $tenantContext->unitId() ||
-            (int) $order->user_id !== $tenantUserId) {
+
+        if ((int) $order->organization_id !== $tenantContext->organizationId() ||
+            (int) $order->unit_id !== $tenantContext->unitId()) {
+            throw new AuthorizationException('Pedido fora do tenant atual.');
+        }
+
+        // Visitante: pedido sem user_id, validado por sessão no controller.
+        if ($tenantUserId === null && $order->user_id === null) {
+            return;
+        }
+
+        // Logado: pedido deve pertencer ao usuário atual.
+        if ((int) $order->user_id !== (int) $tenantUserId) {
             throw new AuthorizationException('Pedido fora do tenant atual.');
         }
     }

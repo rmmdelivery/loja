@@ -18,6 +18,10 @@ class UpdateAddressRequest extends FormRequest
 
         return [
             'user_id' => ['required', Rule::in([$userId])],
+            'full_name' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'regex:/^\(?\d{2}\)?\s?\d{4,5}-?\d{4}$/'],
+            'is_preferred' => ['nullable', 'boolean'],
+            'is_alternative' => ['nullable', 'boolean'],
             'logradouro' => ['required', 'string', 'max:255'],
             'numero' => ['required', 'string', 'max:50'],
             'complemento' => ['nullable', 'string', 'max:255'],
@@ -32,6 +36,7 @@ class UpdateAddressRequest extends FormRequest
     {
         return [
             'user_id.in' => 'O endereco so pode ser atualizado pelo proprio usuario.',
+            'phone.regex' => 'Informe o celular com DDD valido.',
             'cep.regex' => 'Informe um CEP valido (00000-000).',
         ];
     }

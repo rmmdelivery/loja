@@ -7,6 +7,7 @@ use App\Http\Requests\Address\UpdateAddressRequest;
 use App\Models\Address;
 use App\Services\AddressService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class AddressController extends Controller
 {
@@ -27,12 +28,6 @@ class AddressController extends Controller
     {
         $this->authorize('create', Address::class);
 
-        $existing = $this->addressService->firstByUser($request->user()->id);
-        if ($existing) {
-            return redirect()->route('enderecos.edit', $existing)
-                ->with('status', 'Você já possui um endereço. Edite-o abaixo.');
-        }
-
         return view('enderecos.create');
     }
 
@@ -40,16 +35,28 @@ class AddressController extends Controller
     {
         $this->authorize('create', Address::class);
 
-        $userId = $request->user()->id;
         $data = $request->validated();
+        $phoneDigits = $this->onlyDigits((string) ($data['phone'] ?? ''));
+        $isAlternative = (bool) ($data['is_alternative'] ?? false);
+        $isPreferred = ! $isAlternative && (bool) ($data['is_preferred'] ?? true);
 
-        // impede duplicidade (em caso de corrida)
-        if (Address::where('user_id', $userId)->exists()) {
-            return redirect()->route('enderecos.index')
-                ->with('error', 'Você já possui um endereço cadastrado.');
-        }
+        DB::transaction(function () use ($request, $data, $phoneDigits, $isAlternative, $isPreferred) {
+            if ($isPreferred && $phoneDigits !== '') {
+                Address::query()
+                    ->where('organization_id', $request->user()->organization_id)
+                    ->where('unit_id', $request->user()->unit_id)
+                    ->where('phone_digits', $phoneDigits)
+                    ->update(['is_preferred' => false]);
+            }
 
-        $this->addressService->create($data);
+            $this->addressService->create(array_merge($data, [
+                'organization_id' => $request->user()->organization_id,
+                'unit_id' => $request->user()->unit_id,
+                'phone_digits' => $phoneDigits,
+                'is_alternative' => $isAlternative,
+                'is_preferred' => $isPreferred,
+            ]));
+        });
 
         return redirect()->route('enderecos.index')
             ->with('success', 'Endereço cadastrado com sucesso!');
@@ -66,7 +73,27 @@ class AddressController extends Controller
     {
         $this->authorize('update', $endereco);
 
-        $this->addressService->update($endereco, $request->validated());
+        $data = $request->validated();
+        $phoneDigits = $this->onlyDigits((string) ($data['phone'] ?? ''));
+        $isAlternative = (bool) ($data['is_alternative'] ?? false);
+        $isPreferred = ! $isAlternative && (bool) ($data['is_preferred'] ?? true);
+
+        DB::transaction(function () use ($request, $endereco, $data, $phoneDigits, $isAlternative, $isPreferred) {
+            if ($isPreferred && $phoneDigits !== '') {
+                Address::query()
+                    ->where('organization_id', $request->user()->organization_id)
+                    ->where('unit_id', $request->user()->unit_id)
+                    ->where('phone_digits', $phoneDigits)
+                    ->whereKeyNot($endereco->id)
+                    ->update(['is_preferred' => false]);
+            }
+
+            $this->addressService->update($endereco, array_merge($data, [
+                'phone_digits' => $phoneDigits,
+                'is_alternative' => $isAlternative,
+                'is_preferred' => $isPreferred,
+            ]));
+        });
 
         return redirect()->route('enderecos.index')->with('success', 'Endereço atualizado!');
     }
@@ -78,5 +105,10 @@ class AddressController extends Controller
         $this->addressService->delete($endereco);
 
         return redirect()->route('enderecos.index')->with('success', 'Endereço excluído.');
+    }
+
+    private function onlyDigits(string $value): string
+    {
+        return preg_replace('/\D+/', '', $value) ?? '';
     }
 }

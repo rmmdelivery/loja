@@ -103,4 +103,62 @@ class CheckoutController extends Controller
 
         return redirect()->route('pix.show', $order);
     }
+
+    public function startComboCheckout()
+    {
+        $promotion = DailyPromotion::query()
+            ->where('organization_id', $this->tenantContext->organizationId())
+            ->where('unit_id', $this->tenantContext->unitId())
+            ->where('promotion_date', now()->toDateString())
+            ->where('active', true)
+            ->with([
+                'products' => fn ($q) => $q
+                    ->tenant($this->tenantContext->organizationId(), $this->tenantContext->unitId())
+                    ->where('active', true),
+                'beverages' => fn ($q) => $q
+                    ->tenant($this->tenantContext->organizationId(), $this->tenantContext->unitId())
+                    ->where('active', true),
+            ])
+            ->first();
+
+        if (! $promotion || ! $promotion->combo_price) {
+            return redirect()->route('home')->with('error', 'Combo indisponível no momento.');
+        }
+
+        $product = $promotion->products->first();
+        $beverage = $promotion->beverages->first();
+
+        if (! $product || ! $beverage) {
+            return redirect()->route('home')->with('error', 'Configure produto e bebida na promoção do dia.');
+        }
+
+        $lineKey = 'combo-' . $promotion->id;
+        $comboName = sprintf(
+            'Combo do Dia: %s + %s %s',
+            $product->name,
+            $beverage->brand,
+            $beverage->name
+        );
+
+        $comboCart = [
+            'items' => [
+                $lineKey => [
+                    'id' => (int) $product->id,
+                    'name' => $comboName,
+                    'price' => (float) $promotion->combo_price,
+                    'image' => $product->cover_url,
+                    'qty' => 1,
+                ],
+            ],
+            'subtotal' => (float) $promotion->combo_price,
+            'count' => 1,
+        ];
+
+        session([
+            'cart' => $comboCart,
+            'checkout_cart' => $comboCart,
+        ]);
+
+        return redirect()->route('checkout.customer.create');
+    }
 }

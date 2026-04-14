@@ -15,16 +15,35 @@ class Unit extends Model
         'is_headquarters',
         'active',
         'performed_by_user_id',
+        'mercado_pago_access_token',
+        'mercado_pago_user_id',
+        'mercado_pago_connected_at',
     ];
 
     protected $casts = [
         'is_headquarters' => 'boolean',
         'active' => 'boolean',
+        'mercado_pago_connected_at' => 'datetime',
     ];
 
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
+    public function isMercadoPagoConnected(): bool
+    {
+        return filled($this->mercado_pago_access_token) && filled($this->mercado_pago_user_id);
     }
 
     public function scopeActive($query)

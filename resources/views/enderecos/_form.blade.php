@@ -24,6 +24,20 @@
 
 <div class="grid grid-cols-1 md:grid-cols-6 gap-4">
     <div class="md:col-span-4">
+        <x-input-label value="Nome completo" />
+        <x-text-input name="full_name" type="text" class="mt-1 block w-full"
+                      value="{{ old('full_name', $address->full_name ?? auth()->user()->name ?? '') }}" required />
+        <x-input-error :messages="$errors->get('full_name')" class="mt-2" />
+    </div>
+
+    <div class="md:col-span-2">
+        <x-input-label value="Celular com DDD" />
+        <x-text-input name="phone" type="text" class="mt-1 block w-full"
+                      value="{{ old('phone', $address->phone ?? '') }}" placeholder="(11) 99999-9999" required />
+        <x-input-error :messages="$errors->get('phone')" class="mt-2" />
+    </div>
+
+    <div class="md:col-span-4">
         <x-input-label value="Logradouro" />
         <x-text-input name="logradouro" type="text" class="mt-1 block w-full"
                       value="{{ old('logradouro', $address->logradouro ?? '') }}" required />
@@ -75,6 +89,24 @@
                       value="{{ old('cep', $address->cep ?? '') }}" placeholder="00000-000"
                       pattern="\d{5}-?\d{3}" title="CEP no formato 00000-000" required />
         <x-input-error :messages="$errors->get('cep')" class="mt-2" />
+    </div>
+
+    <div class="md:col-span-3">
+        <label class="inline-flex items-center gap-2 mt-2">
+            <input type="hidden" name="is_preferred" value="0">
+            <input type="checkbox" name="is_preferred" value="1" class="rounded border-gray-300"
+                   @checked(old('is_preferred', isset($address) ? (int) $address->is_preferred : 1))>
+            <span class="text-sm text-gray-700">Endereço preferencial</span>
+        </label>
+    </div>
+
+    <div class="md:col-span-3">
+        <label class="inline-flex items-center gap-2 mt-2">
+            <input type="hidden" name="is_alternative" value="0">
+            <input type="checkbox" name="is_alternative" value="1" class="rounded border-gray-300"
+                   @checked(old('is_alternative', isset($address) ? (int) $address->is_alternative : 0))>
+            <span class="text-sm text-gray-700">Endereço alternativo (não aparece na busca rápida)</span>
+        </label>
     </div>
 </div>
 
