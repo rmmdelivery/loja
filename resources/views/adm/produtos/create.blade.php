@@ -70,6 +70,7 @@
             >
                 <div class="p-4 sm:p-5">
                     <form
+                        id="product-create-form"
                         method="POST"
                         action="{{ route('adm.produtos.store') }}"
                         enctype="multipart/form-data"
@@ -325,51 +326,20 @@
                     <p class="mt-1 text-sm text-slate-300">Este card mostra o retorno do cadastro para descobrir por que o produto não grava no banco.</p>
                 </div>
 
-                @if (!empty($submissionReport))
-                    <div class="grid grid-cols-1 gap-4 px-4 py-4 sm:px-5 lg:grid-cols-3">
-                        <div class="space-y-2 text-sm">
-                            <div><span class="text-slate-400">Status:</span> <strong>{{ data_get($submissionReport, 'status', '-') }}</strong></div>
-                            <div><span class="text-slate-400">Data:</span> {{ data_get($submissionReport, 'timestamp', '-') }}</div>
-                            <div><span class="text-slate-400">Ambiente:</span> {{ data_get($submissionReport, 'environment', '-') }}</div>
-                            <div><span class="text-slate-400">URL:</span> {{ data_get($submissionReport, 'request.url', '-') }}</div>
-                            <div><span class="text-slate-400">Método:</span> {{ data_get($submissionReport, 'request.method', '-') }}</div>
-                        </div>
-
-                        <div class="space-y-2 text-sm">
-                            <div><span class="text-slate-400">Organização:</span> {{ data_get($submissionReport, 'tenant.organization_id', '-') }}</div>
-                            <div><span class="text-slate-400">Unidade:</span> {{ data_get($submissionReport, 'tenant.unit_id', '-') }}</div>
-                            <div><span class="text-slate-400">Conexão:</span> {{ data_get($submissionReport, 'database.connection', '-') }}</div>
-                            <div><span class="text-slate-400">Banco:</span> {{ data_get($submissionReport, 'database.database', '-') }}</div>
-                            <div><span class="text-slate-400">Host:</span> {{ data_get($submissionReport, 'database.host', '-') }}:{{ data_get($submissionReport, 'database.port', '-') }}</div>
-                            <div><span class="text-slate-400">Banco acessível:</span> {{ data_get($submissionReport, 'database.status.reachable') ? 'sim' : 'não' }}</div>
-                        </div>
-
-                        <div class="space-y-2 text-sm">
-                            @if (data_get($submissionReport, 'message'))
-                                <div>
-                                    <span class="text-slate-400">Mensagem:</span>
-                                    <div class="mt-1 rounded bg-slate-800 px-3 py-2 text-amber-200">{{ data_get($submissionReport, 'message') }}</div>
-                                </div>
-                            @endif
-
-                            @if (data_get($submissionReport, 'database.status.ping_error'))
-                                <div>
-                                    <span class="text-slate-400">Erro de conexão:</span>
-                                    <div class="mt-1 rounded bg-slate-800 px-3 py-2 text-red-300">{{ data_get($submissionReport, 'database.status.ping_error') }}</div>
-                                </div>
-                            @endif
-                        </div>
-                    </div>
-
-                    <div class="border-t border-slate-700 px-4 py-4 sm:px-5">
-                        <p class="mb-2 text-sm font-medium text-slate-300">Detalhes completos</p>
-                        <pre class="overflow-x-auto rounded bg-slate-950 p-3 text-xs text-slate-100">{{ json_encode($submissionReport, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
-                    </div>
-                @else
-                    <div class="px-4 py-4 text-sm text-slate-300 sm:px-5">
+                <div class="px-4 py-4 sm:px-5">
+                    <div id="submission-report-empty" class="text-sm text-slate-300 @if(!empty($submissionReport)) hidden @endif">
                         Nenhum envio foi registrado ainda nesta tela.
                     </div>
-                @endif
+
+                    <div id="submission-report-render" data-server-report='@json($submissionReport ?? null)' class="@if(empty($submissionReport)) hidden @endif space-y-3">
+                        <div id="submission-report-summary" class="grid grid-cols-1 gap-4 lg:grid-cols-3"></div>
+
+                        <div>
+                            <p class="mb-2 text-sm font-medium text-slate-300">Detalhes completos</p>
+                            <pre id="submission-report-json" class="overflow-x-auto rounded bg-slate-950 p-3 text-xs text-slate-100">@if(!empty($submissionReport)){{ json_encode($submissionReport, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}@endif</pre>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             {{-- Dicas de toque para mobile (opcional, não exibido em telas grandes) --}}
@@ -387,7 +357,21 @@
             const inputUrl = document.getElementById('product_image_url');
             const inputFile = document.getElementById('product_image_file');
             const preview = document.getElementById('product_image_preview');
+            const form = document.getElementById('product-create-form');
+            const reportEmpty = document.getElementById('submission-report-empty');
+            const reportRender = document.getElementById('submission-report-render');
+            const reportSummary = document.getElementById('submission-report-summary');
+            const reportJson = document.getElementById('submission-report-json');
             const placeholder = 'https://picsum.photos/seed/placeholder/640/640';
+            const reportStorageKey = 'adm.products.lastSubmissionReport';
+            const serverReportRaw = reportRender?.dataset.serverReport ?? 'null';
+            let serverReport = null;
+
+            try {
+                serverReport = JSON.parse(serverReportRaw);
+            } catch (_) {
+                serverReport = null;
+            }
 
             if (!inputUrl || !preview) return;
 
@@ -450,9 +434,116 @@
                 pizzaSizesBox.classList.toggle('hidden', selectedSlug !== 'pizzas');
             };
 
+            const escapeHtml = (value) => String(value ?? '-')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+
+            const renderReport = (report) => {
+                if (!report || !reportSummary || !reportJson || !reportEmpty || !reportRender) {
+                    return;
+                }
+
+                reportEmpty.classList.add('hidden');
+                reportRender.classList.remove('hidden');
+
+                const reachable = report?.database?.status?.reachable;
+                const pingError = report?.database?.status?.ping_error;
+
+                reportSummary.innerHTML = `
+                    <div class="space-y-2 text-sm">
+                        <div><span class="text-slate-400">Status:</span> <strong>${escapeHtml(report.status ?? '-')}</strong></div>
+                        <div><span class="text-slate-400">Data:</span> ${escapeHtml(report.timestamp ?? '-')}</div>
+                        <div><span class="text-slate-400">Ambiente:</span> ${escapeHtml(report.environment ?? '-')}</div>
+                        <div><span class="text-slate-400">URL:</span> ${escapeHtml(report.request?.url ?? '-')}</div>
+                        <div><span class="text-slate-400">Método:</span> ${escapeHtml(report.request?.method ?? '-')}</div>
+                    </div>
+                    <div class="space-y-2 text-sm">
+                        <div><span class="text-slate-400">Organização:</span> ${escapeHtml(report.tenant?.organization_id ?? '-')}</div>
+                        <div><span class="text-slate-400">Unidade:</span> ${escapeHtml(report.tenant?.unit_id ?? '-')}</div>
+                        <div><span class="text-slate-400">Conexão:</span> ${escapeHtml(report.database?.connection ?? '-')}</div>
+                        <div><span class="text-slate-400">Banco:</span> ${escapeHtml(report.database?.database ?? '-')}</div>
+                        <div><span class="text-slate-400">Host:</span> ${escapeHtml(report.database?.host ?? '-')}:${escapeHtml(report.database?.port ?? '-')}</div>
+                        <div><span class="text-slate-400">Banco acessível:</span> ${reachable === true ? 'sim' : reachable === false ? 'não' : '-'}</div>
+                    </div>
+                    <div class="space-y-2 text-sm">
+                        ${report.message ? `<div><span class="text-slate-400">Mensagem:</span><div class="mt-1 rounded bg-slate-800 px-3 py-2 text-amber-200">${escapeHtml(report.message)}</div></div>` : ''}
+                        ${pingError ? `<div><span class="text-slate-400">Erro de conexão:</span><div class="mt-1 rounded bg-slate-800 px-3 py-2 text-red-300">${escapeHtml(pingError)}</div></div>` : ''}
+                    </div>
+                `;
+
+                reportJson.textContent = JSON.stringify(report, null, 2);
+            };
+
+            const buildBrowserReport = () => {
+                if (!form) {
+                    return null;
+                }
+
+                const formData = new FormData(form);
+                const payload = {};
+
+                for (const [key, value] of formData.entries()) {
+                    if (key === '_token') {
+                        continue;
+                    }
+
+                    if (value instanceof File) {
+                        payload[key] = value.name ? {
+                            name: value.name,
+                            size: value.size,
+                            type: value.type,
+                        } : null;
+                        continue;
+                    }
+
+                    payload[key] = value;
+                }
+
+                return {
+                    timestamp: new Date().toLocaleString('pt-BR'),
+                    status: 'enviado pelo navegador; aguardando resposta do servidor',
+                    environment: 'browser',
+                    request: {
+                        url: window.location.href,
+                        method: form.method || 'POST',
+                        action: form.action,
+                        payload,
+                    },
+                };
+            };
+
             if (classSelect) {
                 classSelect.addEventListener('change', syncCatalogControls);
                 syncCatalogControls();
+            }
+
+            if (form) {
+                form.addEventListener('submit', () => {
+                    const report = buildBrowserReport();
+
+                    if (report) {
+                        localStorage.setItem(reportStorageKey, JSON.stringify(report));
+                        renderReport(report);
+                    }
+                });
+            }
+
+            if (serverReport) {
+                localStorage.setItem(reportStorageKey, JSON.stringify(serverReport));
+                renderReport(serverReport);
+            } else {
+                const storedReport = localStorage.getItem(reportStorageKey);
+
+                if (storedReport) {
+                    try {
+                        renderReport(JSON.parse(storedReport));
+                    } catch (_) {
+                        localStorage.removeItem(reportStorageKey);
+                    }
+                }
             }
 
             updatePreviewFromUrl();
