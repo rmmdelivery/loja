@@ -34,9 +34,6 @@
             {{ $slot }}
         </main>
 
-        {{-- Rodapé institucional --}}
-        @include('layouts.footer')
-
         @auth
             @if(auth()->user()->must_change_password)
                 <div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4">
