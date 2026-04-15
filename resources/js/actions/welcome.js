@@ -59,9 +59,9 @@ export function initWelcomePage() {
     button.classList.remove('bg-red-600', 'hover:bg-red-700');
     button.classList.add('bg-orange-500');
     button.innerHTML = [
-      '<span class="rounded px-2 text-sm font-extrabold" data-cart-decrement>-</span>',
-      `<span class="min-w-8 px-2 text-center text-sm font-extrabold" data-cart-quantity>${quantity}</span>`,
-      '<span class="rounded px-2 text-sm font-extrabold" data-cart-increment>+</span>',
+      '<span class="inline-flex min-h-8 min-w-10 items-center justify-center rounded-md px-3 text-base font-black leading-none" data-cart-decrement>-</span>',
+      `<span class="inline-flex min-w-10 items-center justify-center px-3 text-center text-base font-black leading-none" data-cart-quantity>${quantity}</span>`,
+      '<span class="inline-flex min-h-8 min-w-10 items-center justify-center rounded-md px-3 text-base font-black leading-none" data-cart-increment>+</span>',
     ].join(' ');
   }
 
@@ -132,14 +132,20 @@ export function initWelcomePage() {
       event.preventDefault();
 
       const currentQuantity = Number(addButton.dataset.quantity || 0);
+      const incrementControl = event.target.closest('[data-cart-increment]');
+      const decrementControl = event.target.closest('[data-cart-decrement]');
 
-      if (event.target.closest('[data-cart-increment]')) {
+      if (incrementControl) {
         updateItemQuantity(addButton, currentQuantity + 1);
         return;
       }
 
-      if (event.target.closest('[data-cart-decrement]')) {
+      if (decrementControl) {
         updateItemQuantity(addButton, currentQuantity - 1);
+        return;
+      }
+
+      if (currentQuantity > 0) {
         return;
       }
 
