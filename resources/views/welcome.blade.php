@@ -157,107 +157,121 @@
             </p>
         </div>
 
-        @isset($produtos)
-            @if($produtos->isNotEmpty() || $bebidas->isNotEmpty())
+        @isset($feedSections)
+            @if($feedSections->isNotEmpty())
 
                 <div class="space-y-4" data-products-list>
 
-                    @foreach($produtos as $p)
-                        <article 
-                            class="produto flex gap-3 bg-white rounded-xl border border-gray-100 p-3 shadow-sm hover:shadow-md transition"
-                            data-product-card
-                            data-category-id="{{ $p->catalog_class_id }}"
+                    @foreach($feedSections as $section)
+                        <section
+                            class="space-y-3"
+                            data-product-section
+                            data-category-id="{{ $section['category_id'] }}"
                         >
-
-                            {{-- IMAGEM --}}
-                            <img
-                                src="{{ $p->cover_url ?? 'https://picsum.photos/200' }}"
-                                alt="{{ $p->name }}"
-                                class="w-24 h-24 object-cover rounded-lg"
-                                loading="lazy"
-                            >
-
-                            {{-- INFO --}}
-                            <div class="flex-1 min-w-0">
-
-                                <h3 class="text-sm font-bold text-gray-900 line-clamp-2">
-                                    {{ $p->name }}
-                                </h3>
-
-                                @if($p->description)
-                                    <p class="text-xs text-gray-500 mt-1 line-clamp-2">
-                                        {{ $p->description }}
-                                    </p>
-                                @endif
-
-                                <div class="mt-2 flex items-center justify-between">
-
-                                    <span class="text-base font-extrabold text-gray-900">
-                                        R$ {{ number_format($p->display_price, 2, ',', '.') }}
-                                    </span>
-
-                                    <button type="button" data-add-to-cart
-                                        class="btn-add inline-flex items-center gap-1 bg-red-600 text-white text-xs font-bold px-4 py-2 rounded-lg hover:bg-red-700 active:scale-95 transition">
-                                        🛒 Levar +
-                                    </button>
-
-                                </div>
-                            </div>
-                        </article>
-                    @endforeach
-
-                    @foreach($bebidas as $bebida)
-                        <article
-                            class="produto flex gap-3 bg-white rounded-xl border border-gray-100 p-3 shadow-sm hover:shadow-md transition"
-                            data-product-card
-                            data-category-id="bebidas"
-                        >
-
-                            <img
-                                src="{{ $bebida->cover_url }}"
-                                alt="{{ $bebida->name }}"
-                                class="w-24 h-24 object-cover rounded-lg"
-                                loading="lazy"
-                            >
-
-                            <div class="flex-1 min-w-0">
+                            <div class="rounded-2xl border border-gray-100 bg-gray-50/80 px-4 py-3">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <h3 class="text-sm font-bold text-gray-900 line-clamp-2">
-                                        {{ $bebida->name }}
+                                    <span class="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-gray-500 ring-1 ring-gray-200">
+                                        {{ $section['category_name'] }}
+                                    </span>
+                                    <h3 class="text-sm font-extrabold text-gray-900 sm:text-base">
+                                        {{ $section['subclass_name'] }}
                                     </h3>
-                                    <span class="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sky-700">
-                                        Bebida
-                                    </span>
-                                </div>
-
-                                <p class="mt-1 text-xs text-gray-500 line-clamp-2">
-                                    {{ $bebida->brand }}
-                                    @if($bebida->volume_ml)
-                                        • {{ $bebida->volume_ml }}ml
-                                    @endif
-                                    @if($bebida->package_type)
-                                        • {{ $bebida->package_type }}
-                                    @endif
-                                </p>
-
-                                @if($bebida->description)
-                                    <p class="text-xs text-gray-500 mt-1 line-clamp-2">
-                                        {{ $bebida->description }}
-                                    </p>
-                                @endif
-
-                                <div class="mt-2 flex items-center justify-between">
-                                    <span class="text-base font-extrabold text-gray-900">
-                                        R$ {{ number_format($bebida->price, 2, ',', '.') }}
-                                    </span>
-
-                                    <button type="button" data-add-to-cart
-                                        class="btn-add inline-flex items-center gap-1 bg-red-600 text-white text-xs font-bold px-4 py-2 rounded-lg hover:bg-red-700 active:scale-95 transition">
-                                        🛒 Levar +
-                                    </button>
                                 </div>
                             </div>
-                        </article>
+
+                            <div class="space-y-4">
+                                @foreach($section['items'] as $item)
+                                    @if($section['kind'] === 'beverage')
+                                        <article
+                                            class="produto flex gap-3 bg-white rounded-xl border border-gray-100 p-3 shadow-sm hover:shadow-md transition"
+                                            data-product-card
+                                            data-category-id="bebidas"
+                                        >
+                                            <img
+                                                src="{{ $item->cover_url }}"
+                                                alt="{{ $item->name }}"
+                                                class="w-24 h-24 object-cover rounded-lg"
+                                                loading="lazy"
+                                            >
+
+                                            <div class="flex-1 min-w-0">
+                                                <div class="flex flex-wrap items-center gap-2">
+                                                    <h3 class="text-sm font-bold text-gray-900 line-clamp-2">
+                                                        {{ $item->name }}
+                                                    </h3>
+                                                    <span class="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sky-700">
+                                                        Bebida
+                                                    </span>
+                                                </div>
+
+                                                <p class="mt-1 text-xs text-gray-500 line-clamp-2">
+                                                    {{ $item->brand }}
+                                                    @if($item->volume_ml)
+                                                        • {{ $item->volume_ml }}ml
+                                                    @endif
+                                                    @if($item->package_type)
+                                                        • {{ $item->package_type }}
+                                                    @endif
+                                                </p>
+
+                                                @if($item->description)
+                                                    <p class="text-xs text-gray-500 mt-1 line-clamp-2">
+                                                        {{ $item->description }}
+                                                    </p>
+                                                @endif
+
+                                                <div class="mt-2 flex items-center justify-between">
+                                                    <span class="text-base font-extrabold text-gray-900">
+                                                        R$ {{ number_format($item->price, 2, ',', '.') }}
+                                                    </span>
+
+                                                    <button type="button" data-add-to-cart
+                                                        class="btn-add inline-flex items-center gap-1 bg-red-600 text-white text-xs font-bold px-4 py-2 rounded-lg hover:bg-red-700 active:scale-95 transition">
+                                                        🛒 Levar +
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </article>
+                                    @else
+                                        <article
+                                            class="produto flex gap-3 bg-white rounded-xl border border-gray-100 p-3 shadow-sm hover:shadow-md transition"
+                                            data-product-card
+                                            data-category-id="{{ $section['category_id'] }}"
+                                        >
+                                            <img
+                                                src="{{ $item->cover_url ?? 'https://picsum.photos/200' }}"
+                                                alt="{{ $item->name }}"
+                                                class="w-24 h-24 object-cover rounded-lg"
+                                                loading="lazy"
+                                            >
+
+                                            <div class="flex-1 min-w-0">
+                                                <h3 class="text-sm font-bold text-gray-900 line-clamp-2">
+                                                    {{ $item->name }}
+                                                </h3>
+
+                                                @if($item->description)
+                                                    <p class="text-xs text-gray-500 mt-1 line-clamp-2">
+                                                        {{ $item->description }}
+                                                    </p>
+                                                @endif
+
+                                                <div class="mt-2 flex items-center justify-between">
+                                                    <span class="text-base font-extrabold text-gray-900">
+                                                        R$ {{ number_format($item->display_price, 2, ',', '.') }}
+                                                    </span>
+
+                                                    <button type="button" data-add-to-cart
+                                                        class="btn-add inline-flex items-center gap-1 bg-red-600 text-white text-xs font-bold px-4 py-2 rounded-lg hover:bg-red-700 active:scale-95 transition">
+                                                        🛒 Levar +
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </article>
+                                    @endif
+                                @endforeach
+                            </div>
+                        </section>
                     @endforeach
 
                 </div>

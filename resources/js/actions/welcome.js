@@ -11,6 +11,7 @@ export function initWelcomePage() {
   const cartBar = root.querySelector('#cartBar');
   const cartCount = root.querySelector('#cartCount');
   const categoryButtons = Array.from(root.querySelectorAll('[data-category-filter]'));
+  const productSections = Array.from(root.querySelectorAll('[data-product-section]'));
   const productCards = Array.from(root.querySelectorAll('[data-product-card]'));
   const emptyState = root.querySelector('[data-category-empty-state]');
 
@@ -54,16 +55,31 @@ export function initWelcomePage() {
 
     let visibleCount = 0;
 
-    productCards.forEach((card) => {
-      const cardCategoryId = String(card.getAttribute('data-category-id') || '');
-      const shouldShow = normalizedCategoryId === 'all' || cardCategoryId === normalizedCategoryId;
+    productSections.forEach((section) => {
+      const sectionCategoryId = String(section.getAttribute('data-category-id') || '');
+      const shouldShow = normalizedCategoryId === 'all' || sectionCategoryId === normalizedCategoryId;
 
-      card.classList.toggle('hidden', !shouldShow);
+      section.classList.toggle('hidden', !shouldShow);
 
-      if (shouldShow) {
-        visibleCount += 1;
+      if (!shouldShow) {
+        return;
       }
+
+      visibleCount += section.querySelectorAll('[data-product-card]').length;
     });
+
+    if (productSections.length === 0) {
+      productCards.forEach((card) => {
+        const cardCategoryId = String(card.getAttribute('data-category-id') || '');
+        const shouldShow = normalizedCategoryId === 'all' || cardCategoryId === normalizedCategoryId;
+
+        card.classList.toggle('hidden', !shouldShow);
+
+        if (shouldShow) {
+          visibleCount += 1;
+        }
+      });
+    }
 
     if (emptyState) {
       emptyState.classList.toggle('hidden', visibleCount > 0);

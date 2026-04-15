@@ -58,6 +58,7 @@ Route::get('/', function (TenantContext $tenantContext) {
             'produtos' => collect(),
             'categorias' => collect(),
             'bebidas' => collect(),
+            'feedSections' => collect(),
             'promotion' => null,
             'promoProduct' => null,
             'promoBeverage' => null,
@@ -88,9 +89,74 @@ Route::get('/', function (TenantContext $tenantContext) {
             ->whereNotNull('catalog_class_id')
             ->select('catalog_class_id')
         )
+        ->with(['subclasses' => fn ($query) => $query
+            ->where('active', true)
+            ->orderBy('id')
+        ])
         ->orderBy('sort_order')
         ->orderBy('name')
         ->get(['id', 'name']);
+
+    $feedSections = $categorias->flatMap(function ($categoria) use ($produtos) {
+        $productsByClass = $produtos
+            ->where('catalog_class_id', $categoria->id)
+            ->values();
+
+        if ($productsByClass->isEmpty()) {
+            return collect();
+        }
+
+        $knownSubclassIds = $categoria->subclasses
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $sections = $categoria->subclasses
+            ->map(function ($subclass) use ($productsByClass, $categoria) {
+                $items = $productsByClass
+                    ->where('catalog_subclass_id', $subclass->id)
+                    ->values();
+
+                if ($items->isEmpty()) {
+                    return null;
+                }
+
+                return [
+                    'category_id' => (string) $categoria->id,
+                    'category_name' => $categoria->name,
+                    'subclass_name' => $subclass->name,
+                    'kind' => 'product',
+                    'items' => $items,
+                ];
+            })
+            ->filter();
+
+        $otherItems = $productsByClass
+            ->filter(fn ($product) => ! in_array((int) ($product->catalog_subclass_id ?? 0), $knownSubclassIds, true))
+            ->values();
+
+        if ($otherItems->isNotEmpty()) {
+            $sections->push([
+                'category_id' => (string) $categoria->id,
+                'category_name' => $categoria->name,
+                'subclass_name' => 'Outros',
+                'kind' => 'product',
+                'items' => $otherItems,
+            ]);
+        }
+
+        return $sections->values();
+    })->values();
+
+    if ($bebidas->isNotEmpty()) {
+        $feedSections->push([
+            'category_id' => 'bebidas',
+            'category_name' => 'Bebidas',
+            'subclass_name' => 'Bebidas',
+            'kind' => 'beverage',
+            'items' => $bebidas->values(),
+        ]);
+    }
 
     $promotion = DailyPromotion::query()
         ->where('organization_id', $organizationId)
@@ -110,7 +176,7 @@ Route::get('/', function (TenantContext $tenantContext) {
     $promoProduct = $promotion?->products?->first();
     $promoBeverage = $promotion?->beverages?->first();
 
-    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'promotion', 'promoProduct', 'promoBeverage'));
+    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'feedSections', 'promotion', 'promoProduct', 'promoBeverage'));
 })->name('home')->middleware(['web', 'tenant.context']);
 
 // Página Welcome para clientes após registro
@@ -139,9 +205,74 @@ Route::get('/welcome', function (TenantContext $tenantContext) {
             ->whereNotNull('catalog_class_id')
             ->select('catalog_class_id')
         )
+        ->with(['subclasses' => fn ($query) => $query
+            ->where('active', true)
+            ->orderBy('id')
+        ])
         ->orderBy('sort_order')
         ->orderBy('name')
         ->get(['id', 'name']);
+
+    $feedSections = $categorias->flatMap(function ($categoria) use ($produtos) {
+        $productsByClass = $produtos
+            ->where('catalog_class_id', $categoria->id)
+            ->values();
+
+        if ($productsByClass->isEmpty()) {
+            return collect();
+        }
+
+        $knownSubclassIds = $categoria->subclasses
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $sections = $categoria->subclasses
+            ->map(function ($subclass) use ($productsByClass, $categoria) {
+                $items = $productsByClass
+                    ->where('catalog_subclass_id', $subclass->id)
+                    ->values();
+
+                if ($items->isEmpty()) {
+                    return null;
+                }
+
+                return [
+                    'category_id' => (string) $categoria->id,
+                    'category_name' => $categoria->name,
+                    'subclass_name' => $subclass->name,
+                    'kind' => 'product',
+                    'items' => $items,
+                ];
+            })
+            ->filter();
+
+        $otherItems = $productsByClass
+            ->filter(fn ($product) => ! in_array((int) ($product->catalog_subclass_id ?? 0), $knownSubclassIds, true))
+            ->values();
+
+        if ($otherItems->isNotEmpty()) {
+            $sections->push([
+                'category_id' => (string) $categoria->id,
+                'category_name' => $categoria->name,
+                'subclass_name' => 'Outros',
+                'kind' => 'product',
+                'items' => $otherItems,
+            ]);
+        }
+
+        return $sections->values();
+    })->values();
+
+    if ($bebidas->isNotEmpty()) {
+        $feedSections->push([
+            'category_id' => 'bebidas',
+            'category_name' => 'Bebidas',
+            'subclass_name' => 'Bebidas',
+            'kind' => 'beverage',
+            'items' => $bebidas->values(),
+        ]);
+    }
 
     $promotion = DailyPromotion::query()
         ->where('organization_id', $tenantContext->organizationId())
@@ -161,7 +292,7 @@ Route::get('/welcome', function (TenantContext $tenantContext) {
     $promoProduct = $promotion?->products?->first();
     $promoBeverage = $promotion?->beverages?->first();
     
-    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'promotion', 'promoProduct', 'promoBeverage'));
+    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'feedSections', 'promotion', 'promoProduct', 'promoBeverage'));
 })->name('welcome');
 
 /*
