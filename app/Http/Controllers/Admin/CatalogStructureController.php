@@ -31,7 +31,7 @@ class CatalogStructureController extends Controller
         $classes = CatalogClass::query()
             ->tenant($organizationId, $unitId)
             ->where('slug', '!=', 'bebidas')
-            ->with(['subclasses' => fn ($query) => $query->orderBy('name')])
+            ->with(['subclasses' => fn ($query) => $query->orderBy('sort_order')->orderBy('name')])
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
@@ -113,6 +113,9 @@ class CatalogStructureController extends Controller
             'catalog_class_id' => $data['catalog_class_id'],
             'name' => $data['name'],
             'slug' => $slug,
+            'sort_order' => ((int) CatalogSubclass::query()
+                ->where('catalog_class_id', $data['catalog_class_id'])
+                ->max('sort_order')) + 10,
             'is_system' => false,
             'active' => true,
         ]);
@@ -207,6 +210,61 @@ class CatalogStructureController extends Controller
 
         return response()->json([
             'message' => 'Ordem atualizada com sucesso.',
+        ]);
+    }
+
+    public function reorderSubclasses(Request $request, CatalogClass $class, TenantContext $tenantContext): JsonResponse
+    {
+        $organizationId = $tenantContext->organizationId();
+        $unitId = $tenantContext->unitId();
+
+        abort_unless(
+            $class->organization_id === $organizationId
+            && $class->unit_id === $unitId
+            && $class->slug !== 'bebidas',
+            404,
+        );
+
+        $data = $request->validate([
+            'ordered_ids' => ['required', 'array'],
+            'ordered_ids.*' => [
+                'required',
+                'integer',
+                Rule::exists('catalog_subclasses', 'id')->where(function ($query) use ($class) {
+                    return $query->where('catalog_class_id', $class->id);
+                }),
+            ],
+        ]);
+
+        $availableIds = CatalogSubclass::query()
+            ->where('catalog_class_id', $class->id)
+            ->pluck('id')
+            ->all();
+
+        $orderedIds = array_values(array_unique(array_map('intval', $data['ordered_ids'])));
+        $normalizedAvailableIds = $availableIds;
+        $normalizedOrderedIds = $orderedIds;
+
+        sort($normalizedAvailableIds);
+        sort($normalizedOrderedIds);
+
+        if ($normalizedAvailableIds !== $normalizedOrderedIds) {
+            return response()->json([
+                'message' => 'A lista enviada nao corresponde as subclasses disponiveis para ordenacao.',
+            ], 422);
+        }
+
+        DB::transaction(function () use ($orderedIds, $class): void {
+            foreach ($orderedIds as $index => $subclassId) {
+                CatalogSubclass::query()
+                    ->where('catalog_class_id', $class->id)
+                    ->whereKey($subclassId)
+                    ->update(['sort_order' => ($index + 1) * 10]);
+            }
+        });
+
+        return response()->json([
+            'message' => 'Ordem das subclasses atualizada com sucesso.',
         ]);
     }
 }

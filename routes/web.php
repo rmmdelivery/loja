@@ -91,7 +91,8 @@ Route::get('/', function (TenantContext $tenantContext) {
         )
         ->with(['subclasses' => fn ($query) => $query
             ->where('active', true)
-            ->orderBy('id')
+            ->orderBy('sort_order')
+            ->orderBy('name')
         ])
         ->orderBy('sort_order')
         ->orderBy('name')
@@ -207,7 +208,8 @@ Route::get('/welcome', function (TenantContext $tenantContext) {
         )
         ->with(['subclasses' => fn ($query) => $query
             ->where('active', true)
-            ->orderBy('id')
+            ->orderBy('sort_order')
+            ->orderBy('name')
         ])
         ->orderBy('sort_order')
         ->orderBy('name')
@@ -367,6 +369,9 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
         Route::patch('/catalogo/estrutura/classes/order', [CatalogStructureController::class, 'reorderClasses'])
             ->middleware('role:gerente|desenvolvedor')
             ->name('catalogo.estrutura.classes.reorder');
+        Route::patch('/catalogo/estrutura/classes/{class}/subclasses/order', [CatalogStructureController::class, 'reorderSubclasses'])
+            ->middleware('role:gerente|desenvolvedor')
+            ->name('catalogo.estrutura.subclasses.reorder');
     });
 
     Route::prefix('adm')->as('adm.')->middleware(['role:adm|gerente'])->group(function () {

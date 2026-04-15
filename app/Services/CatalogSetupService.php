@@ -44,8 +44,8 @@ class CatalogSetupService
         }
 
         $pizzaSubclasses = [
-            ['name' => 'Tradicional', 'slug' => 'tradicional'],
-            ['name' => 'Especial', 'slug' => 'especial'],
+            ['name' => 'Tradicional', 'slug' => 'tradicional', 'sort_order' => 10],
+            ['name' => 'Especial', 'slug' => 'especial', 'sort_order' => 20],
         ];
 
         foreach ($pizzaSubclasses as $subclass) {
@@ -58,6 +58,7 @@ class CatalogSetupService
                 ],
                 [
                     'name' => $subclass['name'],
+                    'sort_order' => $subclass['sort_order'],
                     'is_system' => true,
                     'active' => true,
                 ]

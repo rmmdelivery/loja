@@ -4,22 +4,51 @@ export function initCatalogStructurePage() {
         return;
     }
 
-    const reorderUrl = root.getAttribute('data-reorder-url') || '';
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-    const list = root.querySelector('[data-class-sort-list]');
-    const feedback = root.querySelector('[data-reorder-feedback]');
+    if (!csrfToken) {
+        return;
+    }
 
-    if (!reorderUrl || !csrfToken || !list) {
+    bindSortableList({
+        list: root.querySelector('[data-class-sort-list]'),
+        itemSelector: '[data-class-sort-item]',
+        idAttribute: 'data-class-id',
+        feedback: root.querySelector('[data-reorder-feedback]'),
+        successMessage: 'Ordem dos botoes atualizada.',
+        csrfToken,
+    });
+
+    root.querySelectorAll('[data-subclass-sort-list]').forEach((list) => {
+        const classId = list.getAttribute('data-class-id') || '';
+        bindSortableList({
+            list,
+            itemSelector: '[data-subclass-sort-item]',
+            idAttribute: 'data-subclass-id',
+            feedback: root.querySelector(`[data-subclass-reorder-feedback="${classId}"]`),
+            successMessage: 'Ordem das subclasses atualizada.',
+            csrfToken,
+        });
+    });
+}
+
+function bindSortableList({ list, itemSelector, idAttribute, feedback, successMessage, csrfToken }) {
+    if (!list) {
+        return;
+    }
+
+    const reorderUrl = list.getAttribute('data-reorder-url') || '';
+    const items = Array.from(list.querySelectorAll(itemSelector));
+    if (!reorderUrl || items.length < 2) {
         return;
     }
 
     let draggedItem = null;
     let previousOrder = [];
 
-    const getItems = () => Array.from(list.querySelectorAll('[data-class-sort-item]'));
+    const getItems = () => Array.from(list.querySelectorAll(itemSelector));
 
     const getOrderedIds = () => getItems()
-        .map((item) => Number(item.getAttribute('data-class-id')))
+        .map((item) => Number(item.getAttribute(idAttribute)))
         .filter((value) => Number.isInteger(value) && value > 0);
 
     const setFeedback = (message, type) => {
@@ -48,7 +77,7 @@ export function initCatalogStructurePage() {
     };
 
     const restoreOrder = (orderedIds) => {
-        const itemsById = new Map(getItems().map((item) => [Number(item.getAttribute('data-class-id')), item]));
+        const itemsById = new Map(getItems().map((item) => [Number(item.getAttribute(idAttribute)), item]));
 
         orderedIds.forEach((id) => {
             const item = itemsById.get(id);
@@ -75,7 +104,7 @@ export function initCatalogStructurePage() {
                 throw new Error('Falha ao salvar a nova ordem.');
             }
 
-            setFeedback('Ordem dos botoes atualizada.', 'success');
+            setFeedback(successMessage, 'success');
             previousOrder = getOrderedIds();
         } catch (error) {
             restoreOrder(previousOrder);
@@ -84,19 +113,19 @@ export function initCatalogStructurePage() {
     };
 
     list.addEventListener('dragstart', (event) => {
-        const item = event.target.closest('[data-class-sort-item]');
+        const item = event.target.closest(itemSelector);
         if (!item) {
             return;
         }
 
         draggedItem = item;
-    previousOrder = getOrderedIds();
+        previousOrder = getOrderedIds();
         clearFeedback();
         item.classList.add('opacity-50');
 
         if (event.dataTransfer) {
             event.dataTransfer.effectAllowed = 'move';
-            event.dataTransfer.setData('text/plain', item.getAttribute('data-class-id') || '');
+            event.dataTransfer.setData('text/plain', item.getAttribute(idAttribute) || '');
         }
     });
 
@@ -115,7 +144,7 @@ export function initCatalogStructurePage() {
             return;
         }
 
-        const targetItem = event.target.closest('[data-class-sort-item]');
+        const targetItem = event.target.closest(itemSelector);
         if (!targetItem || targetItem === draggedItem) {
             return;
         }

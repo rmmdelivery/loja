@@ -13,6 +13,7 @@ export function initWelcomePage() {
   const categoryButtons = Array.from(root.querySelectorAll('[data-category-filter]'));
   const productSections = Array.from(root.querySelectorAll('[data-product-section]'));
   const productCards = Array.from(root.querySelectorAll('[data-product-card]'));
+  const addButtons = Array.from(root.querySelectorAll('[data-add-to-cart]'));
   const emptyState = root.querySelector('[data-category-empty-state]');
 
   function setCategoryButtonState(button, isActive) {
@@ -22,18 +23,34 @@ export function initWelcomePage() {
     button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
   }
 
-  function updateCart(button) {
-    cart += 1;
+  function syncCartCount() {
+    cart = addButtons.reduce((sum, button) => {
+      return sum + Number(button.dataset.quantity || 0);
+    }, 0);
 
     if (cartCount) {
       cartCount.textContent = String(cart);
     }
 
     if (cartBar) {
-      cartBar.classList.remove('hidden');
+      cartBar.classList.toggle('hidden', cart <= 0);
+    }
+  }
+
+  function renderButton(button) {
+    if (!button) {
+      return;
     }
 
-    if (!button) {
+    const quantity = Number(button.dataset.quantity || 0);
+
+    if (quantity <= 0) {
+      button.dataset.quantity = '0';
+      button.dataset.selected = 'false';
+      button.setAttribute('aria-pressed', 'false');
+      button.classList.remove('bg-orange-500');
+      button.classList.add('bg-red-600', 'hover:bg-red-700');
+      button.innerHTML = '🛒 Levar +';
       return;
     }
 
@@ -41,7 +58,30 @@ export function initWelcomePage() {
     button.setAttribute('aria-pressed', 'true');
     button.classList.remove('bg-red-600', 'hover:bg-red-700');
     button.classList.add('bg-orange-500');
+    button.innerHTML = [
+      '<span class="rounded px-1 text-sm font-extrabold" data-cart-decrement>-</span>',
+      `<span class="min-w-5 text-center text-sm font-extrabold" data-cart-quantity>${quantity}</span>`,
+      '<span class="rounded px-1 text-sm font-extrabold" data-cart-increment>+</span>',
+    ].join(' ');
   }
+
+  function updateItemQuantity(button, nextQuantity) {
+    if (!button) {
+      return;
+    }
+
+    const quantity = Math.max(0, nextQuantity);
+    button.dataset.quantity = String(quantity);
+    renderButton(button);
+    syncCartCount();
+  }
+
+  addButtons.forEach((button) => {
+    button.dataset.quantity = button.dataset.quantity || '0';
+    renderButton(button);
+  });
+
+  syncCartCount();
 
   function applyCategoryFilter(categoryId) {
     const normalizedCategoryId = String(categoryId || 'all');
@@ -90,7 +130,20 @@ export function initWelcomePage() {
     const addButton = event.target.closest('[data-add-to-cart]');
     if (addButton) {
       event.preventDefault();
-      updateCart(addButton);
+
+      const currentQuantity = Number(addButton.dataset.quantity || 0);
+
+      if (event.target.closest('[data-cart-increment]')) {
+        updateItemQuantity(addButton, currentQuantity + 1);
+        return;
+      }
+
+      if (event.target.closest('[data-cart-decrement]')) {
+        updateItemQuantity(addButton, currentQuantity - 1);
+        return;
+      }
+
+      updateItemQuantity(addButton, currentQuantity + 1);
       return;
     }
 

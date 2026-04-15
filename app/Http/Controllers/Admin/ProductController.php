@@ -129,7 +129,7 @@ class ProductController extends Controller
                 $query->where('slug', '!=', 'bebidas');
             })
             ->with([
-                'subclasses' => fn ($query) => $query->where('active', true)->orderBy('name'),
+                'subclasses' => fn ($query) => $query->where('active', true)->orderBy('sort_order')->orderBy('name'),
             ])
             ->orderBy('sort_order')
             ->orderBy('name')
@@ -246,7 +246,7 @@ class ProductController extends Controller
             ->where('active', true)
             ->where('slug', '!=', 'bebidas')
             ->with([
-                'subclasses' => fn ($query) => $query->where('active', true)->orderBy('name'),
+                'subclasses' => fn ($query) => $query->where('active', true)->orderBy('sort_order')->orderBy('name'),
             ])
             ->orderBy('sort_order')
             ->orderBy('name')

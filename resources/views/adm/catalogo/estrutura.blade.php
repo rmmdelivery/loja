@@ -126,9 +126,31 @@
                                 @endif
                             </div>
 
-                            <div class="mt-3 flex flex-wrap gap-2">
+                            <div class="mt-3 space-y-3">
+                                @if ($canReorderClasses && $class->subclasses->isNotEmpty())
+                                    <p class="hidden rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800" data-subclass-reorder-feedback="{{ $class->id }}"></p>
+                                @endif
+
+                                <div class="flex flex-wrap gap-2"
+                                     data-subclass-sort-list
+                                     data-class-id="{{ $class->id }}"
+                                     data-reorder-url="{{ $canReorderClasses ? route('adm.catalogo.estrutura.subclasses.reorder', $class->id) : '' }}">
                                 @forelse ($class->subclasses as $subclass)
-                                    <span class="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm text-gray-700">
+                                    <span class="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm text-gray-700"
+                                          data-subclass-sort-item
+                                          data-subclass-id="{{ $subclass->id }}"
+                                          draggable="{{ $canReorderClasses ? 'true' : 'false' }}">
+                                        @if ($canReorderClasses)
+                                            <button type="button"
+                                                    class="inline-flex cursor-grab items-center rounded text-gray-300 hover:text-gray-600 active:cursor-grabbing"
+                                                    data-subclass-drag-handle
+                                                    aria-label="Arrastar subclasse {{ $subclass->name }}"
+                                                    title="Arrastar subclasse">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 6h.01M8 12h.01M8 18h.01M16 6h.01M16 12h.01M16 18h.01" />
+                                                </svg>
+                                            </button>
+                                        @endif
                                         {{ $subclass->name }}
                                         @if ($subclass->is_system)
                                             <span class="text-xs text-gray-400">sistema</span>
@@ -153,6 +175,7 @@
                                 @empty
                                     <span class="text-sm text-gray-500">Sem subclasses.</span>
                                 @endforelse
+                                </div>
                             </div>
                         </div>
                     @endforeach

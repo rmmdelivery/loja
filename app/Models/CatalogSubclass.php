@@ -14,11 +14,13 @@ class CatalogSubclass extends Model
         'catalog_class_id',
         'name',
         'slug',
+        'sort_order',
         'is_system',
         'active',
     ];
 
     protected $casts = [
+        'sort_order' => 'integer',
         'is_system' => 'boolean',
         'active' => 'boolean',
     ];
