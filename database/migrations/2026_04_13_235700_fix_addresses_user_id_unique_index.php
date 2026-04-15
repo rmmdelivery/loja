@@ -57,6 +57,10 @@ return new class extends Migration
         });
 
         if ($driver === 'mysql') {
+            DB::table('addresses')->whereNull('user_id')->delete();
+
+            DB::statement("DELETE a1 FROM addresses a1 INNER JOIN addresses a2 ON a1.user_id = a2.user_id AND a1.id > a2.id WHERE a1.user_id IS NOT NULL");
+
             $hasUnique = DB::selectOne("SELECT COUNT(*) AS c FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'addresses' AND INDEX_NAME = 'addresses_user_id_unique'");
             if ($hasUnique && (int) $hasUnique->c === 0) {
                 DB::statement('ALTER TABLE addresses ADD UNIQUE INDEX addresses_user_id_unique (user_id)');

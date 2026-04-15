@@ -1,21 +1,18 @@
 <x-app-layout>
-    @php
-        $promoProduct = $promotion?->products?->first();
-        $promoBeverage = $promotion?->beverages?->first();
-    @endphp
+
+@php
+    $promoProduct = $promotion?->products?->first();
+    $promoBeverage = $promotion?->beverages?->first();
+@endphp
 
 {{-- HERO MOTOR DE VENDAS --}}
 <section class="relative isolate overflow-hidden bg-gradient-to-br from-red-950 via-red-900 to-orange-800 text-white">
-    {{-- Glow decorativo --}}
     <div class="pointer-events-none absolute -top-40 -right-40 h-[500px] w-[500px] rounded-full bg-orange-500/20 blur-3xl -z-10"></div>
     <div class="pointer-events-none absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-red-400/10 blur-2xl -z-10"></div>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-14">
         <div class="flex flex-col lg:flex-row lg:items-center gap-8 lg:gap-12">
-
-            {{-- TEXTO --}}
             <div class="flex-1 min-w-0 order-2 lg:order-1">
-
                 <span class="inline-flex items-center gap-1.5 rounded-full border border-yellow-400/40 bg-yellow-400/15 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-yellow-300">
                     🍕 Mais pedida hoje
                 </span>
@@ -28,12 +25,10 @@
                     {{ $promotion?->description ?? 'Pizza quentinha saindo do forno com bebida gelada.' }}
                 </p>
 
-                {{-- BADGE PROMO --}}
                 <div class="mt-4 inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/10 px-4 py-2 text-sm font-semibold backdrop-blur-sm">
                     🔥 {{ $promotion?->title ?? 'Combo Pizza + Bebida com desconto' }}
                 </div>
 
-                {{-- PREÇO --}}
                 @if($promotion?->combo_price)
                     <div class="mt-5 flex flex-wrap items-baseline gap-3">
                         @if($promotion?->combo_compare_price)
@@ -50,10 +45,9 @@
                     </div>
                 @endif
 
-                {{-- CTA --}}
                 <div class="mt-6 flex flex-wrap items-center gap-3">
                     @if($promoProduct && $promoBeverage && $promotion?->combo_price)
-                            <form method="POST" action="{{ route('checkout.combo-start') }}">
+                        <form method="POST" action="{{ route('checkout.combo-start') }}">
                             @csrf
                             <button class="inline-flex items-center gap-2 rounded-xl bg-yellow-400 px-6 py-3 text-base font-extrabold text-gray-900 shadow-lg shadow-yellow-500/30 transition hover:bg-yellow-300 hover:scale-105 active:scale-100">
                                 Pedir combo agora
@@ -71,10 +65,7 @@
                 </div>
             </div>
 
-            {{-- IMAGENS PIZZA + BEBIDA --}}
             <div class="order-1 lg:order-2 flex-shrink-0 flex items-end justify-center lg:justify-end gap-3 lg:gap-4">
-
-                {{-- PIZZA --}}
                 <div class="relative z-10">
                     <div class="rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl ring-1 ring-white/10 w-[220px] sm:w-[300px] lg:w-[340px]">
                         <img
@@ -87,7 +78,6 @@
                     </div>
                 </div>
 
-                {{-- BEBIDA --}}
                 @if($promoBeverage)
                     <div class="relative z-20 flex-shrink-0">
                         <div class="rounded-2xl overflow-hidden shadow-xl ring-2 ring-white/20 bg-white w-[90px] sm:w-[110px] lg:w-[120px]">
@@ -104,18 +94,35 @@
                         </div>
                     </div>
                 @endif
-
             </div>
+        </div>
+    </div>
+</section>
+
+{{-- MENU DE CATEGORIAS --}}
+<section class="bg-white sticky top-0 z-40 border-b">
+    <div class="max-w-3xl mx-auto px-4 py-3 overflow-x-auto">
+        <div class="flex gap-2">
+
+            <button onclick="filtrar(event, 'all')" class="categoria-btn bg-red-600 text-white px-3 py-1 rounded-full text-sm">
+                Todos
+            </button>
+
+            @foreach($categorias as $cat)
+                <button onclick="filtrar(event, '{{ $cat->id }}')"
+                    class="categoria-btn bg-gray-100 px-3 py-1 rounded-full text-sm">
+                    {{ $cat->name }}
+                </button>
+            @endforeach
 
         </div>
     </div>
 </section>
 
-{{-- FEED DE PRODUTOS --}}
-<section id="produtos" class="bg-white">
+{{-- PRODUTOS --}}
+<section id="produtos" class="bg-white pb-28">
     <div class="max-w-3xl mx-auto px-4 py-6">
 
-        {{-- TÍTULO --}}
         <div class="mb-4">
             <h2 class="text-xl font-extrabold text-gray-900">
                 Cardápio
@@ -131,13 +138,17 @@
                 <div class="space-y-4">
 
                     @foreach($produtos as $p)
-                        <article class="flex gap-3 bg-white rounded-xl border border-gray-100 p-3 shadow-sm">
+                        <article 
+                            class="produto flex gap-3 bg-white rounded-xl border border-gray-100 p-3 shadow-sm hover:shadow-md transition"
+                            data-categoria="{{ $p->catalog_class_id }}"
+                        >
 
                             {{-- IMAGEM --}}
                             <img
-                                src="{{ $p->cover_url }}"
+                                src="{{ $p->cover_url ?? 'https://picsum.photos/200' }}"
                                 alt="{{ $p->name }}"
                                 class="w-24 h-24 object-cover rounded-lg"
+                                loading="lazy"
                             >
 
                             {{-- INFO --}}
@@ -159,10 +170,9 @@
                                         R$ {{ number_format($p->display_price, 2, ',', '.') }}
                                     </span>
 
-                                    {{-- BOTÃO CORRETO --}}
-                                    <button
-                                        class="bg-red-600 text-white text-xs font-bold px-3 py-2 rounded-lg hover:bg-red-700 active:scale-95 transition">
-                                        Adicionar
+                                    <button onclick="addCarrinho()"
+                                        class="inline-flex items-center gap-1 bg-red-600 text-white text-xs font-bold px-4 py-2 rounded-lg hover:bg-red-700 active:scale-95 transition">
+                                        🛒 Adicionar
                                     </button>
 
                                 </div>
@@ -181,5 +191,56 @@
 
     </div>
 </section>
-  
+
+{{-- BOTÃO FIXO CARRINHO --}}
+<div id="cartBar" class="hidden fixed bottom-0 left-0 right-0 z-50">
+    <div class="max-w-3xl mx-auto px-4 pb-4">
+
+        <button class="w-full flex items-center justify-center gap-3 bg-green-600 text-white font-extrabold py-4 rounded-xl shadow-lg hover:bg-green-700 active:scale-95 transition">
+
+            <span class="relative text-2xl">
+                🛒
+                <span id="cartCount" class="absolute -top-2 -right-2 bg-red-600 text-white text-[10px] px-1.5 rounded-full">
+                    0
+                </span>
+            </span>
+
+            <span>Fechar pedido</span>
+
+        </button>
+
+    </div>
+</div>
+
+{{-- SCRIPT --}}
+<script>
+let cart = 0;
+
+function addCarrinho() {
+    cart++;
+    document.getElementById('cartCount').innerText = cart;
+    document.getElementById('cartBar').classList.remove('hidden');
+}
+
+// FILTRO
+function filtrar(event, cat) {
+
+    document.querySelectorAll('.categoria-btn').forEach(btn => {
+        btn.classList.remove('bg-red-600','text-white');
+        btn.classList.add('bg-gray-100');
+    });
+
+    event.currentTarget.classList.remove('bg-gray-100');
+    event.currentTarget.classList.add('bg-red-600','text-white');
+
+    document.querySelectorAll('.produto').forEach(el => {
+        if(cat === 'all'){
+            el.style.display = 'flex';
+        } else {
+            el.style.display = (el.dataset.categoria == cat) ? 'flex' : 'none';
+        }
+    });
+}
+</script>
+
 </x-app-layout>

@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Models\Product;
 use App\Models\Beverage;
+use App\Models\CatalogClass;
 use App\Models\DailyPromotion;
 use App\Support\Tenancy\TenantContext;
 
@@ -55,6 +56,7 @@ Route::get('/', function (TenantContext $tenantContext) {
     if ($organizationId <= 0 || $unitId <= 0) {
         return view('welcome', [
             'produtos' => collect(),
+            'categorias' => collect(),
             'bebidas' => collect(),
             'promotion' => null,
         ]);
@@ -74,6 +76,13 @@ Route::get('/', function (TenantContext $tenantContext) {
         ->take(10000)
         ->get();
 
+    $categorias = CatalogClass::query()
+        ->tenant($organizationId, $unitId)
+        ->where('active', true)
+        ->whereIn('id', $produtos->pluck('catalog_class_id')->filter()->unique()->values())
+        ->orderBy('name')
+        ->get(['id', 'name']);
+
     $promotion = DailyPromotion::query()
         ->where('organization_id', $organizationId)
         ->where('unit_id', $unitId)
@@ -89,7 +98,7 @@ Route::get('/', function (TenantContext $tenantContext) {
         ])
         ->first();
 
-    return view('welcome', compact('produtos', 'bebidas', 'promotion'));
+    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'promotion'));
 })->name('home')->middleware(['web', 'tenant.context']);
 
 // Página Welcome para clientes após registro
@@ -108,6 +117,13 @@ Route::get('/welcome', function (TenantContext $tenantContext) {
         ->take(10000)
         ->get();
 
+    $categorias = CatalogClass::query()
+        ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+        ->where('active', true)
+        ->whereIn('id', $produtos->pluck('catalog_class_id')->filter()->unique()->values())
+        ->orderBy('name')
+        ->get(['id', 'name']);
+
     $promotion = DailyPromotion::query()
         ->where('organization_id', $tenantContext->organizationId())
         ->where('unit_id', $tenantContext->unitId())
@@ -123,7 +139,7 @@ Route::get('/welcome', function (TenantContext $tenantContext) {
         ])
         ->first();
     
-    return view('welcome', compact('produtos', 'bebidas', 'promotion'));
+    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'promotion'));
 })->name('welcome');
 
 /*

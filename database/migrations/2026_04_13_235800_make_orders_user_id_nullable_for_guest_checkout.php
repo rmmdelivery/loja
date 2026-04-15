@@ -33,6 +33,8 @@ return new class extends Migration
             DB::statement('ALTER TABLE orders DROP FOREIGN KEY orders_user_id_foreign');
         }
 
+        DB::table('orders')->whereNull('user_id')->delete();
+
         DB::statement('ALTER TABLE orders MODIFY user_id BIGINT UNSIGNED NOT NULL');
         DB::statement('ALTER TABLE orders ADD CONSTRAINT orders_user_id_foreign FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE');
     }
