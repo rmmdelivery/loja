@@ -226,7 +226,7 @@
                                                     </span>
 
                                                     <button type="button" data-add-to-cart
-                                                        class="btn-add inline-flex min-h-11 items-center gap-1.5 bg-red-600 text-white text-sm font-bold px-4.5 py-2.5 rounded-lg hover:bg-red-700 active:scale-95 transition">
+                                                        class="btn-add inline-flex min-h-12 min-w-32 items-center justify-center gap-2 bg-red-600 text-white text-sm font-bold px-5 py-3 rounded-lg hover:bg-red-700 active:scale-95 transition">
                                                         🛒 Levar +
                                                     </button>
                                                 </div>
@@ -262,7 +262,7 @@
                                                     </span>
 
                                                     <button type="button" data-add-to-cart
-                                                        class="btn-add inline-flex min-h-11 items-center gap-1.5 bg-red-600 text-white text-sm font-bold px-4.5 py-2.5 rounded-lg hover:bg-red-700 active:scale-95 transition">
+                                                        class="btn-add inline-flex min-h-12 min-w-32 items-center justify-center gap-2 bg-red-600 text-white text-sm font-bold px-5 py-3 rounded-lg hover:bg-red-700 active:scale-95 transition">
                                                         🛒 Levar +
                                                     </button>
                                                 </div>

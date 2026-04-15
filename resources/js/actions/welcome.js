@@ -59,9 +59,9 @@ export function initWelcomePage() {
     button.classList.remove('bg-red-600', 'hover:bg-red-700');
     button.classList.add('bg-orange-500');
     button.innerHTML = [
-      '<span class="rounded px-1 text-sm font-extrabold" data-cart-decrement>-</span>',
-      `<span class="min-w-5 text-center text-sm font-extrabold" data-cart-quantity>${quantity}</span>`,
-      '<span class="rounded px-1 text-sm font-extrabold" data-cart-increment>+</span>',
+      '<span class="rounded px-2 text-sm font-extrabold" data-cart-decrement>-</span>',
+      `<span class="min-w-8 px-2 text-center text-sm font-extrabold" data-cart-quantity>${quantity}</span>`,
+      '<span class="rounded px-2 text-sm font-extrabold" data-cart-increment>+</span>',
     ].join(' ');
   }
 
