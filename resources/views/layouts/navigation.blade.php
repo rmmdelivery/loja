@@ -5,7 +5,7 @@
     $managedUnits = collect();
     $managedUnitsBySlug = collect();
     $isWelcomePage = request()->routeIs('welcome');
-    $hideMobileWelcomeHeader = $isWelcomePage && auth()->guest();
+    $hideMobileWelcomeHeader = $isWelcomePage;
 
     if (auth()->check()) {
         $fullName = trim((string) auth()->user()->name);
