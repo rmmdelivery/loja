@@ -59,6 +59,8 @@ Route::get('/', function (TenantContext $tenantContext) {
             'categorias' => collect(),
             'bebidas' => collect(),
             'promotion' => null,
+            'promoProduct' => null,
+            'promoBeverage' => null,
         ]);
     }
 
@@ -98,7 +100,10 @@ Route::get('/', function (TenantContext $tenantContext) {
         ])
         ->first();
 
-    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'promotion'));
+    $promoProduct = $promotion?->products?->first();
+    $promoBeverage = $promotion?->beverages?->first();
+
+    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'promotion', 'promoProduct', 'promoBeverage'));
 })->name('home')->middleware(['web', 'tenant.context']);
 
 // Página Welcome para clientes após registro
@@ -138,8 +143,11 @@ Route::get('/welcome', function (TenantContext $tenantContext) {
                 ->where('active', true),
         ])
         ->first();
+
+    $promoProduct = $promotion?->products?->first();
+    $promoBeverage = $promotion?->beverages?->first();
     
-    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'promotion'));
+    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'promotion', 'promoProduct', 'promoBeverage'));
 })->name('welcome');
 
 /*

@@ -1,10 +1,6 @@
 <x-app-layout>
 
-@php
-    $promoProduct = $promotion?->products?->first();
-    $promoBeverage = $promotion?->beverages?->first();
-@endphp
-
+<div data-welcome-page>
 {{-- HERO MOTOR DE VENDAS --}}
 <section class="relative isolate overflow-hidden bg-gradient-to-br from-red-950 via-red-900 to-orange-800 text-white">
     <div class="pointer-events-none absolute -top-40 -right-40 h-[500px] w-[500px] rounded-full bg-orange-500/20 blur-3xl -z-10"></div>
@@ -126,12 +122,12 @@
     <div class="max-w-3xl mx-auto px-4 py-3 overflow-x-auto">
         <div class="flex gap-2">
 
-            <button onclick="filtrar(event, 'all')" class="categoria-btn bg-red-600 text-white px-3 py-1 rounded-full text-sm">
+            <button type="button" data-category-filter="all" class="categoria-btn bg-red-600 text-white px-3 py-1 rounded-full text-sm">
                 Todos
             </button>
 
             @foreach($categorias as $cat)
-                <button onclick="filtrar(event, '{{ $cat->id }}')"
+                <button type="button" data-category-filter="{{ $cat->id }}"
                     class="categoria-btn bg-gray-100 px-3 py-1 rounded-full text-sm">
                     {{ $cat->name }}
                 </button>
@@ -192,7 +188,7 @@
                                         R$ {{ number_format($p->display_price, 2, ',', '.') }}
                                     </span>
 
-                                    <button onclick="addCarrinho(this)"
+                                    <button type="button" data-add-to-cart
                                         class="btn-add inline-flex items-center gap-1 bg-red-600 text-white text-xs font-bold px-4 py-2 rounded-lg hover:bg-red-700 active:scale-95 transition">
                                         🛒 Levar +
                                     </button>
@@ -234,45 +230,5 @@
     </div>
 </div>
 
-{{-- SCRIPT --}}
-<script>
-let cart = 0;
-
-function addCarrinho(el) {
-    cart++;
-    document.getElementById('cartCount').innerText = cart;
-    document.getElementById('cartBar').classList.remove('hidden');
-
-    if (!el) {
-        return;
-    }
-
-    el.dataset.selected = 'true';
-    el.setAttribute('aria-pressed', 'true');
-    el.classList.remove('bg-red-600');
-    el.classList.remove('hover:bg-red-700');
-    el.classList.add('bg-orange-500');
-}
-
-// FILTRO
-function filtrar(event, cat) {
-
-    document.querySelectorAll('.categoria-btn').forEach(btn => {
-        btn.classList.remove('bg-red-600','text-white');
-        btn.classList.add('bg-gray-100');
-    });
-
-    event.currentTarget.classList.remove('bg-gray-100');
-    event.currentTarget.classList.add('bg-red-600','text-white');
-
-    document.querySelectorAll('.produto').forEach(el => {
-        if(cat === 'all'){
-            el.style.display = 'flex';
-        } else {
-            el.style.display = (el.dataset.categoria == cat) ? 'flex' : 'none';
-        }
-    });
-}
-</script>
-
+</div>
 </x-app-layout>
