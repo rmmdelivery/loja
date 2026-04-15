@@ -170,9 +170,9 @@
                                         R$ {{ number_format($p->display_price, 2, ',', '.') }}
                                     </span>
 
-                                    <button onclick="addCarrinho()"
-                                        class="inline-flex items-center gap-1 bg-red-600 text-white text-xs font-bold px-4 py-2 rounded-lg hover:bg-red-700 active:scale-95 transition">
-                                        🛒 Adicionar
+                                    <button onclick="addCarrinho(this)"
+                                        class="btn-add inline-flex items-center gap-1 bg-red-600 text-white text-xs font-bold px-4 py-2 rounded-lg hover:bg-red-700 active:scale-95 transition">
+                                        🛒 Levar +
                                     </button>
 
                                 </div>
@@ -216,10 +216,20 @@
 <script>
 let cart = 0;
 
-function addCarrinho() {
+function addCarrinho(el) {
     cart++;
     document.getElementById('cartCount').innerText = cart;
     document.getElementById('cartBar').classList.remove('hidden');
+
+    if (!el) {
+        return;
+    }
+
+    el.dataset.selected = 'true';
+    el.setAttribute('aria-pressed', 'true');
+    el.classList.remove('bg-red-600');
+    el.classList.remove('hover:bg-red-700');
+    el.classList.add('bg-orange-500');
 }
 
 // FILTRO
