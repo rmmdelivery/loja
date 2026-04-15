@@ -18,7 +18,9 @@
     <div class="min-h-screen bg-gray-100 flex flex-col">
 
         {{-- Cabeçalho de navegação --}}
-        @include('layouts.navigation')
+        @unless(request()->routeIs('welcome'))
+            @include('layouts.navigation')
+        @endunless
 
         {{-- Header opcional (por página) --}}
         @isset($header)
