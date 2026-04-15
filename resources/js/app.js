@@ -1,4 +1,5 @@
 import './bootstrap';
+import { initCatalogStructurePage } from './actions/catalog-structure';
 import { initCartPage } from './actions/cart';
 import { initPixPage } from './actions/pix';
 import { initReportsPage } from './actions/reports';
@@ -9,10 +10,27 @@ import Alpine from 'alpinejs';
 
 window.Alpine = Alpine;
 
-Alpine.start();
+function safeInit(initFn) {
+	try {
+		return initFn();
+	} catch (error) {
+		console.error(error);
+		return undefined;
+	}
+}
 
-initCartPage();
-initPixPage();
-initReportsPage();
-initUiActions();
-initWelcomePage();
+function initFrontend() {
+	safeInit(() => Alpine.start());
+		safeInit(initCatalogStructurePage);
+	safeInit(initCartPage);
+	safeInit(initPixPage);
+	safeInit(initReportsPage);
+	safeInit(initUiActions);
+	safeInit(initWelcomePage);
+}
+
+if (document.readyState === 'loading') {
+	document.addEventListener('DOMContentLoaded', initFrontend, { once: true });
+} else {
+	initFrontend();
+}

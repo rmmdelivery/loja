@@ -1,15 +1,25 @@
 export function initWelcomePage() {
   const root = document.querySelector('[data-welcome-page]');
-  if (!root) {
+  if (!root || root.dataset.categoryFilterBound === '1') {
     return;
   }
+
+  root.dataset.categoryFilterBound = '1';
 
   let cart = 0;
 
   const cartBar = root.querySelector('#cartBar');
   const cartCount = root.querySelector('#cartCount');
   const categoryButtons = Array.from(root.querySelectorAll('[data-category-filter]'));
-  const productCards = Array.from(root.querySelectorAll('.produto'));
+  const productCards = Array.from(root.querySelectorAll('[data-product-card]'));
+  const emptyState = root.querySelector('[data-category-empty-state]');
+
+  function setCategoryButtonState(button, isActive) {
+    button.classList.toggle('bg-red-600', isActive);
+    button.classList.toggle('text-white', isActive);
+    button.classList.toggle('bg-gray-100', !isActive);
+    button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+  }
 
   function updateCart(button) {
     cart += 1;
@@ -32,23 +42,32 @@ export function initWelcomePage() {
     button.classList.add('bg-orange-500');
   }
 
-  function applyCategoryFilter(activeButton, categoryId) {
-    categoryButtons.forEach((button) => {
-      button.classList.remove('bg-red-600', 'text-white');
-      button.classList.add('bg-gray-100');
+  function applyCategoryFilter(categoryId) {
+    const normalizedCategoryId = String(categoryId || 'all');
+    const activeButton = categoryButtons.find((button) => {
+      return String(button.getAttribute('data-category-filter') || 'all') === normalizedCategoryId;
     });
 
-    activeButton.classList.remove('bg-gray-100');
-    activeButton.classList.add('bg-red-600', 'text-white');
+    categoryButtons.forEach((button) => {
+      setCategoryButtonState(button, button === activeButton);
+    });
+
+    let visibleCount = 0;
 
     productCards.forEach((card) => {
-      if (categoryId === 'all' || card.dataset.categoria === categoryId) {
-        card.style.display = 'flex';
-        return;
-      }
+      const cardCategoryId = String(card.getAttribute('data-category-id') || '');
+      const shouldShow = normalizedCategoryId === 'all' || cardCategoryId === normalizedCategoryId;
 
-      card.style.display = 'none';
+      card.classList.toggle('hidden', !shouldShow);
+
+      if (shouldShow) {
+        visibleCount += 1;
+      }
     });
+
+    if (emptyState) {
+      emptyState.classList.toggle('hidden', visibleCount > 0);
+    }
   }
 
   root.addEventListener('click', (event) => {
@@ -65,6 +84,8 @@ export function initWelcomePage() {
     }
 
     event.preventDefault();
-    applyCategoryFilter(categoryButton, categoryButton.getAttribute('data-category-filter') || 'all');
+    applyCategoryFilter(categoryButton.getAttribute('data-category-filter') || 'all');
   });
+
+  applyCategoryFilter(categoryButtons[0]?.getAttribute('data-category-filter') || 'all');
 }

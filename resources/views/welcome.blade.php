@@ -128,10 +128,17 @@
 
             @foreach($categorias as $cat)
                 <button type="button" data-category-filter="{{ $cat->id }}"
-                    class="categoria-btn bg-gray-100 px-3 py-1 rounded-full text-sm">
+                    class="categoria-btn bg-gray-100 px-3 py-1 rounded-full text-sm"
+                    aria-pressed="false">
                     {{ $cat->name }}
                 </button>
             @endforeach
+
+            <button type="button" data-category-filter="bebidas"
+                class="categoria-btn bg-gray-100 px-3 py-1 rounded-full text-sm"
+                aria-pressed="false">
+                Bebidas
+            </button>
 
         </div>
     </div>
@@ -151,14 +158,15 @@
         </div>
 
         @isset($produtos)
-            @if($produtos->isNotEmpty())
+            @if($produtos->isNotEmpty() || $bebidas->isNotEmpty())
 
-                <div class="space-y-4">
+                <div class="space-y-4" data-products-list>
 
                     @foreach($produtos as $p)
                         <article 
                             class="produto flex gap-3 bg-white rounded-xl border border-gray-100 p-3 shadow-sm hover:shadow-md transition"
-                            data-categoria="{{ $p->catalog_class_id }}"
+                            data-product-card
+                            data-category-id="{{ $p->catalog_class_id }}"
                         >
 
                             {{-- IMAGEM --}}
@@ -198,7 +206,65 @@
                         </article>
                     @endforeach
 
+                    @foreach($bebidas as $bebida)
+                        <article
+                            class="produto flex gap-3 bg-white rounded-xl border border-gray-100 p-3 shadow-sm hover:shadow-md transition"
+                            data-product-card
+                            data-category-id="bebidas"
+                        >
+
+                            <img
+                                src="{{ $bebida->cover_url }}"
+                                alt="{{ $bebida->name }}"
+                                class="w-24 h-24 object-cover rounded-lg"
+                                loading="lazy"
+                            >
+
+                            <div class="flex-1 min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h3 class="text-sm font-bold text-gray-900 line-clamp-2">
+                                        {{ $bebida->name }}
+                                    </h3>
+                                    <span class="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sky-700">
+                                        Bebida
+                                    </span>
+                                </div>
+
+                                <p class="mt-1 text-xs text-gray-500 line-clamp-2">
+                                    {{ $bebida->brand }}
+                                    @if($bebida->volume_ml)
+                                        • {{ $bebida->volume_ml }}ml
+                                    @endif
+                                    @if($bebida->package_type)
+                                        • {{ $bebida->package_type }}
+                                    @endif
+                                </p>
+
+                                @if($bebida->description)
+                                    <p class="text-xs text-gray-500 mt-1 line-clamp-2">
+                                        {{ $bebida->description }}
+                                    </p>
+                                @endif
+
+                                <div class="mt-2 flex items-center justify-between">
+                                    <span class="text-base font-extrabold text-gray-900">
+                                        R$ {{ number_format($bebida->price, 2, ',', '.') }}
+                                    </span>
+
+                                    <button type="button" data-add-to-cart
+                                        class="btn-add inline-flex items-center gap-1 bg-red-600 text-white text-xs font-bold px-4 py-2 rounded-lg hover:bg-red-700 active:scale-95 transition">
+                                        🛒 Levar +
+                                    </button>
+                                </div>
+                            </div>
+                        </article>
+                    @endforeach
+
                 </div>
+
+                <p class="hidden rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-8 text-center text-sm text-gray-500" data-category-empty-state>
+                    Nenhum produto disponivel nesta categoria.
+                </p>
 
             @else
                 <p class="text-center text-gray-400 mt-10">

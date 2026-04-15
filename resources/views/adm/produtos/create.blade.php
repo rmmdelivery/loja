@@ -111,7 +111,13 @@
                             </div>
 
                             <div>
-                                <x-input-label value="Classe" />
+                                <div class="flex items-center justify-between gap-3">
+                                    <x-input-label value="Classe" />
+                                    <a href="{{ route('adm.catalogo.estrutura.index', absolute: false) }}#nova-classe"
+                                       class="inline-flex items-center rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">
+                                        Cadastrar classe
+                                    </a>
+                                </div>
                                 <select
                                     id="catalog_class_id"
                                     name="catalog_class_id"
@@ -133,7 +139,13 @@
                             </div>
 
                             <div>
-                                <x-input-label value="Subclasse" />
+                                <div class="flex items-center justify-between gap-3">
+                                    <x-input-label value="Subclasse" />
+                                    <a href="{{ route('adm.catalogo.estrutura.index', absolute: false) }}#nova-subclasse"
+                                       class="inline-flex items-center rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">
+                                        Cadastrar subclasse
+                                    </a>
+                                </div>
                                 <select
                                     id="catalog_subclass_id"
                                     name="catalog_subclass_id"

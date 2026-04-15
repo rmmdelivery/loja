@@ -7,8 +7,10 @@ use App\Models\CatalogClass;
 use App\Models\CatalogSubclass;
 use App\Services\CatalogSetupService;
 use App\Support\Tenancy\TenantContext;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -30,12 +32,14 @@ class CatalogStructureController extends Controller
             ->tenant($organizationId, $unitId)
             ->where('slug', '!=', 'bebidas')
             ->with(['subclasses' => fn ($query) => $query->orderBy('name')])
-            ->orderBy('is_system', 'desc')
+            ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
 
         return view('adm.catalogo.estrutura', [
             'classes' => $classes,
+            'canManageCatalog' => request()->user()?->hasRole(['adm', 'gerente']) ?? false,
+            'canReorderClasses' => request()->user()?->hasRole(['gerente', 'desenvolvedor']) ?? false,
         ]);
     }
 
@@ -63,6 +67,9 @@ class CatalogStructureController extends Controller
             'unit_id' => $unitId,
             'name' => $data['name'],
             'slug' => Str::slug($data['name']),
+            'sort_order' => ((int) CatalogClass::query()
+                ->tenant($organizationId, $unitId)
+                ->max('sort_order')) + 10,
             'is_system' => false,
             'active' => true,
         ]);
@@ -149,5 +156,57 @@ class CatalogStructureController extends Controller
         $subclass->delete();
 
         return back()->with('success', 'Subclasse removida com sucesso.');
+    }
+
+    public function reorderClasses(Request $request, TenantContext $tenantContext): JsonResponse
+    {
+        $organizationId = $tenantContext->organizationId();
+        $unitId = $tenantContext->unitId();
+
+        $data = $request->validate([
+            'ordered_ids' => ['required', 'array', 'min:1'],
+            'ordered_ids.*' => [
+                'required',
+                'integer',
+                Rule::exists('catalog_classes', 'id')->where(function ($query) use ($organizationId, $unitId) {
+                    return $query
+                        ->where('organization_id', $organizationId)
+                        ->where('unit_id', $unitId)
+                        ->where('slug', '!=', 'bebidas');
+                }),
+            ],
+        ]);
+
+        $availableIds = CatalogClass::query()
+            ->tenant($organizationId, $unitId)
+            ->where('slug', '!=', 'bebidas')
+            ->pluck('id')
+            ->all();
+
+        $orderedIds = array_values(array_unique(array_map('intval', $data['ordered_ids'])));
+        $normalizedAvailableIds = $availableIds;
+        $normalizedOrderedIds = $orderedIds;
+
+        sort($normalizedAvailableIds);
+        sort($normalizedOrderedIds);
+
+        if ($normalizedAvailableIds !== $normalizedOrderedIds) {
+            return response()->json([
+                'message' => 'A lista enviada nao corresponde as classes disponiveis para ordenacao.',
+            ], 422);
+        }
+
+        DB::transaction(function () use ($orderedIds, $organizationId, $unitId): void {
+            foreach ($orderedIds as $index => $classId) {
+                CatalogClass::query()
+                    ->tenant($organizationId, $unitId)
+                    ->whereKey($classId)
+                    ->update(['sort_order' => ($index + 1) * 10]);
+            }
+        });
+
+        return response()->json([
+            'message' => 'Ordem atualizada com sucesso.',
+        ]);
     }
 }

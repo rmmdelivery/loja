@@ -81,7 +81,14 @@ Route::get('/', function (TenantContext $tenantContext) {
     $categorias = CatalogClass::query()
         ->tenant($organizationId, $unitId)
         ->where('active', true)
-        ->whereIn('id', $produtos->pluck('catalog_class_id')->filter()->unique()->values())
+        ->where('slug', '!=', 'bebidas')
+        ->whereIn('id', Product::query()
+            ->tenant($organizationId, $unitId)
+            ->where('active', true)
+            ->whereNotNull('catalog_class_id')
+            ->select('catalog_class_id')
+        )
+        ->orderBy('sort_order')
         ->orderBy('name')
         ->get(['id', 'name']);
 
@@ -125,7 +132,14 @@ Route::get('/welcome', function (TenantContext $tenantContext) {
     $categorias = CatalogClass::query()
         ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
         ->where('active', true)
-        ->whereIn('id', $produtos->pluck('catalog_class_id')->filter()->unique()->values())
+        ->where('slug', '!=', 'bebidas')
+        ->whereIn('id', Product::query()
+            ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+            ->where('active', true)
+            ->whereNotNull('catalog_class_id')
+            ->select('catalog_class_id')
+        )
+        ->orderBy('sort_order')
         ->orderBy('name')
         ->get(['id', 'name']);
 
@@ -216,15 +230,20 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
     | ADM + GERENTE: catálogo e atalho para o dashboard central
     |--------------------------------------------------------------------------
     */
+    Route::prefix('adm')->as('adm.')->middleware(['role:adm|gerente|desenvolvedor'])->group(function () {
+        Route::get('/catalogo/estrutura', [CatalogStructureController::class, 'index'])
+            ->name('catalogo.estrutura.index');
+        Route::patch('/catalogo/estrutura/classes/order', [CatalogStructureController::class, 'reorderClasses'])
+            ->middleware('role:gerente|desenvolvedor')
+            ->name('catalogo.estrutura.classes.reorder');
+    });
+
     Route::prefix('adm')->as('adm.')->middleware(['role:adm|gerente'])->group(function () {
         // Em vez de uma view própria, reaproveita o dashboard central
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
         Route::get('/produtos/bebidas/lookup', BeverageBarcodeLookupController::class)
             ->name('produtos.bebidas.lookup');
-
-        Route::get('/catalogo/estrutura', [CatalogStructureController::class, 'index'])
-            ->name('catalogo.estrutura.index');
         Route::post('/catalogo/estrutura/classes', [CatalogStructureController::class, 'storeClass'])
             ->name('catalogo.estrutura.classes.store');
         Route::delete('/catalogo/estrutura/classes/{id}', [CatalogStructureController::class, 'destroyClass'])

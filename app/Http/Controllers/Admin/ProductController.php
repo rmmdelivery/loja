@@ -131,6 +131,7 @@ class ProductController extends Controller
             ->with([
                 'subclasses' => fn ($query) => $query->where('active', true)->orderBy('name'),
             ])
+            ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
 
@@ -247,6 +248,7 @@ class ProductController extends Controller
             ->with([
                 'subclasses' => fn ($query) => $query->where('active', true)->orderBy('name'),
             ])
+            ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
 

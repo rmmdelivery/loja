@@ -13,7 +13,10 @@
     </x-slot>
 
     <div class="py-4">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-4">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-4"
+             data-catalog-structure-page
+             data-can-reorder-classes="{{ $canReorderClasses ? '1' : '0' }}"
+             data-reorder-url="{{ $canReorderClasses ? route('adm.catalogo.estrutura.classes.reorder') : '' }}">
             @if (session('success') || session('status'))
                 <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-800">
                     {{ session('success') ?? session('status') }}
@@ -32,8 +35,9 @@
                 </div>
             @endif
 
+            @if ($canManageCatalog)
             <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <div class="rounded-lg bg-white p-4 shadow-sm">
+                <div id="nova-classe" class="rounded-lg bg-white p-4 shadow-sm">
                     <h3 class="text-base font-semibold text-gray-900">Nova classe</h3>
                     <p class="mt-1 text-sm text-gray-500">Crie novas classes de comida como sobremesas, executivos ou combos.</p>
 
@@ -47,7 +51,7 @@
                     </form>
                 </div>
 
-                <div class="rounded-lg bg-white p-4 shadow-sm">
+                <div id="nova-subclasse" class="rounded-lg bg-white p-4 shadow-sm">
                     <h3 class="text-base font-semibold text-gray-900">Nova subclasse</h3>
                     <p class="mt-1 text-sm text-gray-500">Use subclasses para organizar melhor cada classe, como pizza tradicional, premium ou doce.</p>
 
@@ -70,21 +74,41 @@
                     </form>
                 </div>
             </div>
+            @endif
 
             <div class="rounded-lg bg-white shadow-sm overflow-hidden">
                 <div class="border-b px-4 py-3">
                     <h3 class="text-base font-semibold text-gray-900">Estrutura atual do cardápio</h3>
+                    @if ($canReorderClasses)
+                        <p class="mt-1 text-sm text-gray-500">Arraste as classes para definir a ordem visual dos botões na welcome.</p>
+                        <p class="mt-2 hidden rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800" data-reorder-feedback></p>
+                    @endif
                 </div>
 
-                <div class="divide-y divide-gray-200">
+                <div class="divide-y divide-gray-200" data-class-sort-list>
                     @foreach ($classes as $class)
-                        <div class="px-4 py-4">
+                        <div class="px-4 py-4"
+                             data-class-sort-item
+                             data-class-id="{{ $class->id }}"
+                             draggable="{{ $canReorderClasses ? 'true' : 'false' }}">
                             <div class="flex flex-wrap items-center gap-2">
+                                @if ($canReorderClasses)
+                                    <button type="button"
+                                            class="inline-flex cursor-grab items-center rounded-md border border-gray-200 px-2 py-1 text-gray-400 hover:bg-gray-50 hover:text-gray-600 active:cursor-grabbing"
+                                            data-class-drag-handle
+                                            aria-label="Arrastar classe {{ $class->name }}"
+                                            title="Arrastar classe">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 6h.01M8 12h.01M8 18h.01M16 6h.01M16 12h.01M16 18h.01" />
+                                        </svg>
+                                    </button>
+                                @endif
                                 <h4 class="text-sm font-semibold text-gray-900">{{ $class->name }}</h4>
                                 @if ($class->is_system)
                                     <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700">sistema</span>
                                 @else
                                     <span class="rounded-full bg-sky-50 px-2 py-0.5 text-xs text-sky-700">personalizada</span>
+                                    @if ($canManageCatalog)
                                     <form method="POST"
                                           action="{{ route('adm.catalogo.estrutura.classes.destroy', $class->id) }}"
                                           onsubmit="return confirm('Remover a classe {{ addslashes($class->name) }} e todas as suas subclasses?')">
@@ -98,6 +122,7 @@
                                             </svg>
                                         </button>
                                     </form>
+                                    @endif
                                 @endif
                             </div>
 
@@ -108,6 +133,7 @@
                                         @if ($subclass->is_system)
                                             <span class="text-xs text-gray-400">sistema</span>
                                         @else
+                                            @if ($canManageCatalog)
                                             <form method="POST"
                                                   action="{{ route('adm.catalogo.estrutura.subclasses.destroy', $subclass->id) }}"
                                                   onsubmit="return confirm('Remover a subclasse {{ addslashes($subclass->name) }}?')">
@@ -121,6 +147,7 @@
                                                     </svg>
                                                 </button>
                                             </form>
+                                            @endif
                                         @endif
                                     </span>
                                 @empty
