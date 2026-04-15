@@ -5,6 +5,7 @@
     $managedUnits = collect();
     $managedUnitsBySlug = collect();
     $isWelcomePage = request()->routeIs('welcome');
+    $hideMobileWelcomeHeader = $isWelcomePage && auth()->guest();
 
     if (auth()->check()) {
         $fullName = trim((string) auth()->user()->name);
@@ -43,7 +44,7 @@
         }
     }
 @endphp
-<nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
+<nav x-data="{ open: false }" class="{{ $hideMobileWelcomeHeader ? 'hidden sm:block' : 'block' }} bg-white border-b border-gray-100">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
             <div class="flex items-center">
