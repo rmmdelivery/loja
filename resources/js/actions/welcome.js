@@ -14,7 +14,18 @@ export function initWelcomePage() {
   const productSections = Array.from(root.querySelectorAll('[data-product-section]'));
   const productCards = Array.from(root.querySelectorAll('[data-product-card]'));
   const addButtons = Array.from(root.querySelectorAll('[data-add-to-cart]'));
+  const searchInput = root.querySelector('[data-menu-search]');
   const emptyState = root.querySelector('[data-category-empty-state]');
+
+  let activeCategoryId = String(categoryButtons[0]?.getAttribute('data-category-filter') || 'all');
+
+  function normalizeText(value) {
+    return String(value || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
 
   function setCategoryButtonState(button, isActive) {
     button.classList.toggle('bg-red-600', isActive);
@@ -84,7 +95,13 @@ export function initWelcomePage() {
   syncCartCount();
 
   function applyCategoryFilter(categoryId) {
-    const normalizedCategoryId = String(categoryId || 'all');
+    activeCategoryId = String(categoryId || 'all');
+    applyFilters();
+  }
+
+  function applyFilters() {
+    const normalizedCategoryId = activeCategoryId;
+    const normalizedSearch = normalizeText(searchInput?.value || '');
     const activeButton = categoryButtons.find((button) => {
       return String(button.getAttribute('data-category-filter') || 'all') === normalizedCategoryId;
     });
@@ -97,21 +114,38 @@ export function initWelcomePage() {
 
     productSections.forEach((section) => {
       const sectionCategoryId = String(section.getAttribute('data-category-id') || '');
-      const shouldShow = normalizedCategoryId === 'all' || sectionCategoryId === normalizedCategoryId;
+      const cards = Array.from(section.querySelectorAll('[data-product-card]'));
+      let sectionVisibleCount = 0;
 
-      section.classList.toggle('hidden', !shouldShow);
+      cards.forEach((card) => {
+        const cardCategoryId = String(card.getAttribute('data-category-id') || '');
+        const matchesCategory = normalizedSearch !== ''
+          ? true
+          : normalizedCategoryId === 'all' || cardCategoryId === normalizedCategoryId || sectionCategoryId === normalizedCategoryId;
+        const searchableText = normalizeText(card.getAttribute('data-search-text') || card.textContent || '');
+        const matchesSearch = normalizedSearch === '' || searchableText.includes(normalizedSearch);
+        const shouldShowCard = matchesCategory && matchesSearch;
 
-      if (!shouldShow) {
-        return;
-      }
+        card.classList.toggle('hidden', !shouldShowCard);
 
-      visibleCount += section.querySelectorAll('[data-product-card]').length;
+        if (shouldShowCard) {
+          sectionVisibleCount += 1;
+        }
+      });
+
+      section.classList.toggle('hidden', sectionVisibleCount === 0);
+      visibleCount += sectionVisibleCount;
     });
 
     if (productSections.length === 0) {
       productCards.forEach((card) => {
         const cardCategoryId = String(card.getAttribute('data-category-id') || '');
-        const shouldShow = normalizedCategoryId === 'all' || cardCategoryId === normalizedCategoryId;
+        const matchesCategory = normalizedSearch !== ''
+          ? true
+          : normalizedCategoryId === 'all' || cardCategoryId === normalizedCategoryId;
+        const searchableText = normalizeText(card.getAttribute('data-search-text') || card.textContent || '');
+        const matchesSearch = normalizedSearch === '' || searchableText.includes(normalizedSearch);
+        const shouldShow = matchesCategory && matchesSearch;
 
         card.classList.toggle('hidden', !shouldShow);
 
@@ -124,6 +158,12 @@ export function initWelcomePage() {
     if (emptyState) {
       emptyState.classList.toggle('hidden', visibleCount > 0);
     }
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      applyFilters();
+    });
   }
 
   root.addEventListener('click', (event) => {
@@ -162,5 +202,5 @@ export function initWelcomePage() {
     applyCategoryFilter(categoryButton.getAttribute('data-category-filter') || 'all');
   });
 
-  applyCategoryFilter(categoryButtons[0]?.getAttribute('data-category-filter') || 'all');
+  applyFilters();
 }
