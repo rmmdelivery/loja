@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class DailyPromotionController extends Controller
@@ -45,15 +46,15 @@ class DailyPromotionController extends Controller
             ->orderBy('name')
             ->get();
 
-        $selectedProductIds = $promotion->products()->pluck('products.id')->all();
-        $selectedBeverageIds = $promotion->beverages()->pluck('beverages.id')->all();
+        $selectedProductId = $promotion->products()->value('products.id');
+        $selectedBeverageId = $promotion->beverages()->value('beverages.id');
 
         return view('adm.promocoes.edit', compact(
             'promotion',
             'products',
             'beverages',
-            'selectedProductIds',
-            'selectedBeverageIds'
+            'selectedProductId',
+            'selectedBeverageId'
         ));
     }
 
@@ -65,13 +66,40 @@ class DailyPromotionController extends Controller
             'title' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:500'],
             'combo_price' => ['nullable', 'numeric', 'min:0'],
-            'combo_compare_price' => ['nullable', 'numeric', 'min:0'],
             'active' => ['sometimes', 'boolean'],
-            'product_ids' => ['nullable', 'array'],
-            'product_ids.*' => ['integer', 'exists:products,id'],
-            'beverage_ids' => ['nullable', 'array'],
-            'beverage_ids.*' => ['integer', 'exists:beverages,id'],
+            'product_id' => [
+                'required',
+                'integer',
+                Rule::exists('products', 'id')->where(static function ($query) use ($tenantContext) {
+                    $query
+                        ->where('organization_id', $tenantContext->organizationId())
+                        ->where('unit_id', $tenantContext->unitId())
+                        ->where('active', true);
+                }),
+            ],
+            'beverage_id' => [
+                'required',
+                'integer',
+                Rule::exists('beverages', 'id')->where(static function ($query) use ($tenantContext) {
+                    $query
+                        ->where('organization_id', $tenantContext->organizationId())
+                        ->where('unit_id', $tenantContext->unitId())
+                        ->where('active', true);
+                }),
+            ],
         ]);
+
+        $product = Product::query()
+            ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+            ->where('active', true)
+            ->findOrFail((int) $data['product_id']);
+
+        $beverage = Beverage::query()
+            ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+            ->where('active', true)
+            ->findOrFail((int) $data['beverage_id']);
+
+        $comboComparePrice = (float) $product->price + (float) $beverage->price;
 
         $promotion = DailyPromotion::query()->updateOrCreate(
             [
@@ -83,34 +111,13 @@ class DailyPromotionController extends Controller
                 'title' => $data['title'],
                 'description' => $data['description'] ?? null,
                 'combo_price' => $data['combo_price'] ?? null,
-                'combo_compare_price' => $data['combo_compare_price'] ?? null,
+                'combo_compare_price' => $comboComparePrice,
                 'active' => (bool) ($data['active'] ?? false),
             ]
         );
 
-        $productIds = collect($data['product_ids'] ?? [])
-            ->map(fn ($id) => (int) $id)
-            ->all();
-
-        $beverageIds = collect($data['beverage_ids'] ?? [])
-            ->map(fn ($id) => (int) $id)
-            ->all();
-
-        // Garantia de tenant para evitar associacao cruzada entre filiais.
-        $validProductIds = Product::query()
-            ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
-            ->whereIn('id', $productIds)
-            ->pluck('id')
-            ->all();
-
-        $validBeverageIds = Beverage::query()
-            ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
-            ->whereIn('id', $beverageIds)
-            ->pluck('id')
-            ->all();
-
-        $promotion->products()->sync($validProductIds);
-        $promotion->beverages()->sync($validBeverageIds);
+        $promotion->products()->sync([$product->id]);
+        $promotion->beverages()->sync([$beverage->id]);
 
         return back()->with('success', 'Promocao do dia atualizada com sucesso.');
     }

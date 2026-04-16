@@ -15,7 +15,20 @@
         </div>
     </x-slot>
 
-    <div class="py-4">
+    @php
+        $selectedProductId = (int) old('product_id', $selectedProductId ?? 0);
+        $selectedBeverageId = (int) old('beverage_id', $selectedBeverageId ?? 0);
+        $selectedProduct = collect($products ?? [])->firstWhere('id', $selectedProductId);
+        $selectedBeverage = collect($beverages ?? [])->firstWhere('id', $selectedBeverageId);
+        $referencePrice = number_format(
+            (float) ($selectedProduct->price ?? 0) + (float) ($selectedBeverage->price ?? 0),
+            2,
+            ',',
+            '.'
+        );
+    @endphp
+
+    <div class="py-4" data-daily-promotion-page>
         <div class="mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8">
             @if (session('success'))
                 <div class="mb-4 rounded-lg bg-green-50 text-green-800 px-4 py-3 border border-green-200">
@@ -71,14 +84,14 @@
                         <div>
                             <x-input-label value="Preco de referencia (R$)" />
                             <x-text-input
-                                name="combo_compare_price"
-                                type="number"
-                                min="0"
-                                step="0.01"
+                                type="text"
                                 class="mt-1 block w-full"
-                                :value="old('combo_compare_price', $promotion->combo_compare_price)"
+                                :value="$referencePrice"
+                                readonly
+                                disabled
+                                data-promotion-compare-price
                             />
-                            <x-input-error :messages="$errors->get('combo_compare_price')" class="mt-2" />
+                            <p class="mt-2 text-xs text-gray-500">Calculado automaticamente pela soma do produto e da bebida selecionados.</p>
                         </div>
 
                         <div class="lg:col-span-2">
@@ -90,13 +103,21 @@
                         </div>
 
                         <div>
-                            <h3 class="font-semibold text-gray-800">Produtos em promocao</h3>
-                            <p class="text-xs text-gray-500 mb-2">Selecione um ou mais produtos.</p>
+                            <h3 class="font-semibold text-gray-800">Produto em promocao</h3>
+                            <p class="text-xs text-gray-500 mb-2">Selecione exatamente um produto.</p>
+                            <x-input-error :messages="$errors->get('product_id')" class="mb-2" />
                             <div class="max-h-96 overflow-auto rounded-lg border p-2 space-y-2">
                                 @forelse($products as $p)
                                     <label class="flex items-center gap-2 rounded border border-gray-200 p-2">
-                                        <input type="checkbox" name="product_ids[]" value="{{ $p->id }}" class="rounded border-gray-300"
-                                               @checked(in_array($p->id, old('product_ids', $selectedProductIds), true))>
+                                        <input
+                                            type="radio"
+                                            name="product_id"
+                                            value="{{ $p->id }}"
+                                            class="border-gray-300"
+                                            data-promotion-product
+                                            data-price="{{ number_format((float) $p->price, 2, '.', '') }}"
+                                            @checked($selectedProductId === (int) $p->id)
+                                        >
                                         <img src="{{ $p->cover_url }}" alt="" class="h-10 w-10 rounded object-cover border">
                                         <span class="text-sm text-gray-700">{{ $p->name }} - R$ {{ number_format($p->price, 2, ',', '.') }}</span>
                                     </label>
@@ -107,13 +128,21 @@
                         </div>
 
                         <div>
-                            <h3 class="font-semibold text-gray-800">Bebidas em promocao</h3>
-                            <p class="text-xs text-gray-500 mb-2">Selecione uma ou mais bebidas.</p>
+                            <h3 class="font-semibold text-gray-800">Bebida em promocao</h3>
+                            <p class="text-xs text-gray-500 mb-2">Selecione exatamente uma bebida.</p>
+                            <x-input-error :messages="$errors->get('beverage_id')" class="mb-2" />
                             <div class="max-h-96 overflow-auto rounded-lg border p-2 space-y-2">
                                 @forelse($beverages as $b)
                                     <label class="flex items-center gap-2 rounded border border-gray-200 p-2">
-                                        <input type="checkbox" name="beverage_ids[]" value="{{ $b->id }}" class="rounded border-gray-300"
-                                               @checked(in_array($b->id, old('beverage_ids', $selectedBeverageIds), true))>
+                                        <input
+                                            type="radio"
+                                            name="beverage_id"
+                                            value="{{ $b->id }}"
+                                            class="border-gray-300"
+                                            data-promotion-beverage
+                                            data-price="{{ number_format((float) $b->price, 2, '.', '') }}"
+                                            @checked($selectedBeverageId === (int) $b->id)
+                                        >
                                         <img src="{{ $b->cover_url }}" alt="" class="h-10 w-10 rounded object-cover border">
                                         <span class="text-sm text-gray-700">{{ $b->brand }} {{ $b->name }} - R$ {{ number_format($b->price, 2, ',', '.') }}</span>
                                     </label>

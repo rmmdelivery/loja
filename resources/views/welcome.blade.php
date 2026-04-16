@@ -9,10 +9,9 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12 lg:py-14">
         <div class="flex flex-col lg:flex-row lg:items-center gap-5 lg:gap-12">
             <div class="flex-1 min-w-0 order-1">
-                <div class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-widest text-yellow-300">
+                <div class="flex flex-col items-start gap-1 text-xs font-semibold uppercase tracking-widest text-yellow-300">
                     <span class="flex items-center gap-1">🔥 Promoção do dia</span>
-                    <span class="text-white/40">•</span>
-                    <span class="flex items-center gap-1">🍕 Mais pedida hoje</span>
+                    <span class="flex items-center gap-1 text-yellow-300/65">⭐ Mais pedida hoje</span>
                 </div>
 
                 <h1 class="mt-3 text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight tracking-tight">

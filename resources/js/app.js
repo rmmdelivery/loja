@@ -1,6 +1,7 @@
 import './bootstrap';
 import { initCatalogStructurePage } from './actions/catalog-structure';
 import { initCartPage } from './actions/cart';
+import { initDailyPromotionEditPage } from './actions/daily-promotion-edit';
 import { initPixPage } from './actions/pix';
 import { initProductCreatePage } from './actions/product-create';
 import { initProductEditPage } from './actions/product-edit';
@@ -25,6 +26,7 @@ function initFrontend() {
 	safeInit(() => Alpine.start());
 		safeInit(initCatalogStructurePage);
 	safeInit(initCartPage);
+		safeInit(initDailyPromotionEditPage);
 	safeInit(initPixPage);
 	safeInit(initProductCreatePage);
 	safeInit(initProductEditPage);
