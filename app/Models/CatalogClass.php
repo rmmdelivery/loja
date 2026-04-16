@@ -29,6 +29,13 @@ class CatalogClass extends Model
         return $this->hasMany(CatalogSubclass::class);
     }
 
+    public function additionals(): HasMany
+    {
+        return $this->hasMany(ProductAdditional::class, 'catalog_class_id')
+            ->orderBy('sort_order')
+            ->orderBy('id');
+    }
+
     public function scopeTenant(Builder $query, int $organizationId, int $unitId): Builder
     {
         return $query->where('organization_id', $organizationId)

@@ -19,7 +19,7 @@
         </div>
     </x-slot>
 
-    <div class="py-4">
+    <div class="py-4" data-product-edit-page>
         <div class="mx-auto w-full max-w-6xl px-3 sm:px-4 lg:px-6">
             <div class="bg-white shadow-sm sm:rounded-lg">
                 <div class="p-4 sm:p-5">
@@ -284,7 +284,6 @@
                                             alt="Pré-visualização"
                                             class="h-full w-full object-cover"
                                             loading="lazy"
-                                            onerror="this.onerror=null;this.src='https://picsum.photos/seed/placeholder/640/640';"
                                         >
                                     </div>
 
@@ -331,85 +330,3 @@
         </div> {{-- /container --}}
     </div>
 </x-app-layout>
-
-<script>
-    (() => {
-        const classSelect = document.getElementById('catalog_class_id');
-        const subclassSelect = document.getElementById('catalog_subclass_id');
-        const pizzaSizesBox = document.getElementById('pizza_sizes_box');
-        const inputUrl = document.getElementById('product_image_url');
-        const inputFile = document.getElementById('product_image_file');
-        const preview = document.getElementById('product_image_preview');
-        const placeholder = 'https://picsum.photos/seed/placeholder/640/640';
-
-        if (!inputUrl || !preview) return;
-
-        const normalizeUrl = (value) => {
-            const raw = (value || '').trim();
-            if (!raw) return '';
-            if (/^www\./i.test(raw)) return `https://${raw}`;
-            return raw;
-        };
-
-        const updatePreviewFromUrl = () => {
-            const normalized = normalizeUrl(inputUrl.value);
-            if (normalized !== '' && normalized !== inputUrl.value) {
-                inputUrl.value = normalized;
-            }
-
-            preview.src = normalized || placeholder;
-        };
-
-        inputUrl.addEventListener('input', updatePreviewFromUrl);
-        inputUrl.addEventListener('paste', () => setTimeout(updatePreviewFromUrl, 0));
-        inputUrl.addEventListener('blur', updatePreviewFromUrl);
-
-        if (inputFile) {
-            inputFile.addEventListener('change', (event) => {
-                const file = event.target.files?.[0];
-                if (!file) return;
-                preview.src = URL.createObjectURL(file);
-            });
-        }
-
-        preview.addEventListener('error', () => {
-            preview.src = placeholder;
-        });
-
-        const syncCatalogControls = () => {
-            if (!classSelect || !subclassSelect || !pizzaSizesBox) {
-                return;
-            }
-
-            const selectedClassId = classSelect.value;
-            const selectedOption = classSelect.options[classSelect.selectedIndex];
-            const selectedSlug = selectedOption?.dataset?.slug ?? '';
-
-            Array.from(subclassSelect.options).forEach((option, index) => {
-                if (index === 0) {
-                    option.hidden = false;
-                    return;
-                }
-
-                const optionClassId = option.dataset.classId;
-                const visible = !!selectedClassId && optionClassId === selectedClassId;
-                option.hidden = !visible;
-
-                if (!visible && option.selected) {
-                    subclassSelect.value = '';
-                }
-            });
-
-            pizzaSizesBox.classList.toggle('hidden', selectedSlug !== 'pizzas');
-        };
-
-        if (classSelect) {
-            classSelect.addEventListener('change', syncCatalogControls);
-            syncCatalogControls();
-        }
-
-        if ((inputUrl.value || '').trim() !== '') {
-            updatePreviewFromUrl();
-        }
-    })();
-</script>

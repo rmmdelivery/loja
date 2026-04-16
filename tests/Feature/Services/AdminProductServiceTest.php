@@ -1,7 +1,9 @@
 <?php
 
 use App\Models\Organization;
+use App\Models\CatalogClass;
 use App\Models\Product;
+use App\Models\ProductAdditional;
 use App\Models\Unit;
 use App\Services\AdminProductService;
 
@@ -82,4 +84,62 @@ it('updates and deletes product', function () {
     $service->delete($product->fresh(), $organization->id, $unit->id);
 
     expect(Product::query()->count())->toBe(0);
+});
+
+it('persists additionals by catalog class during product creation', function () {
+    $service = app(AdminProductService::class);
+
+    $organization = Organization::create([
+        'name' => 'Org Adicionais',
+        'slug' => 'org-adicionais',
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $unit = Unit::create([
+        'organization_id' => $organization->id,
+        'name' => 'Centro',
+        'slug' => 'centro',
+        'is_headquarters' => true,
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $catalogClass = CatalogClass::create([
+        'organization_id' => $organization->id,
+        'unit_id' => $unit->id,
+        'name' => 'Pizza',
+        'slug' => 'pizza',
+        'sort_order' => 10,
+        'active' => true,
+        'is_system' => false,
+    ]);
+
+    $service->create(
+        [
+            'organization_id' => $organization->id,
+            'unit_id' => $unit->id,
+            'catalog_class_id' => $catalogClass->id,
+            'name' => 'Calabresa',
+            'sku' => 'PIZ-01',
+            'description' => 'Pizza de teste',
+            'price' => 49.90,
+            'cost_price' => 20.00,
+            'active' => 1,
+        ],
+        null,
+        $organization->id,
+        $unit->id,
+        [],
+        [
+            (string) $catalogClass->id => [
+                ['name' => 'Borda', 'price' => '12.50'],
+                ['name' => 'Queijo extra', 'price' => '8.00'],
+            ],
+        ],
+        [$catalogClass->id],
+    );
+
+    expect(ProductAdditional::query()->count())->toBe(2)
+        ->and(ProductAdditional::query()->orderBy('sort_order')->pluck('name')->all())->toBe(['Borda', 'Queijo extra']);
 });

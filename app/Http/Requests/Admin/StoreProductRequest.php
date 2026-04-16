@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\CatalogClass;
+use App\Models\ProductAdditional;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -35,20 +36,67 @@ class StoreProductRequest extends FormRequest
             'sizes.broto' => ['nullable', 'numeric', 'min:0'],
             'sizes.normal' => ['nullable', 'numeric', 'min:0'],
             'sizes.gigante' => ['nullable', 'numeric', 'min:0'],
+            'extra_category_ids' => ['nullable', 'array'],
+            'extra_category_ids.*' => ['integer', 'exists:catalog_classes,id'],
+            'extras' => ['nullable', 'array'],
+            'extras.*' => ['nullable', 'array'],
+            'extras.*.*.name' => ['nullable', 'string', 'max:20', 'required_with:extras.*.*.price'],
+            'extras.*.*.price' => ['nullable', 'numeric', 'min:0', 'max:999', 'required_with:extras.*.*.name'],
         ];
     }
 
     protected function prepareForValidation(): void
     {
         $imageUrl = trim((string) $this->input('image_url', ''));
+        $sizes = (array) $this->input('sizes', []);
+        $extras = (array) $this->input('extras', []);
 
         if ($imageUrl !== '' && str_starts_with(strtolower($imageUrl), 'www.')) {
             $imageUrl = 'https://' . $imageUrl;
         }
 
+        foreach (['broto', 'normal', 'gigante'] as $sizeCode) {
+            if (array_key_exists($sizeCode, $sizes)) {
+                $sizes[$sizeCode] = $this->normalizeDecimalInput($sizes[$sizeCode]);
+            }
+        }
+
+        foreach ($extras as $catalogClassId => $rows) {
+            if (!is_array($rows)) {
+                continue;
+            }
+
+            foreach ($rows as $index => $row) {
+                if (!is_array($row) || !array_key_exists('price', $row)) {
+                    continue;
+                }
+
+                $extras[$catalogClassId][$index]['price'] = $this->normalizeDecimalInput($row['price']);
+            }
+        }
+
         $this->merge([
+            'price' => $this->normalizeDecimalInput($this->input('price')),
+            'cost_price' => $this->normalizeDecimalInput($this->input('cost_price')),
             'image_url' => $imageUrl !== '' ? $imageUrl : null,
+            'sizes' => $sizes,
+            'extras' => $extras,
         ]);
+    }
+
+    private function normalizeDecimalInput(mixed $value): mixed
+    {
+        if (!is_string($value)) {
+            return $value;
+        }
+
+        $normalized = trim($value);
+
+        if ($normalized === '') {
+            return $value;
+        }
+
+        return str_replace(',', '.', $normalized);
     }
 
     protected function failedValidation(Validator $validator): void
@@ -65,6 +113,24 @@ class StoreProductRequest extends FormRequest
             ])
             ->orderBy('name')
             ->get();
+
+        $storedAdditionals = ProductAdditional::query()
+            ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+            ->where('active', true)
+            ->orderBy('catalog_class_id')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get(['catalog_class_id', 'name', 'price'])
+            ->groupBy(fn (ProductAdditional $additional): string => (string) $additional->catalog_class_id)
+            ->map(static function ($items): array {
+                return $items->map(static function (ProductAdditional $additional): array {
+                    return [
+                        'name' => (string) $additional->name,
+                        'price' => number_format((float) $additional->price, 2, '.', ''),
+                    ];
+                })->values()->all();
+            })
+            ->all();
 
         $errorBag = new ViewErrorBag();
         $errorBag->put('default', $validator->errors());
@@ -94,6 +160,7 @@ class StoreProductRequest extends FormRequest
         throw new HttpResponseException(
             response()->view('adm.produtos.create', [
                 'classes' => $classes,
+                'storedAdditionals' => $storedAdditionals,
                 'errors' => $errorBag,
                 'errorMessage' => 'Confira os campos obrigatórios do produto.',
                 'debugError' => implode("\n", $validator->errors()->all()),

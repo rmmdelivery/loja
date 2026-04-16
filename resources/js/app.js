@@ -2,6 +2,8 @@ import './bootstrap';
 import { initCatalogStructurePage } from './actions/catalog-structure';
 import { initCartPage } from './actions/cart';
 import { initPixPage } from './actions/pix';
+import { initProductCreatePage } from './actions/product-create';
+import { initProductEditPage } from './actions/product-edit';
 import { initReportsPage } from './actions/reports';
 import { initUiActions } from './actions/ui';
 import { initWelcomePage } from './actions/welcome';
@@ -24,6 +26,8 @@ function initFrontend() {
 		safeInit(initCatalogStructurePage);
 	safeInit(initCartPage);
 	safeInit(initPixPage);
+	safeInit(initProductCreatePage);
+	safeInit(initProductEditPage);
 	safeInit(initReportsPage);
 	safeInit(initUiActions);
 	safeInit(initWelcomePage);

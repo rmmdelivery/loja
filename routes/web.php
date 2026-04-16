@@ -392,6 +392,8 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
         Route::post('/produtos', [AdminProductController::class, 'store']);
         Route::post('/produtos/create', [AdminProductController::class, 'store'])
             ->name('produtos.store');
+        Route::post('/produtos/adicionais', [AdminProductController::class, 'storeAdditionals'])
+            ->name('produtos.additionals.store');
 
         Route::resource('produtos', AdminProductController::class)
             ->except(['store'])

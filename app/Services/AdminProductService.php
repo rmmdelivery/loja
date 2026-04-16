@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\CatalogClass;
 use App\Models\Product;
+use App\Models\ProductAdditional;
 use DomainException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
@@ -51,8 +52,18 @@ class AdminProductService
     /**
      * @param array<string, mixed> $data
      * @param array<string, float> $sizes
+     * @param array<string, mixed> $extras
+     * @param array<int, int|string> $extraCatalogClassIds
      */
-    public function create(array $data, ?UploadedFile $image, int $organizationId, int $unitId, array $sizes = []): Product
+    public function create(
+        array $data,
+        ?UploadedFile $image,
+        int $organizationId,
+        int $unitId,
+        array $sizes = [],
+        array $extras = [],
+        array $extraCatalogClassIds = []
+    ): Product
     {
         $data['active'] = (bool) ($data['active'] ?? false);
         $data['cost_price'] = $this->normalizeMoney($data['cost_price'] ?? 0);
@@ -65,10 +76,22 @@ class AdminProductService
             $data['image_path'] = $this->storeProductImage($image, $organizationId, $unitId, (string) $data['name']);
         }
 
-        return DB::transaction(function () use ($data, $sizes): Product {
+        return DB::transaction(function () use ($data, $sizes, $extras, $extraCatalogClassIds, $organizationId, $unitId): Product {
             $product = Product::create($data);
             $this->syncSizes($product, $sizes);
+            $this->syncAdditionals($extras, $extraCatalogClassIds, $organizationId, $unitId);
             return $product;
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $extras
+     * @param array<int, int|string> $extraCatalogClassIds
+     */
+    public function storeAdditionals(array $extras, array $extraCatalogClassIds, int $organizationId, int $unitId): void
+    {
+        DB::transaction(function () use ($extras, $extraCatalogClassIds, $organizationId, $unitId): void {
+            $this->syncAdditionals($extras, $extraCatalogClassIds, $organizationId, $unitId);
         });
     }
 
@@ -202,6 +225,90 @@ class AdminProductService
         }
 
         return (float) $value;
+    }
+
+    /**
+     * @param array<string, mixed> $extras
+     * @param array<int, int|string> $submittedCatalogClassIds
+     */
+    private function syncAdditionals(array $extras, array $submittedCatalogClassIds, int $organizationId, int $unitId): void
+    {
+        $catalogClassIds = collect($submittedCatalogClassIds)
+            ->map(static fn ($value): int => (int) $value)
+            ->filter(static fn (int $value): bool => $value > 0)
+            ->unique()
+            ->values();
+
+        if ($catalogClassIds->isEmpty()) {
+            return;
+        }
+
+        $validCatalogClassIds = CatalogClass::query()
+            ->tenant($organizationId, $unitId)
+            ->whereIn('id', $catalogClassIds)
+            ->pluck('id')
+            ->map(static fn ($value): int => (int) $value)
+            ->all();
+
+        foreach ($validCatalogClassIds as $catalogClassId) {
+            $rows = $this->normalizeAdditionalRows($extras[(string) $catalogClassId] ?? $extras[$catalogClassId] ?? []);
+
+            ProductAdditional::query()
+                ->tenant($organizationId, $unitId)
+                ->where('catalog_class_id', $catalogClassId)
+                ->delete();
+
+            foreach ($rows as $index => $row) {
+                ProductAdditional::create([
+                    'organization_id' => $organizationId,
+                    'unit_id' => $unitId,
+                    'catalog_class_id' => $catalogClassId,
+                    'name' => $row['name'],
+                    'price' => $row['price'],
+                    'sort_order' => ($index + 1) * 10,
+                    'active' => true,
+                ]);
+            }
+        }
+    }
+
+    /**
+     * @param mixed $rows
+     * @return array<int, array{name: string, price: float}>
+     */
+    private function normalizeAdditionalRows(mixed $rows): array
+    {
+        if (!is_array($rows)) {
+            return [];
+        }
+
+        $normalized = [];
+
+        foreach (array_values($rows) as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $name = trim((string) ($row['name'] ?? ''));
+            $price = $row['price'] ?? null;
+
+            if ($name === '' || $price === null || $price === '') {
+                continue;
+            }
+
+            $numericPrice = round((float) $price, 2);
+
+            if ($numericPrice < 0 || $numericPrice > 999) {
+                continue;
+            }
+
+            $normalized[] = [
+                'name' => mb_substr($name, 0, 20),
+                'price' => $numericPrice,
+            ];
+        }
+
+        return $normalized;
     }
 
     public function delete(Product $product, int $organizationId, int $unitId): void

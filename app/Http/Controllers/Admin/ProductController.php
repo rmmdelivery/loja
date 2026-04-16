@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreProductAdditionalRequest;
 use App\Http\Requests\Admin\StoreProductRequest;
 use App\Http\Requests\Admin\UpdateProductRequest;
 use App\Models\CatalogClass;
 use App\Models\Product;
+use App\Models\ProductAdditional;
 use App\Services\AdminProductService;
 use App\Services\CatalogSetupService;
 use App\Support\Tenancy\TenantContext;
@@ -47,8 +49,10 @@ class ProductController extends Controller
 
     public function store(StoreProductRequest $request, TenantContext $tenantContext): \Symfony\Component\HttpFoundation\Response
     {
-        $data = $request->safe()->except(['sizes']);
+        $data = $request->safe()->except(['sizes', 'extras', 'extra_category_ids']);
         $sizes = $this->normalizeSizes($request->input('sizes', []));
+        $extras = (array) $request->input('extras', []);
+        $extraCategoryIds = array_values(array_map(static fn ($value): int => (int) $value, (array) $request->input('extra_category_ids', [])));
 
         try {
             $product = $this->adminProductService->create(
@@ -57,6 +61,8 @@ class ProductController extends Controller
                 $tenantContext->organizationId(),
                 $tenantContext->unitId(),
                 $sizes,
+                $extras,
+                $extraCategoryIds,
             );
 
             $submissionReport = $this->buildSubmissionReport($request, $tenantContext, 'sucesso', [
@@ -105,6 +111,68 @@ class ProductController extends Controller
                 $this->productCreateViewData($tenantContext),
                 [
                     'errorMessage' => 'Não foi possível criar o produto.',
+                    'debugError' => $this->formatDiagnosticMessage($e),
+                    'submissionReport' => $submissionReport,
+                ]
+            ), 422);
+        }
+    }
+
+    public function storeAdditionals(StoreProductAdditionalRequest $request, TenantContext $tenantContext): \Symfony\Component\HttpFoundation\Response
+    {
+        $extras = (array) $request->input('extras', []);
+        $extraCategoryIds = array_values(array_map(static fn ($value): int => (int) $value, (array) $request->input('extra_category_ids', [])));
+
+        try {
+            $this->adminProductService->storeAdditionals(
+                $extras,
+                $extraCategoryIds,
+                $tenantContext->organizationId(),
+                $tenantContext->unitId(),
+            );
+
+            $submissionReport = $this->buildSubmissionReport($request, $tenantContext, 'sucesso', [
+                'additionals' => [
+                    'catalog_class_ids' => $extraCategoryIds,
+                    'total_rows' => collect($extras)->sum(static fn ($rows) => is_array($rows) ? count($rows) : 0),
+                ],
+            ]);
+
+            session()->put('adm.products.last_submission_report', $submissionReport);
+            session()->put('adm.products.last_success_message', 'Adicionais salvos com sucesso!');
+            session()->forget(['adm.products.last_error_message', 'adm.products.last_debug_error']);
+
+            return response()->view('adm.produtos.create', array_merge(
+                $this->productCreateViewData($tenantContext),
+                [
+                    'successMessage' => 'Adicionais salvos com sucesso!',
+                    'submissionReport' => $submissionReport,
+                ]
+            ), 201);
+        } catch (\Throwable $e) {
+            Log::error('Erro ao salvar adicionais', [
+                'exception' => $e::class,
+                'error' => $e->getMessage(),
+                'organization_id' => $tenantContext->organizationId(),
+                'unit_id' => $tenantContext->unitId(),
+                'payload' => $request->except(['_token']),
+            ]);
+
+            $submissionReport = $this->buildSubmissionReport($request, $tenantContext, 'erro', [
+                'exception' => $e::class,
+                'message' => $e->getMessage(),
+                'file' => basename($e->getFile()) . ':' . $e->getLine(),
+            ]);
+
+            session()->put('adm.products.last_submission_report', $submissionReport);
+            session()->put('adm.products.last_error_message', 'Não foi possível salvar os adicionais.');
+            session()->put('adm.products.last_debug_error', $this->formatDiagnosticMessage($e));
+            session()->forget('adm.products.last_success_message');
+
+            return response()->view('adm.produtos.create', array_merge(
+                $this->productCreateViewData($tenantContext),
+                [
+                    'errorMessage' => 'Não foi possível salvar os adicionais.',
                     'debugError' => $this->formatDiagnosticMessage($e),
                     'submissionReport' => $submissionReport,
                 ]
@@ -231,7 +299,7 @@ class ProductController extends Controller
     }
 
     /**
-     * @return array{classes: \Illuminate\Database\Eloquent\Collection<int, CatalogClass>}
+     * @return array{classes: \Illuminate\Database\Eloquent\Collection<int, CatalogClass>, storedAdditionals: array<string, array<int, array{name: string, price: string}>>}
      */
     private function productCreateViewData(TenantContext $tenantContext): array
     {
@@ -252,8 +320,27 @@ class ProductController extends Controller
             ->orderBy('name')
             ->get();
 
+        $storedAdditionals = ProductAdditional::query()
+            ->tenant($organizationId, $unitId)
+            ->where('active', true)
+            ->orderBy('catalog_class_id')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get(['catalog_class_id', 'name', 'price'])
+            ->groupBy(fn (ProductAdditional $additional): string => (string) $additional->catalog_class_id)
+            ->map(static function ($items): array {
+                return $items->map(static function (ProductAdditional $additional): array {
+                    return [
+                        'name' => (string) $additional->name,
+                        'price' => number_format((float) $additional->price, 2, '.', ''),
+                    ];
+                })->values()->all();
+            })
+            ->all();
+
         return [
             'classes' => $classes,
+            'storedAdditionals' => $storedAdditionals,
             'submissionReport' => session('adm.products.last_submission_report'),
             'successMessage' => session('adm.products.last_success_message'),
             'errorMessage' => session('adm.products.last_error_message'),

@@ -23,7 +23,7 @@
         </div>
     </x-slot>
 
-    <div class="py-4">
+    <div class="py-4" data-product-create-page>
         <div class="mx-auto w-full max-w-6xl px-3 sm:px-4 lg:px-6">
             @if (($successMessage ?? session('success')))
                 <div class="mb-4 rounded-lg bg-green-50 text-green-800 px-4 py-3 border border-green-200">
@@ -54,305 +54,529 @@
                 </div>
             @endif
 
+            @php
+                $extraCategoryOptions = collect($classes ?? [])
+                    ->map(static function ($class): array {
+                        return [
+                            'value' => (string) $class->id,
+                            'label' => (string) $class->name,
+                        ];
+                    })
+                    ->values()
+                    ->all();
+
+                $oldExtras = old('extras', request('extras', []));
+                $storedExtras = $storedAdditionals ?? [];
+                $defaultExtraCategory = (string) (data_get($extraCategoryOptions, '0.value') ?? '');
+
+                $normalizedExtras = collect($extraCategoryOptions)
+                    ->mapWithKeys(static function (array $option) use ($oldExtras, $storedExtras): array {
+                        $category = (string) ($option['value'] ?? '');
+                        $rows = data_get($oldExtras, $category, data_get($storedExtras, $category, []));
+
+                        if (!is_array($rows)) {
+                            $rows = [];
+                        }
+
+                        $normalizedRows = array_values(array_filter(array_map(static function ($row): ?array {
+                            if (!is_array($row)) {
+                                return null;
+                            }
+
+                            $name = trim((string) ($row['name'] ?? ''));
+                            $price = trim((string) ($row['price'] ?? ''));
+
+                            if ($name === '' && $price === '') {
+                                return null;
+                            }
+
+                            return [
+                                'name' => $name,
+                                'price' => $price,
+                            ];
+                        }, $rows)));
+
+                        return [$category => $normalizedRows];
+                    })
+                    ->all();
+            @endphp
+
             <div
                 x-data="{
+                    activeCard: 'products',
                     name: '',
                     price: 0,
                     cost: 0,
+                    categoryOptions: @js($extraCategoryOptions),
+                    extraCategory: @js($defaultExtraCategory),
+                    extraDraft: {
+                        name: '',
+                        price: '',
+                    },
+                    extras: @js($normalizedExtras),
                     get margin() {
                         const p = parseFloat(this.price) || 0;
                         const c = parseFloat(this.cost) || 0;
                         if (p <= 0) return 0;
                         return Math.max(0, ((p - c) / p) * 100).toFixed(2);
+                    },
+                    setActiveCard(card) {
+                        this.activeCard = card;
+                    },
+                    addExtra() {
+                        if (!this.extraCategory || !this.extras[this.extraCategory]) {
+                            return;
+                        }
+
+                        const name = this.extraDraft.name.trim();
+                        const price = String(this.extraDraft.price || '').trim();
+
+                        if (!name && !price) {
+                            return;
+                        }
+
+                        this.extras[this.extraCategory].push({ name, price });
+                        this.extraDraft = { name: '', price: '' };
+                    },
+                    removeExtra(category, index) {
+                        this.extras[category].splice(index, 1);
+                    },
+                    categoryLabel(category) {
+                        return this.categoryOptions.find((option) => option.value === category)?.label ?? category;
                     }
                 }"
-                class="bg-white overflow-hidden shadow-sm sm:rounded-lg"
+                class="space-y-4"
             >
-                <div class="p-4 sm:p-5">
-                    <form
-                        id="product-create-form"
-                        method="POST"
-                        action="{{ route('adm.produtos.store', absolute: false) }}"
-                        enctype="multipart/form-data"
-                        class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5"
-                    >
-                        @csrf
+                <form
+                    id="product-create-form"
+                    data-submission-form="product"
+                    method="POST"
+                    action="{{ route('adm.produtos.store', absolute: false) }}"
+                    enctype="multipart/form-data"
+                    class="space-y-4"
+                >
+                    @csrf
 
-                        {{-- Coluna esquerda (conteúdo principal) --}}
-                        <div class="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div class="md:col-span-2">
-                                <x-input-label value="Nome do produto" />
-                                <x-text-input
-                                    id="product_name"
-                                    name="name"
-                                    x-model="name"
-                                    type="text"
-                                    class="mt-1 block w-full"
-                                    required
-                                    autocomplete="off"
-                                    :value="old('name', request('name'))"
-                                />
-                                <x-input-error :messages="$errors->get('name')" class="mt-2" />
+                    <section class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm sm:rounded-lg">
+                        <button
+                            type="button"
+                            class="flex w-full items-start justify-between gap-4 px-4 py-4 text-left sm:px-5"
+                            @click="setActiveCard('products')"
+                        >
+                            <div>
+                                <p class="text-base font-semibold text-gray-900">Produtos</p>
+                                <p class="mt-1 text-sm text-gray-500">Formulário principal do produto, imagem e tamanhos.</p>
                             </div>
 
-                            <div>
-                                <x-input-label value="SKU" />
-                                <x-text-input
-                                    id="product_sku"
-                                    name="sku"
-                                    type="text"
-                                    class="mt-1 block w-full"
-                                    maxlength="100"
-                                    placeholder="Ex.: 12584"
-                                    autocomplete="off"
-                                    :value="old('sku', request('sku'))"
-                                />
-                                <x-input-error :messages="$errors->get('sku')" class="mt-2" />
+                            <div class="mt-1 flex h-8 w-8 items-center justify-center rounded-full border border-gray-200 text-gray-500 transition"
+                                 :class="activeCard === 'products' ? 'rotate-180 border-gray-900 text-gray-900' : ''">
+                                <svg viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5">
+                                    <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.512a.75.75 0 0 1-1.08 0L5.21 8.27a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
+                                </svg>
                             </div>
+                        </button>
 
-                            <div>
-                                <div class="flex items-center justify-between gap-3">
-                                    <x-input-label value="Classe" />
-                                    <a href="{{ route('adm.catalogo.estrutura.index', absolute: false) }}#nova-classe"
-                                       class="inline-flex items-center rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">
-                                        Cadastrar classe
-                                    </a>
-                                </div>
-                                <select
-                                    id="catalog_class_id"
-                                    name="catalog_class_id"
-                                    class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0"
-                                    required
-                                >
-                                    <option value="">Selecione</option>
-                                    @foreach(($classes ?? []) as $class)
-                                        <option
-                                            value="{{ $class->id }}"
-                                            data-slug="{{ $class->slug }}"
-                                            @selected((string) old('catalog_class_id', request('catalog_class_id')) === (string) $class->id)
+                        <div x-show="activeCard === 'products'" x-transition.opacity.duration.150ms class="border-t border-gray-100 px-4 py-4 sm:px-5 sm:py-5">
+                            <div class="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-3">
+                                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:col-span-2">
+                                    <div class="md:col-span-2">
+                                        <x-input-label value="Nome do produto" />
+                                        <x-text-input
+                                            id="product_name"
+                                            name="name"
+                                            x-model="name"
+                                            type="text"
+                                            class="mt-1 block w-full"
+                                            required
+                                            autocomplete="off"
+                                            :value="old('name', request('name'))"
+                                        />
+                                        <x-input-error :messages="$errors->get('name')" class="mt-2" />
+                                    </div>
+
+                                    <div>
+                                        <x-input-label value="SKU" />
+                                        <x-text-input
+                                            id="product_sku"
+                                            name="sku"
+                                            type="text"
+                                            class="mt-1 block w-full"
+                                            maxlength="100"
+                                            placeholder="Ex.: 12584"
+                                            autocomplete="off"
+                                            :value="old('sku', request('sku'))"
+                                        />
+                                        <x-input-error :messages="$errors->get('sku')" class="mt-2" />
+                                    </div>
+
+                                    <div>
+                                        <div class="flex items-center justify-between gap-3">
+                                            <x-input-label value="Classe" />
+                                            <a href="{{ route('adm.catalogo.estrutura.index', absolute: false) }}#nova-classe"
+                                               class="inline-flex items-center rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">
+                                                Cadastrar classe
+                                            </a>
+                                        </div>
+                                        <select
+                                            id="catalog_class_id"
+                                            name="catalog_class_id"
+                                            class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0"
+                                            required
                                         >
-                                            {{ $class->name }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                                <x-input-error :messages="$errors->get('catalog_class_id')" class="mt-2" />
-                            </div>
+                                            <option value="">Selecione</option>
+                                            @foreach(($classes ?? []) as $class)
+                                                <option
+                                                    value="{{ $class->id }}"
+                                                    data-slug="{{ $class->slug }}"
+                                                    @selected((string) old('catalog_class_id', request('catalog_class_id')) === (string) $class->id)
+                                                >
+                                                    {{ $class->name }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                        <x-input-error :messages="$errors->get('catalog_class_id')" class="mt-2" />
+                                    </div>
 
-                            <div>
-                                <div class="flex items-center justify-between gap-3">
-                                    <x-input-label value="Subclasse" />
-                                    <a href="{{ route('adm.catalogo.estrutura.index', absolute: false) }}#nova-subclasse"
-                                       class="inline-flex items-center rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">
-                                        Cadastrar subclasse
-                                    </a>
+                                    <div>
+                                        <div class="flex items-center justify-between gap-3">
+                                            <x-input-label value="Subclasse" />
+                                            <a href="{{ route('adm.catalogo.estrutura.index', absolute: false) }}#nova-subclasse"
+                                               class="inline-flex items-center rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">
+                                                Cadastrar subclasse
+                                            </a>
+                                        </div>
+                                        <select
+                                            id="catalog_subclass_id"
+                                            name="catalog_subclass_id"
+                                            class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0"
+                                        >
+                                            <option value="">Selecione (opcional)</option>
+                                            @foreach(($classes ?? []) as $class)
+                                                @foreach($class->subclasses as $subclass)
+                                                    <option
+                                                        value="{{ $subclass->id }}"
+                                                        data-class-id="{{ $class->id }}"
+                                                        @selected((string) old('catalog_subclass_id', request('catalog_subclass_id')) === (string) $subclass->id)
+                                                    >
+                                                        {{ $subclass->name }}
+                                                    </option>
+                                                @endforeach
+                                            @endforeach
+                                        </select>
+                                        <x-input-error :messages="$errors->get('catalog_subclass_id')" class="mt-2" />
+                                    </div>
+
+                                    <div>
+                                        <x-input-label value="Preço de venda (R$)" />
+                                        <x-text-input
+                                            id="product_price"
+                                            name="price"
+                                            x-model="price"
+                                            type="number"
+                                            min="0"
+                                            step="0.01"
+                                            inputmode="decimal"
+                                            class="mt-1 block w-full"
+                                            required
+                                            :value="old('price', request('price'))"
+                                        />
+                                        <x-input-error :messages="$errors->get('price')" class="mt-2" />
+                                    </div>
+
+                                    <div>
+                                        <x-input-label value="Custo (R$) — não aparece na vitrine" />
+                                        <x-text-input
+                                            id="product_cost_price"
+                                            name="cost_price"
+                                            x-model="cost"
+                                            type="number"
+                                            min="0"
+                                            step="0.01"
+                                            inputmode="decimal"
+                                            class="mt-1 block w-full"
+                                            :value="old('cost_price', request('cost_price'))"
+                                        />
+                                        <x-input-error :messages="$errors->get('cost_price')" class="mt-2" />
+                                    </div>
+
+                                    <div>
+                                        <x-input-label value="Margem estimada" />
+                                        <div class="mt-1 flex h-10 items-center rounded-md border border-gray-300 bg-gray-50 px-3 text-gray-700">
+                                            <span class="tabular-nums" x-text="margin + ' %'"></span>
+                                        </div>
+                                    </div>
+
+                                    <div class="md:col-span-2">
+                                        <x-input-label value="Descrição" />
+                                        <textarea
+                                            id="product_description"
+                                            name="description"
+                                            rows="5"
+                                            class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0"
+                                        >{{ old('description', request('description')) }}</textarea>
+                                        <x-input-error :messages="$errors->get('description')" class="mt-2" />
+                                    </div>
+
+                                    <div id="pizza_sizes_box" class="md:col-span-2 hidden rounded-lg border border-amber-200 bg-amber-50 p-3">
+                                        <p class="text-sm font-medium text-amber-900">Tamanhos da pizza</p>
+                                        <p class="mt-0.5 text-xs text-amber-800">Preencha apenas os tamanhos que deseja vender.</p>
+
+                                        <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                                            <div>
+                                                <x-input-label value="Broto (R$)" />
+                                                <x-text-input
+                                                    name="sizes[broto]"
+                                                    type="number"
+                                                    min="0"
+                                                    step="0.01"
+                                                    inputmode="decimal"
+                                                    class="mt-1 block w-full"
+                                                    :value="old('sizes.broto', data_get(request('sizes'), 'broto'))"
+                                                />
+                                                <x-input-error :messages="$errors->get('sizes.broto')" class="mt-2" />
+                                            </div>
+
+                                            <div>
+                                                <x-input-label value="Normal (R$)" />
+                                                <x-text-input
+                                                    name="sizes[normal]"
+                                                    type="number"
+                                                    min="0"
+                                                    step="0.01"
+                                                    inputmode="decimal"
+                                                    class="mt-1 block w-full"
+                                                    :value="old('sizes.normal', data_get(request('sizes'), 'normal'))"
+                                                />
+                                                <x-input-error :messages="$errors->get('sizes.normal')" class="mt-2" />
+                                            </div>
+
+                                            <div>
+                                                <x-input-label value="Gigante (R$)" />
+                                                <x-text-input
+                                                    name="sizes[gigante]"
+                                                    type="number"
+                                                    min="0"
+                                                    step="0.01"
+                                                    inputmode="decimal"
+                                                    class="mt-1 block w-full"
+                                                    :value="old('sizes.gigante', data_get(request('sizes'), 'gigante'))"
+                                                />
+                                                <x-input-error :messages="$errors->get('sizes.gigante')" class="mt-2" />
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="md:col-span-2">
+                                        <label class="flex items-center gap-2">
+                                            <input type="hidden" name="active" value="0">
+                                            <x-checkbox name="active" checked />
+                                            <span class="text-sm text-gray-700">Ativo (aparece na vitrine)</span>
+                                        </label>
+                                    </div>
                                 </div>
-                                <select
-                                    id="catalog_subclass_id"
-                                    name="catalog_subclass_id"
-                                    class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0"
-                                >
-                                    <option value="">Selecione (opcional)</option>
-                                    @foreach(($classes ?? []) as $class)
-                                        @foreach($class->subclasses as $subclass)
-                                            <option
-                                                value="{{ $subclass->id }}"
-                                                data-class-id="{{ $class->id }}"
-                                                @selected((string) old('catalog_subclass_id', request('catalog_subclass_id')) === (string) $subclass->id)
+
+                                <div class="lg:pl-2">
+                                    <div class="rounded-lg border border-dashed border-gray-300 p-3 lg:sticky lg:top-4">
+                                        <div class="aspect-square w-full overflow-hidden rounded-lg bg-gray-100">
+                                            <img
+                                                id="product_image_preview"
+                                                src="{{ old('image_url', request('image_url')) ?: 'https://picsum.photos/seed/placeholder/640/640' }}"
+                                                alt="Pré-visualização"
+                                                class="h-full w-full object-cover"
+                                                loading="lazy"
+                                                x-on:error="$event.target.src = 'https://picsum.photos/seed/placeholder/640/640'"
                                             >
-                                                {{ $subclass->name }}
-                                            </option>
-                                        @endforeach
-                                    @endforeach
-                                </select>
-                                <x-input-error :messages="$errors->get('catalog_subclass_id')" class="mt-2" />
-                            </div>
+                                        </div>
 
-                            <div>
-                                <x-input-label value="Preço de venda (R$)" />
-                                <x-text-input
-                                    id="product_price"
-                                    name="price"
-                                    x-model="price"
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    inputmode="decimal"
-                                    class="mt-1 block w-full"
-                                    required
-                                    :value="old('price', request('price'))"
-                                />
-                                <x-input-error :messages="$errors->get('price')" class="mt-2" />
-                            </div>
+                                        <div class="mt-3">
+                                            <x-input-label value="Upload de imagem" />
+                                            <input
+                                                id="product_image_file"
+                                                type="file"
+                                                name="image"
+                                                accept="image/*"
+                                                class="mt-1 block w-full text-sm file:mr-3 file:rounded-md file:border file:border-gray-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium hover:file:bg-gray-50"
+                                            >
+                                            <x-input-error :messages="$errors->get('image')" class="mt-2" />
+                                        </div>
 
-                            <div>
-                                <x-input-label value="Custo (R$) — não aparece na vitrine" />
-                                <x-text-input
-                                    id="product_cost_price"
-                                    name="cost_price"
-                                    x-model="cost"
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    inputmode="decimal"
-                                    class="mt-1 block w-full"
-                                    :value="old('cost_price', request('cost_price'))"
-                                />
-                                <x-input-error :messages="$errors->get('cost_price')" class="mt-2" />
-                            </div>
-
-                            <div>
-                                <x-input-label value="Margem estimada" />
-                                <div class="mt-1 h-10 flex items-center rounded-md border border-gray-300 px-3 text-gray-700 bg-gray-50">
-                                    <span class="tabular-nums" x-text="margin + ' %'"></span>
-                                </div>
-                            </div>
-
-                            <div class="md:col-span-2">
-                                <x-input-label value="Descrição" />
-                                <textarea
-                                    id="product_description"
-                                    name="description"
-                                    rows="5"
-                                    class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0"
-                                >{{ old('description', request('description')) }}</textarea>
-                                <x-input-error :messages="$errors->get('description')" class="mt-2" />
-                            </div>
-
-
-
-                            <div id="pizza_sizes_box" class="md:col-span-2 hidden rounded-lg border border-amber-200 bg-amber-50 p-3">
-                                <p class="text-sm font-medium text-amber-900">Tamanhos da pizza</p>
-                                <p class="text-xs text-amber-800 mt-0.5">Preencha apenas os tamanhos que deseja vender.</p>
-
-                                <div class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                    <div>
-                                        <x-input-label value="Broto (R$)" />
-                                        <x-text-input
-                                            name="sizes[broto]"
-                                            type="number"
-                                            min="0"
-                                            step="0.01"
-                                            inputmode="decimal"
-                                            class="mt-1 block w-full"
-                                            :value="old('sizes.broto', data_get(request('sizes'), 'broto'))"
-                                        />
-                                        <x-input-error :messages="$errors->get('sizes.broto')" class="mt-2" />
-                                    </div>
-
-                                    <div>
-                                        <x-input-label value="Normal (R$)" />
-                                        <x-text-input
-                                            name="sizes[normal]"
-                                            type="number"
-                                            min="0"
-                                            step="0.01"
-                                            inputmode="decimal"
-                                            class="mt-1 block w-full"
-                                            :value="old('sizes.normal', data_get(request('sizes'), 'normal'))"
-                                        />
-                                        <x-input-error :messages="$errors->get('sizes.normal')" class="mt-2" />
-                                    </div>
-
-                                    <div>
-                                        <x-input-label value="Gigante (R$)" />
-                                        <x-text-input
-                                            name="sizes[gigante]"
-                                            type="number"
-                                            min="0"
-                                            step="0.01"
-                                            inputmode="decimal"
-                                            class="mt-1 block w-full"
-                                            :value="old('sizes.gigante', data_get(request('sizes'), 'gigante'))"
-                                        />
-                                        <x-input-error :messages="$errors->get('sizes.gigante')" class="mt-2" />
+                                        <div class="mt-3">
+                                            <x-input-label value="ou URL da imagem" />
+                                            <x-text-input
+                                                id="product_image_url"
+                                                name="image_url"
+                                                type="text"
+                                                class="mt-1 block w-full"
+                                                placeholder="https://..."
+                                                inputmode="url"
+                                                autocomplete="off"
+                                                :value="old('image_url', request('image_url'))"
+                                            />
+                                            <x-input-error :messages="$errors->get('image_url')" class="mt-2" />
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-
-                            <div class="md:col-span-2">
-                                <label class="flex items-center gap-2">
-                                    <input type="hidden" name="active" value="0">
-                                    <x-checkbox name="active" checked />
-                                    <span class="text-sm text-gray-700">Ativo (aparece na vitrine)</span>
-                                </label>
                             </div>
                         </div>
+                    </section>
 
-                        {{-- Coluna direita (mídia / ações) --}}
-                        <div class="lg:pl-2">
-                            <div class="rounded-lg border border-dashed border-gray-300 p-3 lg:sticky lg:top-4">
-                                <div class="aspect-square w-full overflow-hidden rounded-lg bg-gray-100">
-                                    <img
-                                        id="product_image_preview"
-                                        src="{{ old('image_url', request('image_url')) ?: 'https://picsum.photos/seed/placeholder/640/640' }}"
-                                        alt="Pré-visualização"
-                                        class="h-full w-full object-cover"
-                                        loading="lazy"
-                                        x-on:error="$event.target.src = 'https://picsum.photos/seed/placeholder/640/640'"
-                                    >
-                                </div>
+                    <div class="flex flex-col gap-2 xs:flex-row xs:items-center">
+                        <x-primary-button class="w-full justify-center xs:w-auto">Salvar produto</x-primary-button>
+                        <a href="{{ route('adm.produtos.index', absolute: false) }}"
+                           class="inline-flex w-full justify-center rounded-md border px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 xs:w-auto">
+                            Ver todos
+                        </a>
+                    </div>
+                </form>
 
-                                <div class="mt-3">
-                                    <x-input-label value="Upload de imagem" />
-                                    <input
-                                        id="product_image_file"
-                                        type="file"
-                                        name="image"
-                                        accept="image/*"
-                                        class="mt-1 block w-full text-sm file:mr-3 file:rounded-md file:border file:border-gray-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium hover:file:bg-gray-50"
-                                    >
-                                    <x-input-error :messages="$errors->get('image')" class="mt-2" />
-                                </div>
+                <form
+                    id="product-additionals-form"
+                    data-submission-form="additionals"
+                    method="POST"
+                    action="{{ route('adm.produtos.additionals.store', absolute: false) }}"
+                    class="space-y-4"
+                >
+                    @csrf
 
-                                <div class="mt-3">
-                                    <x-input-label value="ou URL da imagem" />
-                                    <x-text-input
-                                        id="product_image_url"
-                                        name="image_url"
-                                        type="text"
-                                        class="mt-1 block w-full"
-                                        placeholder="https://..."
-                                        inputmode="url"
-                                        autocomplete="off"
-                                        :value="old('image_url', request('image_url'))"
-                                    />
-                                    <x-input-error :messages="$errors->get('image_url')" class="mt-2" />
-                                </div>
+                    <section class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm sm:rounded-lg">
+                        <button
+                            type="button"
+                            class="flex w-full items-start justify-between gap-4 px-4 py-4 text-left sm:px-5"
+                            @click="setActiveCard('extras')"
+                        >
+                            <div>
+                                <p class="text-base font-semibold text-gray-900">Adicionais</p>
+                                <p class="mt-1 text-sm text-gray-500">Cadastre adicionais por categoria. Este card começa fechado.</p>
                             </div>
 
-                            <div class="mt-4 flex flex-col xs:flex-row items-stretch xs:items-center gap-2">
-                                <x-primary-button class="w-full xs:w-auto justify-center">Salvar produto</x-primary-button>
-                                <a href="{{ route('adm.produtos.index', absolute: false) }}"
-                                   class="w-full xs:w-auto inline-flex justify-center rounded-md border px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
-                                    Ver todos
-                                </a>
+                            <div class="mt-1 flex h-8 w-8 items-center justify-center rounded-full border border-gray-200 text-gray-500 transition"
+                                 :class="activeCard === 'extras' ? 'rotate-180 border-gray-900 text-gray-900' : ''">
+                                <svg viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5">
+                                    <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.512a.75.75 0 0 1-1.08 0L5.21 8.27a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
+                                </svg>
+                            </div>
+                        </button>
+
+                        <div x-show="activeCard === 'extras'" x-transition.opacity.duration.150ms class="border-t border-gray-100 px-4 py-4 sm:px-5 sm:py-5">
+                            <div class="space-y-4">
+                                <div class="grid grid-cols-1 gap-3 xl:grid-cols-[220px_minmax(0,1fr)] xl:items-center">
+                                    <div>
+                                        <x-input-label value="Selecione" />
+                                        <select
+                                            x-model="extraCategory"
+                                            class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0"
+                                            x-bind:disabled="categoryOptions.length === 0"
+                                        >
+                                            <option value="">Selecione:</option>
+                                            <template x-for="option in categoryOptions" :key="option.value">
+                                                <option x-bind:value="option.value" x-text="option.label"></option>
+                                            </template>
+                                        </select>
+                                    </div>
+
+                                    <div>
+                                        <x-input-label value="Adicionar item" />
+                                        <div class="mt-1 flex flex-wrap items-center gap-2 xl:flex-nowrap">
+                                            <span class="shrink-0 text-sm text-gray-600">Nome do adicional:</span>
+                                            <x-text-input
+                                                type="text"
+                                                maxlength="20"
+                                                class="block min-w-0 flex-1"
+                                                placeholder="Nome"
+                                                x-model="extraDraft.name"
+                                            />
+
+                                            <span class="shrink-0 text-sm text-gray-600">Valor:</span>
+                                            <x-text-input
+                                                type="number"
+                                                min="0"
+                                                max="999"
+                                                step="0.01"
+                                                inputmode="decimal"
+                                                class="block w-28"
+                                                placeholder="999,00"
+                                                x-model="extraDraft.price"
+                                            />
+
+                                            <button
+                                                type="button"
+                                                class="inline-flex h-11 w-11 items-center justify-center rounded-md border border-gray-300 bg-white text-lg font-semibold text-gray-900 hover:bg-gray-50"
+                                                @click="addExtra()"
+                                                aria-label="Adicionar adicional"
+                                            >
+                                                +
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="rounded-lg border border-gray-200 bg-gray-50 p-4">
+                                    <div class="flex items-center justify-between gap-3">
+                                        <p class="text-sm font-semibold text-gray-900">
+                                            Lista: <span x-text="categoryLabel(extraCategory)"></span>
+                                        </p>
+                                        <span class="text-xs text-gray-500" x-text="extraCategory && extras[extraCategory] ? `${extras[extraCategory].length} item(ns)` : '0 item(ns)'"></span>
+                                    </div>
+
+                                    <ol class="mt-3 space-y-2 text-sm text-gray-700">
+                                        <template x-if="!extraCategory">
+                                            <li class="rounded-md border border-dashed border-gray-300 px-3 py-2 text-gray-500">
+                                                Selecione uma classe para visualizar os adicionais.
+                                            </li>
+                                        </template>
+
+                                        <template x-if="extraCategory && extras[extraCategory] && extras[extraCategory].length === 0">
+                                            <li class="rounded-md border border-dashed border-gray-300 px-3 py-2 text-gray-500">
+                                                Nenhum adicional cadastrado nesta classe.
+                                            </li>
+                                        </template>
+
+                                        <template x-for="(item, index) in (extraCategory && extras[extraCategory] ? extras[extraCategory] : [])" :key="`${extraCategory}-${index}`">
+                                            <li class="flex items-center justify-between gap-3 rounded-md border border-gray-200 bg-white px-3 py-2">
+                                                <div class="min-w-0">
+                                                    <span class="font-medium" x-text="`${index + 1}. ${item.name || 'Sem nome'}`"></span>
+                                                    <span class="ml-2 text-gray-500" x-text="item.price ? `R$ ${item.price}` : 'Sem valor'"></span>
+                                                </div>
+
+                                                <button
+                                                    type="button"
+                                                    class="inline-flex h-8 items-center justify-center rounded-md border border-gray-300 px-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
+                                                    @click="removeExtra(extraCategory, index)"
+                                                >
+                                                    Remover
+                                                </button>
+                                            </li>
+                                        </template>
+                                    </ol>
+                                </div>
+
+                                <template x-for="category in Object.keys(extras)" :key="`${category}-hidden`">
+                                    <div>
+                                        <input type="hidden" name="extra_category_ids[]" x-bind:value="category">
+                                        <template x-for="(item, index) in extras[category]" :key="`${category}-input-${index}`">
+                                            <div>
+                                                <input type="hidden" x-bind:name="`extras[${category}][${index}][name]`" x-bind:value="item.name">
+                                                <input type="hidden" x-bind:name="`extras[${category}][${index}][price]`" x-bind:value="item.price">
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+
+                                <div class="flex flex-col gap-2 xs:flex-row xs:items-center">
+                                    <x-primary-button class="w-full justify-center xs:w-auto">Salvar adicionais</x-primary-button>
+                                </div>
                             </div>
                         </div>
-                    </form>
-                </div>
+                    </section>
+                </form>
             </div>
 
-            <div class="mt-4 overflow-hidden rounded-lg bg-slate-900 text-slate-100 shadow-sm sm:rounded-lg">
-                <div class="border-b border-slate-700 px-4 py-3 sm:px-5">
-                    <h3 class="text-base font-semibold">Relatório do envio</h3>
-                    <p class="mt-1 text-sm text-slate-300">Este card mostra o retorno do cadastro para descobrir por que o produto não grava no banco.</p>
-                </div>
-
-                <div class="px-4 py-4 sm:px-5">
-                    <div id="submission-report-empty" class="text-sm text-slate-300 @if(!empty($submissionReport)) hidden @endif">
-                        Nenhum envio foi registrado ainda nesta tela.
-                    </div>
-
-                    <div id="submission-report-render" data-server-report='@json($submissionReport ?? null)' class="@if(empty($submissionReport)) hidden @endif space-y-3">
-                        <div id="submission-report-summary" class="grid grid-cols-1 gap-4 lg:grid-cols-3"></div>
-
-                        <div>
-                            <p class="mb-2 text-sm font-medium text-slate-300">Detalhes completos</p>
-                            <pre id="submission-report-json" class="overflow-x-auto rounded bg-slate-950 p-3 text-xs text-slate-100">@if(!empty($submissionReport)){{ json_encode($submissionReport, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}@endif</pre>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            @if(auth()->user()?->hasRole('desenvolvedor'))
+                <x-submission-report-card
+                    class="mt-4"
+                    :report="$submissionReport ?? null"
+                />
+            @endif
 
             {{-- Dicas de toque para mobile (opcional, não exibido em telas grandes) --}}
             <p class="mt-3 text-xs text-gray-500 sm:hidden">
@@ -361,204 +585,4 @@
         </div>
     </div>
 
-    <script>
-        (() => {
-            const classSelect = document.getElementById('catalog_class_id');
-            const subclassSelect = document.getElementById('catalog_subclass_id');
-            const pizzaSizesBox = document.getElementById('pizza_sizes_box');
-            const inputUrl = document.getElementById('product_image_url');
-            const inputFile = document.getElementById('product_image_file');
-            const preview = document.getElementById('product_image_preview');
-            const form = document.getElementById('product-create-form');
-            const reportEmpty = document.getElementById('submission-report-empty');
-            const reportRender = document.getElementById('submission-report-render');
-            const reportSummary = document.getElementById('submission-report-summary');
-            const reportJson = document.getElementById('submission-report-json');
-            const placeholder = 'https://picsum.photos/seed/placeholder/640/640';
-            const reportStorageKey = 'adm.products.lastSubmissionReport';
-            const serverReportRaw = reportRender?.dataset.serverReport ?? 'null';
-            let serverReport = null;
-
-            try {
-                serverReport = JSON.parse(serverReportRaw);
-            } catch (_) {
-                serverReport = null;
-            }
-
-            if (!inputUrl || !preview) return;
-
-            const normalizeUrl = (value) => {
-                const raw = (value || '').trim();
-                if (!raw) return '';
-                if (/^www\./i.test(raw)) return `https://${raw}`;
-                return raw;
-            };
-
-            const updatePreviewFromUrl = () => {
-                const normalized = normalizeUrl(inputUrl.value);
-                if (normalized !== '' && normalized !== inputUrl.value) {
-                    inputUrl.value = normalized;
-                }
-
-                preview.src = normalized || placeholder;
-            };
-
-            inputUrl.addEventListener('input', updatePreviewFromUrl);
-            inputUrl.addEventListener('paste', () => setTimeout(updatePreviewFromUrl, 0));
-            inputUrl.addEventListener('blur', updatePreviewFromUrl);
-
-            if (inputFile) {
-                inputFile.addEventListener('change', (event) => {
-                    const file = event.target.files?.[0];
-                    if (!file) return;
-                    preview.src = URL.createObjectURL(file);
-                });
-            }
-
-            preview.addEventListener('error', () => {
-                preview.src = placeholder;
-            });
-
-            const syncCatalogControls = () => {
-                if (!classSelect || !subclassSelect || !pizzaSizesBox) {
-                    return;
-                }
-
-                const selectedClassId = classSelect.value;
-                const selectedOption = classSelect.options[classSelect.selectedIndex];
-                const selectedSlug = selectedOption?.dataset?.slug ?? '';
-
-                Array.from(subclassSelect.options).forEach((option, index) => {
-                    if (index === 0) {
-                        option.hidden = false;
-                        return;
-                    }
-
-                    const optionClassId = option.dataset.classId;
-                    const visible = !!selectedClassId && optionClassId === selectedClassId;
-                    option.hidden = !visible;
-
-                    if (!visible && option.selected) {
-                        subclassSelect.value = '';
-                    }
-                });
-
-                pizzaSizesBox.classList.toggle('hidden', selectedSlug !== 'pizzas');
-            };
-
-            const escapeHtml = (value) => String(value ?? '-')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-
-            const renderReport = (report) => {
-                if (!report || !reportSummary || !reportJson || !reportEmpty || !reportRender) {
-                    return;
-                }
-
-                reportEmpty.classList.add('hidden');
-                reportRender.classList.remove('hidden');
-
-                const reachable = report?.database?.status?.reachable;
-                const pingError = report?.database?.status?.ping_error;
-
-                reportSummary.innerHTML = `
-                    <div class="space-y-2 text-sm">
-                        <div><span class="text-slate-400">Status:</span> <strong>${escapeHtml(report.status ?? '-')}</strong></div>
-                        <div><span class="text-slate-400">Data:</span> ${escapeHtml(report.timestamp ?? '-')}</div>
-                        <div><span class="text-slate-400">Ambiente:</span> ${escapeHtml(report.environment ?? '-')}</div>
-                        <div><span class="text-slate-400">URL:</span> ${escapeHtml(report.request?.url ?? '-')}</div>
-                        <div><span class="text-slate-400">Método:</span> ${escapeHtml(report.request?.method ?? '-')}</div>
-                    </div>
-                    <div class="space-y-2 text-sm">
-                        <div><span class="text-slate-400">Organização:</span> ${escapeHtml(report.tenant?.organization_id ?? '-')}</div>
-                        <div><span class="text-slate-400">Unidade:</span> ${escapeHtml(report.tenant?.unit_id ?? '-')}</div>
-                        <div><span class="text-slate-400">Conexão:</span> ${escapeHtml(report.database?.connection ?? '-')}</div>
-                        <div><span class="text-slate-400">Banco:</span> ${escapeHtml(report.database?.database ?? '-')}</div>
-                        <div><span class="text-slate-400">Host:</span> ${escapeHtml(report.database?.host ?? '-')}:${escapeHtml(report.database?.port ?? '-')}</div>
-                        <div><span class="text-slate-400">Banco acessível:</span> ${reachable === true ? 'sim' : reachable === false ? 'não' : '-'}</div>
-                    </div>
-                    <div class="space-y-2 text-sm">
-                        ${report.message ? `<div><span class="text-slate-400">Mensagem:</span><div class="mt-1 rounded bg-slate-800 px-3 py-2 text-amber-200">${escapeHtml(report.message)}</div></div>` : ''}
-                        ${pingError ? `<div><span class="text-slate-400">Erro de conexão:</span><div class="mt-1 rounded bg-slate-800 px-3 py-2 text-red-300">${escapeHtml(pingError)}</div></div>` : ''}
-                    </div>
-                `;
-
-                reportJson.textContent = JSON.stringify(report, null, 2);
-            };
-
-            const buildBrowserReport = () => {
-                if (!form) {
-                    return null;
-                }
-
-                const formData = new FormData(form);
-                const payload = {};
-
-                for (const [key, value] of formData.entries()) {
-                    if (key === '_token') {
-                        continue;
-                    }
-
-                    if (value instanceof File) {
-                        payload[key] = value.name ? {
-                            name: value.name,
-                            size: value.size,
-                            type: value.type,
-                        } : null;
-                        continue;
-                    }
-
-                    payload[key] = value;
-                }
-
-                return {
-                    timestamp: new Date().toLocaleString('pt-BR'),
-                    status: 'enviado pelo navegador; aguardando resposta do servidor',
-                    environment: 'browser',
-                    request: {
-                        url: window.location.href,
-                        method: form.method || 'POST',
-                        action: form.action,
-                        payload,
-                    },
-                };
-            };
-
-            if (classSelect) {
-                classSelect.addEventListener('change', syncCatalogControls);
-                syncCatalogControls();
-            }
-
-            if (form) {
-                form.addEventListener('submit', () => {
-                    const report = buildBrowserReport();
-
-                    if (report) {
-                        localStorage.setItem(reportStorageKey, JSON.stringify(report));
-                        renderReport(report);
-                    }
-                });
-            }
-
-            if (serverReport) {
-                localStorage.setItem(reportStorageKey, JSON.stringify(serverReport));
-                renderReport(serverReport);
-            } else {
-                const storedReport = localStorage.getItem(reportStorageKey);
-
-                if (storedReport) {
-                    try {
-                        renderReport(JSON.parse(storedReport));
-                    } catch (_) {
-                        localStorage.removeItem(reportStorageKey);
-                    }
-                }
-            }
-
-            updatePreviewFromUrl();
-        })();
-    </script>
 </x-app-layout>
