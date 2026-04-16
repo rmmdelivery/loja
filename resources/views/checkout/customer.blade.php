@@ -30,7 +30,20 @@
                         }
                     @endphp
 
-                    <form class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end" method="GET" action="{{ route('checkout.customer.create') }}">
+                    @if($activeAddressState === 'matched')
+                        <div class="mt-5 rounded-lg border border-gray-200 bg-gray-50 p-4 sm:hidden">
+                            <div>
+                                <span class="block text-xs font-medium uppercase tracking-wide text-gray-500">Nome</span>
+                                <span class="mt-1 block text-sm font-semibold text-gray-900">{{ $fullName }}</span>
+                            </div>
+                            <div class="mt-3">
+                                <span class="block text-xs font-medium uppercase tracking-wide text-gray-500">Celular</span>
+                                <span class="mt-1 block text-sm font-semibold text-gray-900">{{ $phone }}</span>
+                            </div>
+                        </div>
+                    @endif
+
+                    <form class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end {{ $activeAddressState === 'matched' ? 'hidden sm:grid' : '' }}" method="GET" action="{{ route('checkout.customer.create') }}">
                         <div>
                             <label for="lookup_full_name" class="block text-sm font-medium text-gray-700">Nome completo</label>
                             <input
