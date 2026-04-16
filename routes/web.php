@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Models\Product;
+use App\Models\ProductAdditional;
 use App\Models\Beverage;
 use App\Models\CatalogClass;
 use App\Models\DailyPromotion;
@@ -59,6 +60,7 @@ Route::get('/', function (TenantContext $tenantContext) {
             'categorias' => collect(),
             'bebidas' => collect(),
             'feedSections' => collect(),
+            'productAdditionalsByClass' => [],
             'promotion' => null,
             'promoProduct' => null,
             'promoBeverage' => null,
@@ -68,6 +70,11 @@ Route::get('/', function (TenantContext $tenantContext) {
     $produtos = Product::query()
         ->tenant($organizationId, $unitId)
         ->where('active', true)
+        ->with(['sizes' => fn ($query) => $query
+            ->where('active', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+        ])
         ->latest()
         ->take(10000)
         ->get();
@@ -78,6 +85,24 @@ Route::get('/', function (TenantContext $tenantContext) {
         ->latest()
         ->take(10000)
         ->get();
+
+    $productAdditionalsByClass = ProductAdditional::query()
+        ->tenant($organizationId, $unitId)
+        ->where('active', true)
+        ->orderBy('sort_order')
+        ->orderBy('name')
+        ->get(['id', 'catalog_class_id', 'name', 'price'])
+        ->groupBy(fn (ProductAdditional $additional): string => (string) $additional->catalog_class_id)
+        ->map(fn ($items) => $items
+            ->map(static fn (ProductAdditional $additional): array => [
+                'id' => (int) $additional->id,
+                'name' => $additional->name,
+                'price' => (float) $additional->price,
+            ])
+            ->values()
+            ->all()
+        )
+        ->all();
 
     $categorias = CatalogClass::query()
         ->tenant($organizationId, $unitId)
@@ -177,7 +202,7 @@ Route::get('/', function (TenantContext $tenantContext) {
     $promoProduct = $promotion?->products?->first();
     $promoBeverage = $promotion?->beverages?->first();
 
-    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'feedSections', 'promotion', 'promoProduct', 'promoBeverage'));
+    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'feedSections', 'productAdditionalsByClass', 'promotion', 'promoProduct', 'promoBeverage'));
 })->name('home')->middleware(['web', 'tenant.context']);
 
 // Página Welcome para clientes após registro
@@ -185,6 +210,11 @@ Route::get('/welcome', function (TenantContext $tenantContext) {
     $produtos = Product::query()
         ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
         ->where('active', true)
+        ->with(['sizes' => fn ($query) => $query
+            ->where('active', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+        ])
         ->latest()
         ->take(10000)
         ->get();
@@ -195,6 +225,24 @@ Route::get('/welcome', function (TenantContext $tenantContext) {
         ->latest()
         ->take(10000)
         ->get();
+
+    $productAdditionalsByClass = ProductAdditional::query()
+        ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+        ->where('active', true)
+        ->orderBy('sort_order')
+        ->orderBy('name')
+        ->get(['id', 'catalog_class_id', 'name', 'price'])
+        ->groupBy(fn (ProductAdditional $additional): string => (string) $additional->catalog_class_id)
+        ->map(fn ($items) => $items
+            ->map(static fn (ProductAdditional $additional): array => [
+                'id' => (int) $additional->id,
+                'name' => $additional->name,
+                'price' => (float) $additional->price,
+            ])
+            ->values()
+            ->all()
+        )
+        ->all();
 
     $categorias = CatalogClass::query()
         ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
@@ -294,7 +342,7 @@ Route::get('/welcome', function (TenantContext $tenantContext) {
     $promoProduct = $promotion?->products?->first();
     $promoBeverage = $promotion?->beverages?->first();
     
-    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'feedSections', 'promotion', 'promoProduct', 'promoBeverage'));
+    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'feedSections', 'productAdditionalsByClass', 'promotion', 'promoProduct', 'promoBeverage'));
 })->name('welcome');
 
 /*

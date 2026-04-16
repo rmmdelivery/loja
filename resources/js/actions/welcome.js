@@ -16,8 +16,28 @@ export function initWelcomePage() {
   const addButtons = Array.from(root.querySelectorAll('[data-add-to-cart]'));
   const searchInput = root.querySelector('[data-menu-search]');
   const emptyState = root.querySelector('[data-category-empty-state]');
+  const modalRoot = root.querySelector('[data-product-modal]');
+  const modalBackdrop = modalRoot?.querySelector('[data-modal-backdrop]') || null;
+  const modalImage = modalRoot?.querySelector('[data-modal-product-image]') || null;
+  const modalName = modalRoot?.querySelector('[data-modal-product-name]') || null;
+  const modalDescription = modalRoot?.querySelector('[data-modal-product-description]') || null;
+  const modalSizeOptions = modalRoot?.querySelector('[data-modal-size-options]') || null;
+  const modalAdditionalOptions = modalRoot?.querySelector('[data-modal-additional-options]') || null;
+  const modalTotalPrice = modalRoot?.querySelector('[data-modal-total-price]') || null;
+  const modalSelectionSummary = modalRoot?.querySelector('[data-modal-selection-summary]') || null;
+  const modalConfirm = modalRoot?.querySelector('[data-modal-confirm]') || null;
 
   let activeCategoryId = String(categoryButtons[0]?.getAttribute('data-category-filter') || 'all');
+  const currencyFormatter = new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+  });
+  const modalState = {
+    button: null,
+    config: null,
+    sizeId: '',
+    additionalId: 'none',
+  };
 
   function normalizeText(value) {
     return String(value || '')
@@ -25,6 +45,169 @@ export function initWelcomePage() {
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
       .trim();
+  }
+
+  function escapeHtml(value) {
+    return String(value || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function formatCurrency(value) {
+    return currencyFormatter.format(Number(value || 0));
+  }
+
+  function parseJsonValue(value) {
+    if (!value) {
+      return null;
+    }
+
+    try {
+      const parsed = JSON.parse(value);
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function normalizeOption(option) {
+    if (!option || typeof option !== 'object') {
+      return null;
+    }
+
+    return {
+      id: String(option.id ?? ''),
+      name: String(option.name ?? ''),
+      price: Number(option.price ?? 0),
+    };
+  }
+
+  function readButtonSelection(button) {
+    return parseJsonValue(button?.dataset.selection || '');
+  }
+
+  function getNoneAdditionalOption() {
+    return {
+      id: 'none',
+      name: 'Sem adicional',
+      price: 0,
+    };
+  }
+
+  function readProductConfig(button) {
+    const parsed = parseJsonValue(button?.dataset.productConfig || '');
+
+    if (!parsed) {
+      return null;
+    }
+
+    const basePrice = Number(parsed.basePrice ?? parsed.defaultDisplayPrice ?? 0);
+    const sizes = Array.isArray(parsed.sizes)
+      ? parsed.sizes.map((option) => normalizeOption(option)).filter(Boolean)
+      : [];
+    const normalizedSizes = sizes.length > 0
+      ? sizes
+      : [{
+          id: 'base',
+          name: 'Tamanho padrao',
+          price: basePrice,
+        }];
+
+    return {
+      id: String(parsed.id ?? ''),
+      name: String(parsed.name ?? 'Produto'),
+      description: String(parsed.description ?? ''),
+      image: String(parsed.image ?? ''),
+      basePrice,
+      defaultDisplayPrice: Number(parsed.defaultDisplayPrice ?? basePrice),
+      sizes: normalizedSizes,
+      additionals: Array.isArray(parsed.additionals)
+        ? parsed.additionals.map((option) => normalizeOption(option)).filter(Boolean)
+        : [],
+    };
+  }
+
+  function findOptionById(options, optionId) {
+    return options.find((option) => String(option.id) === String(optionId)) || null;
+  }
+
+  function getSelectionLabel(selection) {
+    if (!selection) {
+      return '';
+    }
+
+    const parts = [];
+
+    if (selection.sizeName) {
+      parts.push(selection.sizeName);
+    }
+
+    if (selection.additionalName) {
+      parts.push(selection.additionalName === 'Sem adicional' ? selection.additionalName : `+ ${selection.additionalName}`);
+    } else {
+      parts.push('Sem adicional');
+    }
+
+    return parts.join(' • ');
+  }
+
+  function syncSelectionSummary(button) {
+    const summary = button?.closest('[data-product-card]')?.querySelector('[data-selected-summary]');
+
+    if (!summary) {
+      return;
+    }
+
+    const quantity = Number(button.dataset.quantity || 0);
+    const selection = readButtonSelection(button);
+    const label = quantity > 0 ? getSelectionLabel(selection) : '';
+
+    summary.innerHTML = label === ''
+      ? ''
+      : `${escapeHtml(label)} <span class="text-orange-500/80 underline underline-offset-2">Editar</span>`;
+    summary.classList.toggle('hidden', label === '');
+  }
+
+  function syncPriceDisplay(button) {
+    const priceDisplay = button?.closest('[data-product-card]')?.querySelector('[data-price-display]');
+
+    if (!priceDisplay) {
+      return;
+    }
+
+    const quantity = Number(button.dataset.quantity || 0);
+    const selection = readButtonSelection(button);
+    const defaultLabel = String(priceDisplay.getAttribute('data-default-price-label') || priceDisplay.textContent || '').trim();
+
+    if (quantity <= 0 || !selection || Number(selection.unitPrice || 0) <= 0) {
+      priceDisplay.textContent = defaultLabel;
+      return;
+    }
+
+    priceDisplay.textContent = formatCurrency(selection.unitPrice);
+  }
+
+  function storeButtonSelection(button, selection) {
+    if (!button) {
+      return;
+    }
+
+    button.dataset.selection = JSON.stringify(selection);
+    syncSelectionSummary(button);
+    syncPriceDisplay(button);
+  }
+
+  function clearButtonSelection(button) {
+    if (!button) {
+      return;
+    }
+
+    delete button.dataset.selection;
+    syncSelectionSummary(button);
+    syncPriceDisplay(button);
   }
 
   function setCategoryButtonState(button, isActive) {
@@ -82,14 +265,171 @@ export function initWelcomePage() {
     }
 
     const quantity = Math.max(0, nextQuantity);
+
+    if (quantity === 0) {
+      clearButtonSelection(button);
+    }
+
     button.dataset.quantity = String(quantity);
     renderButton(button);
     syncCartCount();
+    syncSelectionSummary(button);
+    syncPriceDisplay(button);
+  }
+
+  function getModalAdditionalOptions() {
+    return [getNoneAdditionalOption(), ...(modalState.config?.additionals || [])];
+  }
+
+  function renderChoiceOption(groupName, option, checked) {
+    const price = Number(option.price || 0);
+    const priceLabel = price > 0 ? `+${Math.round(price) === price ? price : formatCurrency(price).replace('R$', '').trim()}` : option.id === 'none' ? 'padrao' : 'sem custo';
+    const priceClass = price > 0 ? 'text-orange-600' : option.id === 'none' ? 'text-gray-400/70 text-[10px]' : 'text-gray-400';
+
+    return [
+      `<button type="button" data-choice-option data-choice-group="${groupName}" data-choice-value="${escapeHtml(option.id)}" class="flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left transition `,
+      checked ? 'border-orange-500 bg-orange-50' : 'border-gray-200 bg-white hover:border-orange-200 hover:bg-orange-50/40',
+      `" aria-pressed="${checked ? 'true' : 'false'}">`,
+      `<span class="flex min-w-0 items-center gap-2.5"><span class="inline-flex h-4 w-4 items-center justify-center rounded-full border ${checked ? 'border-orange-500 bg-orange-500' : 'border-gray-300 bg-white'}"><span class="h-1.5 w-1.5 rounded-full bg-white ${checked ? '' : 'hidden'}"></span></span><span class="min-w-0"><span class="block text-sm font-bold leading-tight text-gray-900">${escapeHtml(option.name)}</span></span></span>`,
+      `<span class="whitespace-nowrap font-extrabold ${priceClass}">${escapeHtml(priceLabel)}</span>`,
+      '</button>',
+    ].join('');
+  }
+
+  function renderModalOptions() {
+    if (!modalState.config || !modalSizeOptions || !modalAdditionalOptions) {
+      return;
+    }
+
+    modalSizeOptions.innerHTML = modalState.config.sizes
+      .map((option) => renderChoiceOption('welcome-product-size', option, String(option.id) === String(modalState.sizeId)))
+      .join('');
+
+    modalAdditionalOptions.innerHTML = getModalAdditionalOptions()
+      .map((option) => renderChoiceOption('welcome-product-additional', option, String(option.id) === String(modalState.additionalId)))
+      .join('');
+
+    const additionalSection = modalRoot?.querySelector('[data-modal-additional-section]') || null;
+    if (additionalSection) {
+      additionalSection.classList.toggle('hidden', getModalAdditionalOptions().length === 0);
+    }
+  }
+
+  function updateModalSummary() {
+    if (!modalState.config || !modalTotalPrice || !modalSelectionSummary || !modalConfirm) {
+      return;
+    }
+
+    const selectedSize = findOptionById(modalState.config.sizes, modalState.sizeId) || null;
+    const selectedAdditional = findOptionById(getModalAdditionalOptions(), modalState.additionalId) || getNoneAdditionalOption();
+    const total = Number(selectedSize?.price || 0) + Number(selectedAdditional?.price || 0);
+    const selectionText = selectedAdditional?.id === 'none'
+      ? `${selectedSize?.name || 'Selecione um tamanho'} • Sem adicional`
+      : `${selectedSize?.name || 'Selecione um tamanho'} • + ${selectedAdditional.name}`;
+
+    modalTotalPrice.textContent = formatCurrency(total);
+    modalSelectionSummary.textContent = selectionText;
+    modalConfirm.disabled = !selectedSize;
+    modalConfirm.textContent = `Adicionar • ${formatCurrency(total)}`;
+  }
+
+  function getDefaultSizeId(config) {
+    const giantOption = config.sizes.find((option) => normalizeText(option.name).includes('gigante'));
+    return String((giantOption || config.sizes[0] || {}).id || '');
+  }
+
+  function openProductModal(button) {
+    const config = readProductConfig(button);
+
+    if (!config || !modalRoot) {
+      updateItemQuantity(button, Number(button.dataset.quantity || 0) + 1);
+      return;
+    }
+
+    const selection = readButtonSelection(button);
+    const sizeIds = config.sizes.map((option) => String(option.id));
+    const additionalIds = getModalAdditionalOptions().map((option) => String(option.id));
+
+    modalState.button = button;
+    modalState.config = config;
+    modalState.sizeId = selection && sizeIds.includes(String(selection.sizeId))
+      ? String(selection.sizeId)
+      : getDefaultSizeId(config);
+    modalState.additionalId = selection && additionalIds.includes(String(selection.additionalId || 'none'))
+      ? String(selection.additionalId || 'none')
+      : 'none';
+
+    if (modalImage) {
+      modalImage.src = config.image || 'https://picsum.photos/seed/product-modal/120/120';
+      modalImage.alt = config.name;
+    }
+
+    if (modalName) {
+      modalName.textContent = config.name;
+    }
+
+    if (modalDescription) {
+      const descriptionText = config.description || '';
+      modalDescription.textContent = descriptionText;
+      modalDescription.classList.toggle('hidden', descriptionText === '');
+    }
+
+    renderModalOptions();
+    updateModalSummary();
+
+    modalRoot.classList.remove('hidden');
+    modalRoot.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('overflow-hidden');
+  }
+
+  function closeProductModal() {
+    if (!modalRoot) {
+      return;
+    }
+
+    modalRoot.classList.add('hidden');
+    modalRoot.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('overflow-hidden');
+    modalState.button = null;
+    modalState.config = null;
+    modalState.sizeId = '';
+    modalState.additionalId = 'none';
+  }
+
+  function confirmProductModal() {
+    if (!modalState.button || !modalState.config) {
+      closeProductModal();
+      return;
+    }
+
+    const selectedSize = findOptionById(modalState.config.sizes, modalState.sizeId) || modalState.config.sizes[0] || null;
+    const selectedAdditional = findOptionById(getModalAdditionalOptions(), modalState.additionalId) || getNoneAdditionalOption();
+
+    if (!selectedSize) {
+      return;
+    }
+
+    const unitPrice = Number(selectedSize.price || 0) + Number(selectedAdditional?.price || 0);
+
+    storeButtonSelection(modalState.button, {
+      sizeId: String(selectedSize.id),
+      sizeName: selectedSize.name,
+      sizePrice: Number(selectedSize.price || 0),
+      additionalId: String(selectedAdditional?.id || 'none'),
+      additionalName: String(selectedAdditional?.name || 'Sem adicional'),
+      additionalPrice: Number(selectedAdditional?.price || 0),
+      unitPrice,
+    });
+
+    updateItemQuantity(modalState.button, Number(modalState.button.dataset.quantity || 0) + 1);
+    closeProductModal();
   }
 
   addButtons.forEach((button) => {
     button.dataset.quantity = button.dataset.quantity || '0';
     renderButton(button);
+    syncSelectionSummary(button);
+    syncPriceDisplay(button);
   });
 
   syncCartCount();
@@ -166,6 +506,51 @@ export function initWelcomePage() {
     });
   }
 
+  if (modalRoot) {
+    modalRoot.addEventListener('click', (event) => {
+      const choiceOption = event.target.closest('[data-choice-option]');
+      if (choiceOption) {
+        event.preventDefault();
+
+        const group = String(choiceOption.getAttribute('data-choice-group') || '');
+        const value = String(choiceOption.getAttribute('data-choice-value') || '');
+
+        if (group === 'welcome-product-size') {
+          modalState.sizeId = value;
+          renderModalOptions();
+          updateModalSummary();
+          return;
+        }
+
+        if (group === 'welcome-product-additional') {
+          modalState.additionalId = modalState.additionalId === value ? 'none' : value;
+          renderModalOptions();
+          updateModalSummary();
+          return;
+        }
+      }
+
+      const closeTrigger = event.target.closest('[data-modal-close]');
+
+      if (closeTrigger || event.target === modalBackdrop) {
+        event.preventDefault();
+        closeProductModal();
+        return;
+      }
+
+      if (event.target.closest('[data-modal-confirm]')) {
+        event.preventDefault();
+        confirmProductModal();
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && modalState.button) {
+        closeProductModal();
+      }
+    });
+  }
+
   root.addEventListener('click', (event) => {
     const addButton = event.target.closest('[data-add-to-cart]');
     if (addButton) {
@@ -189,7 +574,24 @@ export function initWelcomePage() {
         return;
       }
 
+      if (addButton.dataset.itemKind === 'product') {
+        openProductModal(addButton);
+        return;
+      }
+
       updateItemQuantity(addButton, currentQuantity + 1);
+      return;
+    }
+
+    const selectedSummary = event.target.closest('[data-selected-summary]');
+    if (selectedSummary) {
+      event.preventDefault();
+
+      const relatedButton = selectedSummary.closest('[data-product-card]')?.querySelector('[data-add-to-cart][data-item-kind="product"]');
+      if (relatedButton) {
+        openProductModal(relatedButton);
+      }
+
       return;
     }
 

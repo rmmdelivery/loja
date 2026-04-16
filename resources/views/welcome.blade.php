@@ -245,13 +245,42 @@
                                                     </span>
 
                                                     <button type="button" data-add-to-cart
-                                                        class="btn-add inline-flex min-h-12 min-w-32 items-center justify-center gap-2 bg-red-600 text-white text-sm font-bold px-5 py-3 rounded-lg hover:bg-red-700 active:scale-95 transition">
+                                                        class="btn-add inline-flex min-h-12 min-w-32 items-center justify-center gap-2 bg-red-600 text-white text-sm font-bold px-5 py-3 rounded-lg hover:bg-red-700 active:scale-95 transition"
+                                                        data-item-kind="beverage"
+                                                        data-quantity="0"
+                                                        data-selected="false"
+                                                        aria-pressed="false">
                                                         🛒 Levar +
                                                     </button>
                                                 </div>
                                             </div>
                                         </article>
                                     @else
+                                        @php
+                                            $sizeOptions = $item->sizes
+                                                ->map(static fn ($size): array => [
+                                                    'id' => (int) $size->id,
+                                                    'name' => $size->name,
+                                                    'price' => (float) $size->price,
+                                                ])
+                                                ->values()
+                                                ->all();
+
+                                            $defaultDisplayPrice = count($sizeOptions) > 0
+                                                ? (float) collect($sizeOptions)->min('price')
+                                                : (float) $item->price;
+
+                                            $productConfig = [
+                                                'id' => (int) $item->id,
+                                                'name' => $item->name,
+                                                'description' => $item->description,
+                                                'image' => $item->cover_url ?? 'https://picsum.photos/200',
+                                                'basePrice' => (float) $item->price,
+                                                'defaultDisplayPrice' => $defaultDisplayPrice,
+                                                'sizes' => $sizeOptions,
+                                                'additionals' => $productAdditionalsByClass[(string) $item->catalog_class_id] ?? [],
+                                            ];
+                                        @endphp
                                         <article
                                             class="produto flex gap-3 bg-white rounded-xl border border-gray-100 p-3 shadow-sm hover:shadow-md transition"
                                             data-product-card
@@ -277,15 +306,29 @@
                                                 @endif
 
                                                 <div class="mt-2 flex items-center justify-between">
-                                                    <span class="text-base font-extrabold text-gray-900">
-                                                        R$ {{ number_format($item->display_price, 2, ',', '.') }}
+                                                    <span
+                                                        class="text-base font-extrabold text-gray-900"
+                                                        data-price-display
+                                                        data-default-price-label="A partir de R$ {{ number_format($defaultDisplayPrice, 2, ',', '.') }}">
+                                                        A partir de R$ {{ number_format($defaultDisplayPrice, 2, ',', '.') }}
                                                     </span>
 
                                                     <button type="button" data-add-to-cart
-                                                        class="btn-add inline-flex min-h-12 min-w-32 items-center justify-center gap-2 bg-red-600 text-white text-sm font-bold px-5 py-3 rounded-lg hover:bg-red-700 active:scale-95 transition">
+                                                        class="btn-add inline-flex min-h-12 min-w-32 items-center justify-center gap-2 bg-red-600 text-white text-sm font-bold px-5 py-3 rounded-lg hover:bg-red-700 active:scale-95 transition"
+                                                        data-item-kind="product"
+                                                        data-quantity="0"
+                                                        data-selected="false"
+                                                        data-product-config='{{ json_encode($productConfig, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }}'
+                                                        aria-pressed="false">
                                                         🛒 Levar +
                                                     </button>
                                                 </div>
+
+                                                <button
+                                                    type="button"
+                                                    class="mt-2 hidden inline-flex items-center gap-2 text-[11px] font-semibold text-orange-600"
+                                                    data-selected-summary>
+                                                </button>
                                             </div>
                                         </article>
                                     @endif
@@ -327,6 +370,65 @@
 
         </button>
 
+    </div>
+</div>
+
+<div class="fixed inset-0 z-[60] hidden" data-product-modal aria-hidden="true">
+    <div class="absolute inset-0 bg-gray-950/60" data-modal-backdrop></div>
+
+    <div class="relative flex min-h-full items-end justify-center p-4 sm:items-center">
+        <div class="w-full max-w-sm overflow-hidden rounded-[24px] bg-white shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="welcome-product-modal-title">
+            <div class="flex items-start gap-3 border-b border-gray-100 px-4 py-3">
+                <img src="https://picsum.photos/seed/product-modal/120/120" alt="" class="h-14 w-14 rounded-2xl object-cover" data-modal-product-image>
+
+                <div class="min-w-0 flex-1 pt-0.5">
+                    <h3 id="welcome-product-modal-title" class="text-[15px] font-extrabold leading-tight text-gray-900" data-modal-product-name></h3>
+                    <p class="mt-1 text-[11px] leading-snug text-gray-500" data-modal-product-description></p>
+                </div>
+
+                <button type="button" class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-500 transition hover:bg-gray-200 hover:text-gray-700" data-modal-close aria-label="Fechar modal">
+                    <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
+                </button>
+            </div>
+
+            <div class="max-h-[70vh] space-y-4 overflow-y-auto px-4 py-3">
+                <section class="space-y-2.5" data-modal-size-section>
+                    <div class="flex items-center justify-between gap-3">
+                        <h4 class="text-[13px] font-extrabold text-gray-900">Tamanho</h4>
+                        <span class="text-[10px] font-semibold text-gray-400">Selecione 1</span>
+                    </div>
+
+                    <div class="space-y-2" data-modal-size-options></div>
+                </section>
+
+                <section class="space-y-2.5" data-modal-additional-section>
+                    <div class="flex items-center justify-between gap-3">
+                        <h4 class="text-[13px] font-extrabold text-gray-900">Adicional</h4>
+                        <span class="text-[10px] font-semibold text-gray-400">Selecione 1</span>
+                    </div>
+
+                    <div class="space-y-2" data-modal-additional-options></div>
+                </section>
+
+                <div class="border-t border-dashed border-gray-200 pt-3">
+                    <div class="flex items-center justify-between gap-3">
+                        <strong class="text-lg font-black text-gray-900">Total</strong>
+                        <strong class="text-xl font-black text-orange-600" data-modal-total-price>R$ 0,00</strong>
+                    </div>
+                    <p class="mt-1 text-[11px] text-gray-500" data-modal-selection-summary></p>
+                </div>
+            </div>
+
+            <div class="flex gap-2 border-t border-gray-100 px-4 py-3">
+                <button type="button" class="inline-flex items-center justify-center rounded-2xl border border-gray-200 px-4 py-3 text-sm font-bold text-gray-700 transition hover:bg-gray-50" data-modal-close>
+                    Fechar
+                </button>
+
+                <button type="button" class="inline-flex flex-1 items-center justify-center rounded-2xl bg-orange-500 px-4 py-3 text-sm font-extrabold text-white shadow-lg shadow-orange-500/20 transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-orange-300" data-modal-confirm>
+                    Confirmar item
+                </button>
+            </div>
+        </div>
     </div>
 </div>
 
