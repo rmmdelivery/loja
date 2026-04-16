@@ -49,4 +49,9 @@ class Address extends Model
             ->where('phone_digits', $phoneDigits)
             ->where('is_preferred', true);
     }
+
+    public function scopePreferredByCustomer(Builder $query, int $organizationId, int $unitId, string $phoneDigits): Builder
+    {
+        return $query->preferredByPhone($organizationId, $unitId, $phoneDigits);
+    }
 }
