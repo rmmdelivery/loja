@@ -137,7 +137,7 @@
                         </div>
 
                         <a href="{{ route('checkout.customer.create') }}"
-                           class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-2xl bg-orange-500 px-4.5 py-2.5 text-[14px] font-extrabold text-white shadow-lg shadow-orange-500/20 transition hover:bg-orange-600"
+                                    class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-2xl bg-orange-500 px-5.5 py-2.5 text-[14.5px] font-extrabold text-white shadow-lg shadow-orange-500/20 transition hover:bg-orange-600"
                            data-mobile-cart-checkout-button>
                             Finalizar pedido
                         </a>
