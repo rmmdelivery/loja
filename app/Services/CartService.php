@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Beverage;
 use App\Models\Product;
 use App\Domain\Cart\CartDomain;
 use Illuminate\Database\Eloquent\Model;
@@ -54,21 +55,28 @@ class CartService
         // Suporta tanto Product quanto Beverage
         $stock = $item->stock ?? 999; // Bebidas não têm stock, assumir ilimitado
         
-        $line = $items[$item->id] ?? [
-            'key' => (string) $item->id,
+        $lineKey = $this->lineKeyFor($item);
+        $lineType = $this->lineTypeFor($item);
+
+        $line = $items[$lineKey] ?? $items[$item->id] ?? [
+            'key' => $lineKey,
             'id' => $item->id,
             'name' => $item->name,
             'price' => (float) $item->price,
             'image' => $item->cover_url,
             'qty' => 0,
+            'type' => $lineType,
         ];
 
+        $line['key'] = $lineKey;
+        $line['type'] = $lineType;
         $line['qty'] = $this->domain->applyStockLimit(
             (int) $line['qty'] + $qty,
             $stock
         );
 
-        $items[$item->id] = $line;
+        unset($items[$item->id]);
+        $items[$lineKey] = $line;
 
         return $this->storeCart($items);
     }
@@ -134,12 +142,23 @@ class CartService
         $cart = $this->getCart();
         $items = $cart['items'];
 
-        if (isset($items[$item->id])) {
+        $lineKey = $this->lineKeyFor($item);
+
+        if (isset($items[$lineKey]) || isset($items[$item->id])) {
+            $resolvedKey = isset($items[$lineKey]) ? $lineKey : (string) $item->id;
+
             if ($qty === 0) {
-                unset($items[$item->id]);
+                unset($items[$resolvedKey]);
             } else {
                 $stock = $item->stock ?? 999; // Bebidas não têm stock
-                $items[$item->id]['qty'] = $this->domain->applyStockLimit($qty, $stock);
+                $items[$resolvedKey]['key'] = $lineKey;
+                $items[$resolvedKey]['type'] = $this->lineTypeFor($item);
+                $items[$resolvedKey]['qty'] = $this->domain->applyStockLimit($qty, $stock);
+
+                if ($resolvedKey !== $lineKey) {
+                    $items[$lineKey] = $items[$resolvedKey];
+                    unset($items[$resolvedKey]);
+                }
             }
         }
 
@@ -151,6 +170,7 @@ class CartService
         $cart = $this->getCart();
         $items = $cart['items'];
 
+        unset($items[$this->lineKeyFor($item)]);
         unset($items[$item->id]);
 
         $this->storeCart($items);
@@ -222,6 +242,11 @@ class CartService
         session()->forget('cart');
     }
 
+    public function lineKeyFor(Model $item): string
+    {
+        return $this->lineTypeFor($item) . '-' . $item->getKey();
+    }
+
     /**
      * @param array{size_id:int,additional_id:?string} $selection
      */
@@ -254,6 +279,11 @@ class CartService
         }
 
         return $sizeName . ' • ' . $additionalName;
+    }
+
+    private function lineTypeFor(Model $item): string
+    {
+        return $item instanceof Beverage ? 'beverage' : 'product';
     }
 
     /**

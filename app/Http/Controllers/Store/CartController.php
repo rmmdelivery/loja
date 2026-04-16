@@ -29,8 +29,12 @@ class CartController extends Controller
 
     public function add(AddCartItemRequest $request, string $produto)
     {
-        // Tenta carregar como Product primeiro, depois como Beverage
-        $item = Product::find($produto) ?? Beverage::find($produto);
+        $itemKind = (string) $request->validated('item_kind', '');
+        $item = match ($itemKind) {
+            'product' => Product::find($produto),
+            'beverage' => Beverage::find($produto),
+            default => Product::find($produto) ?? Beverage::find($produto),
+        };
         
         if (!$item) {
             abort(404, 'Produto ou bebida não encontrada.');
@@ -61,7 +65,7 @@ class CartController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'ok' => true,
-                'lineKey' => (string) $item->getKey(),
+                'lineKey' => $this->cartService->lineKeyFor($item),
                 'cart' => $cart,
             ]);
         }
@@ -110,7 +114,12 @@ class CartController extends Controller
 
     public function update(UpdateCartItemRequest $request, string $produto)
     {
-        if (str_starts_with($produto, 'combo-') || str_starts_with($produto, 'configured-')) {
+        if (
+            str_starts_with($produto, 'combo-')
+            || str_starts_with($produto, 'configured-')
+            || str_starts_with($produto, 'product-')
+            || str_starts_with($produto, 'beverage-')
+        ) {
             $cart = $this->cartService->updateByKey($produto, (int) $request->validated('qty'));
 
             if ($request->expectsJson()) {
@@ -144,7 +153,12 @@ class CartController extends Controller
 
     public function remove(string $produto): Response|JsonResponse
     {
-        if (str_starts_with($produto, 'combo-') || str_starts_with($produto, 'configured-')) {
+        if (
+            str_starts_with($produto, 'combo-')
+            || str_starts_with($produto, 'configured-')
+            || str_starts_with($produto, 'product-')
+            || str_starts_with($produto, 'beverage-')
+        ) {
             $this->cartService->removeByKey($produto);
 
             if (request()->expectsJson()) {

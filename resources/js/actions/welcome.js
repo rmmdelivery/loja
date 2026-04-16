@@ -124,6 +124,7 @@ export function initWelcomePage() {
 
     const response = await sendCartRequest(buildRouteUrl(addUrlTemplate, itemId), 'POST', {
       qty,
+      item_kind: String(button?.dataset.itemKind || '').trim(),
       ...extraPayload,
     });
 
@@ -185,11 +186,13 @@ export function initWelcomePage() {
     if (button.dataset.itemKind === 'product') {
       return cartItems.find((item) => {
         return String(item?.id ?? '') === itemId && String(item?.type || '') === 'configured_product';
-      }) || cartItems.find((item) => String(item?.id ?? '') === itemId) || null;
+      }) || cartItems.find((item) => {
+        return String(item?.id ?? '') === itemId && String(item?.type || '') === 'product';
+      }) || null;
     }
 
     return cartItems.find((item) => {
-      return String(item?.id ?? '') === itemId && String(item?.type || '') !== 'configured_product';
+      return String(item?.id ?? '') === itemId && String(item?.type || '') === 'beverage';
     }) || null;
   }
 

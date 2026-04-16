@@ -15,6 +15,7 @@ class AddCartItemRequest extends FormRequest
     {
         return [
             'qty' => ['nullable', 'integer', 'min:1', 'max:9999'],
+            'item_kind' => ['nullable', 'string', 'in:product,beverage'],
             'selected_size_id' => ['nullable', 'integer', 'min:1'],
             'selected_additional_id' => ['nullable', 'string', 'max:50'],
         ];

@@ -9,7 +9,7 @@
     </x-slot>
 
     <div
-        class="py-4 pb-32 sm:pb-6"
+        class="py-4 pb-28 sm:pb-6"
         data-cart-page
         data-update-url-template="{{ route('cart.update', ['produto' => '__ID__']) }}"
     >
@@ -31,26 +31,26 @@
                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
                         {{-- Lista de itens --}}
                         <div class="lg:col-span-2">
-                            <div class="space-y-3.5" id="cart-items">
+                            <div class="space-y-3" id="cart-items">
                                 @foreach($cart['items'] as $it)
-                                     <div class="rounded-[22px] border border-gray-200 bg-white p-3.5 shadow-sm transition-all duration-200 cart-row"
+                                     <div class="rounded-[20px] border border-gray-200 bg-white p-3 shadow-sm transition-all duration-200 cart-row"
                                          data-item-id="{{ $it['key'] ?? $it['id'] }}"
                                          data-price="{{ number_format((float)($it['price'] ?? 0), 2, '.', '') }}">
-                                        <div class="flex items-start gap-3">
+                                        <div class="flex items-start gap-2.5">
                                             <img
                                                 src="{{ $it['image'] ?? 'https://picsum.photos/seed/placeholder/96/96' }}"
-                                                class="h-16 w-16 rounded-xl border border-gray-200 object-cover sm:h-20 sm:w-20"
+                                                class="h-14 w-14 rounded-xl border border-gray-200 object-cover sm:h-20 sm:w-20"
                                                 alt="{{ $it['name'] ?? 'Produto' }}"
                                                 loading="lazy"
                                             >
                                             <div class="min-w-0 flex-1">
-                                                <div class="truncate text-[15px] font-semibold text-gray-900 sm:text-base">{{ $it['name'] }}</div>
+                                                <div class="truncate text-sm font-semibold text-gray-900 sm:text-base">{{ $it['name'] }}</div>
                                                 @if(!empty($it['summary']))
-                                                    <div class="mt-1 text-xs text-gray-500">
+                                                    <div class="mt-0.5 text-[11px] text-gray-500 sm:text-xs">
                                                         {{ $it['summary'] }}
                                                     </div>
                                                 @endif
-                                                <div class="mt-1 text-sm text-gray-500">
+                                                <div class="mt-0.5 text-sm text-gray-500">
                                                     R$ {{ number_format((float)($it['price'] ?? 0), 2, ',', '.') }}
                                                 </div>
 
@@ -58,15 +58,15 @@
                                                 <div class="mt-3 flex flex-col xs:flex-row xs:items-center gap-2">
                                                     <div class="inline-flex items-center overflow-hidden rounded-xl bg-gray-50 ring-1 ring-gray-200">
                                                         <button type="button"
-                                                                class="qty-btn inline-flex h-9 w-9 items-center justify-center text-sm font-bold text-gray-700 transition hover:bg-white"
+                                                                class="qty-btn inline-flex h-8 w-8 items-center justify-center text-sm font-bold text-gray-700 transition hover:bg-white"
                                                                 data-delta="-1" aria-label="Diminuir">
                                                             –
                                                         </button>
                                                         <input type="text"
-                                                               class="qty-input w-8 flex-none bg-transparent text-center text-sm font-semibold outline-none"
+                                                               class="qty-input w-7 flex-none bg-transparent text-center text-sm font-semibold outline-none"
                                                             value="{{ (int)($it['qty'] ?? 0) }}" inputmode="numeric" aria-label="Quantidade" readonly>
                                                         <button type="button"
-                                                                class="qty-btn inline-flex h-9 w-9 items-center justify-center text-sm font-bold text-gray-700 transition hover:bg-white"
+                                                                class="qty-btn inline-flex h-8 w-8 items-center justify-center text-sm font-bold text-gray-700 transition hover:bg-white"
                                                                 data-delta="1" aria-label="Aumentar">
                                                             +
                                                         </button>
@@ -80,7 +80,7 @@
                                         </div>
 
                                         {{-- Subtotal do item (útil no mobile) --}}
-                                        <div class="mt-3 flex items-center justify-between text-sm text-gray-600 sm:hidden">
+                                        <div class="mt-2.5 flex items-center justify-between text-sm text-gray-600 sm:hidden">
                                             <span class="text-xs font-medium uppercase tracking-wide text-gray-400">Total do item</span>
                                             <span class="font-semibold text-gray-900 item-total">
                                                 R$ {{ number_format(((int)($it['qty'] ?? 0)) * ((float)($it['price'] ?? 0)), 2, ',', '.') }}
@@ -127,17 +127,17 @@
                     </div>
                 </div>
 
-                <div class="fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3 sm:hidden" data-mobile-checkout-bar>
-                    <div class="mx-auto flex max-w-6xl items-center gap-3 rounded-[26px] border border-gray-200 bg-white/95 px-4 py-3 shadow-[0_-12px_32px_rgba(15,23,42,0.14)] backdrop-blur">
+                <div class="fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(env(safe-area-inset-bottom)+0.65rem)] pt-2.5 sm:hidden" data-mobile-checkout-bar>
+                    <div class="mx-auto flex max-w-6xl items-center gap-3 rounded-[24px] border border-gray-200 bg-white/92 px-3.5 py-2.5 shadow-[0_-10px_24px_rgba(15,23,42,0.10)] backdrop-blur">
                         <div class="min-w-0 flex-1">
                             <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-500">Total</p>
-                            <p class="truncate text-[1.5rem] font-black leading-none text-gray-900" data-mobile-cart-total>
+                            <p class="truncate text-[1.38rem] font-black leading-none text-gray-900" data-mobile-cart-total>
                                 R$ {{ number_format($cart['subtotal'], 2, ',', '.') }}
                             </p>
                         </div>
 
                         <a href="{{ route('checkout.customer.create') }}"
-                           class="inline-flex min-h-12 shrink-0 items-center justify-center rounded-2xl bg-orange-500 px-5 py-3 text-[15px] font-extrabold text-white shadow-lg shadow-orange-500/25 transition hover:bg-orange-600"
+                           class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-2xl bg-orange-500 px-4.5 py-2.5 text-[14px] font-extrabold text-white shadow-lg shadow-orange-500/20 transition hover:bg-orange-600"
                            data-mobile-cart-checkout-button>
                             Finalizar pedido
                         </a>
