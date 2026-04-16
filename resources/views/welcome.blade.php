@@ -326,7 +326,7 @@
 
                                                 <button
                                                     type="button"
-                                                    class="mt-2 hidden inline-flex items-center gap-2 text-[11px] font-semibold text-orange-600"
+                                                    class="mt-2 hidden inline-flex items-center gap-2 text-xs font-semibold text-orange-600"
                                                     data-selected-summary>
                                                 </button>
                                             </div>
