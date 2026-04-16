@@ -242,6 +242,8 @@ export function initWelcomePage() {
       button.dataset.quantity = '0';
       button.dataset.selected = 'false';
       button.setAttribute('aria-pressed', 'false');
+      delete button.dataset.fixedWidth;
+      button.style.width = '';
       button.classList.remove('bg-orange-500');
       button.classList.add('bg-red-600', 'hover:bg-red-700');
       button.innerHTML = '🛒 Levar +';
@@ -250,12 +252,20 @@ export function initWelcomePage() {
 
     button.dataset.selected = 'true';
     button.setAttribute('aria-pressed', 'true');
+    if (!button.dataset.fixedWidth) {
+      button.dataset.fixedWidth = String(button.getBoundingClientRect().width || 0);
+    }
+
+    if (Number(button.dataset.fixedWidth || 0) > 0) {
+      button.style.width = `${button.dataset.fixedWidth}px`;
+    }
+
     button.classList.remove('bg-red-600', 'hover:bg-red-700');
     button.classList.add('bg-orange-500');
     button.innerHTML = [
-      '<span class="inline-flex min-h-8 min-w-10 items-center justify-center rounded-md px-3 text-lg font-black leading-none" data-cart-decrement>-</span>',
-      `<span class="inline-flex min-w-10 items-center justify-center px-3 text-center text-lg font-black leading-none" data-cart-quantity>${quantity}</span>`,
-      '<span class="inline-flex min-h-8 min-w-10 items-center justify-center rounded-md px-3 text-lg font-black leading-none" data-cart-increment>+</span>',
+      '<span class="inline-flex min-h-8 min-w-8 items-center justify-center rounded-md px-2 text-lg font-black leading-none" data-cart-decrement>-</span>',
+      `<span class="inline-flex min-w-8 items-center justify-center px-2 text-center text-lg font-black leading-none" data-cart-quantity>${quantity}</span>`,
+      '<span class="inline-flex min-h-8 min-w-8 items-center justify-center rounded-md px-2 text-lg font-black leading-none" data-cart-increment>+</span>',
     ].join(' ');
   }
 
