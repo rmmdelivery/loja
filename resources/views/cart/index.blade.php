@@ -127,8 +127,8 @@
                     </div>
                 </div>
 
-                <div class="fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(env(safe-area-inset-bottom)+0.65rem)] pt-2.5 sm:hidden" data-mobile-checkout-bar>
-                    <div class="mx-auto flex max-w-6xl items-center gap-3 rounded-[24px] border border-gray-200 bg-white/92 px-3.5 py-2.5 shadow-[0_-10px_24px_rgba(15,23,42,0.10)] backdrop-blur">
+                <div class="fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-2.5 sm:hidden" data-mobile-checkout-bar>
+                    <div class="mx-auto flex max-w-6xl items-center gap-3 rounded-[24px] border border-gray-200 bg-white/92 px-4 py-2.5 shadow-[0_-10px_24px_rgba(15,23,42,0.10)] backdrop-blur">
                         <div class="min-w-0 flex-1">
                             <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-500">Total</p>
                             <p class="truncate text-[1.38rem] font-black leading-none text-gray-900" data-mobile-cart-total>
@@ -137,7 +137,7 @@
                         </div>
 
                         <a href="{{ route('checkout.customer.create') }}"
-                                    class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-2xl bg-orange-500 px-5.5 py-2.5 text-[14.5px] font-extrabold text-white shadow-lg shadow-orange-500/20 transition hover:bg-orange-600"
+                                    class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-2xl bg-orange-500 px-6 py-2.5 text-[14.5px] font-extrabold text-white shadow-lg shadow-orange-500/20 transition hover:bg-orange-600"
                            data-mobile-cart-checkout-button>
                             Finalizar pedido
                         </a>
