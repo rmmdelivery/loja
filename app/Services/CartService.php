@@ -2,11 +2,14 @@
 
 namespace App\Services;
 
+use App\Models\Product;
 use App\Domain\Cart\CartDomain;
 use Illuminate\Database\Eloquent\Model;
 
 class CartService
 {
+    private const CART_TTL_MINUTES = 5;
+
     public function __construct(private readonly CartDomain $domain)
     {
     }
@@ -16,7 +19,26 @@ class CartService
      */
     public function getCart(): array
     {
-        return session('cart', ['items' => [], 'subtotal' => 0.0, 'count' => 0]);
+        $cart = session('cart');
+
+        if (! is_array($cart)) {
+            return $this->emptyCart();
+        }
+
+        if ($this->cartExpired($cart)) {
+            $this->clear();
+
+            return $this->emptyCart();
+        }
+
+        $items = is_array($cart['items'] ?? null) ? $cart['items'] : [];
+        if ($items === []) {
+            return $this->emptyCart();
+        }
+
+        $normalizedCart = $this->domain->recalculate($items);
+
+        return $this->touchCart($normalizedCart);
     }
 
     /**
@@ -33,6 +55,7 @@ class CartService
         $stock = $item->stock ?? 999; // Bebidas não têm stock, assumir ilimitado
         
         $line = $items[$item->id] ?? [
+            'key' => (string) $item->id,
             'id' => $item->id,
             'name' => $item->name,
             'price' => (float) $item->price,
@@ -47,10 +70,58 @@ class CartService
 
         $items[$item->id] = $line;
 
-        $cart = $this->domain->recalculate($items);
-        session(['cart' => $cart]);
+        return $this->storeCart($items);
+    }
 
-        return $cart;
+    /**
+     * @param array{size_id:int,size_name:string,size_price:float,additional_id:?string,additional_name:?string,additional_price:float} $selection
+     * @return array{cart: array{items: array<int|string, array<string,mixed>>, subtotal: float, count: int}, lineKey: string}
+     */
+    public function addConfiguredProduct(Product $product, array $selection, int $qty): array
+    {
+        $qty = $this->domain->normalizeAddQuantity($qty);
+
+        $cart = $this->getCart();
+        $items = $cart['items'];
+
+        $lineKey = $this->buildConfiguredProductLineKey($product, $selection);
+        $unitPrice = max(0, (float) ($selection['size_price'] ?? 0)) + max(0, (float) ($selection['additional_price'] ?? 0));
+
+        $line = $items[$lineKey] ?? [
+            'key' => $lineKey,
+            'id' => (int) $product->id,
+            'name' => $product->name,
+            'price' => $unitPrice,
+            'image' => $product->cover_url,
+            'qty' => 0,
+            'type' => 'configured_product',
+            'size_id' => (int) ($selection['size_id'] ?? 0),
+            'size_name' => (string) ($selection['size_name'] ?? ''),
+            'size_price' => (float) ($selection['size_price'] ?? 0),
+            'additional_id' => (string) ($selection['additional_id'] ?? 'none'),
+            'additional_name' => (string) ($selection['additional_name'] ?? ''),
+            'additional_price' => (float) ($selection['additional_price'] ?? 0),
+            'summary' => $this->buildConfiguredProductSummary($selection),
+        ];
+
+        $line['price'] = $unitPrice;
+        $line['qty'] = $this->domain->applyStockLimit((int) $line['qty'] + $qty, $product->stock ?? 999);
+        $line['size_id'] = (int) ($selection['size_id'] ?? 0);
+        $line['size_name'] = (string) ($selection['size_name'] ?? '');
+        $line['size_price'] = (float) ($selection['size_price'] ?? 0);
+        $line['additional_id'] = (string) ($selection['additional_id'] ?? 'none');
+        $line['additional_name'] = (string) ($selection['additional_name'] ?? '');
+        $line['additional_price'] = (float) ($selection['additional_price'] ?? 0);
+        $line['summary'] = $this->buildConfiguredProductSummary($selection);
+
+        $items[$lineKey] = $line;
+
+        $cart = $this->storeCart($items);
+
+        return [
+            'cart' => $cart,
+            'lineKey' => $lineKey,
+        ];
     }
 
     /**
@@ -72,10 +143,7 @@ class CartService
             }
         }
 
-        $cart = $this->domain->recalculate($items);
-        session(['cart' => $cart]);
-
-        return $cart;
+        return $this->storeCart($items);
     }
 
     public function remove(Model $item): void
@@ -85,8 +153,7 @@ class CartService
 
         unset($items[$item->id]);
 
-        $cart = $this->domain->recalculate($items);
-        session(['cart' => $cart]);
+        $this->storeCart($items);
     }
 
     /**
@@ -107,6 +174,7 @@ class CartService
         $lineId = 'combo-' . $promotionId;
 
         $line = $items[$lineId] ?? [
+            'key' => $lineId,
             'id' => $lineId,
             'name' => $name,
             'price' => max(0, $comboPrice),
@@ -118,10 +186,7 @@ class CartService
         $line['qty'] = (int) $line['qty'] + $qty;
         $items[$lineId] = $line;
 
-        $cart = $this->domain->recalculate($items);
-        session(['cart' => $cart]);
-
-        return $cart;
+        return $this->storeCart($items);
     }
 
     public function updateByKey(string $lineId, int $qty): array
@@ -139,10 +204,7 @@ class CartService
             }
         }
 
-        $cart = $this->domain->recalculate($items);
-        session(['cart' => $cart]);
-
-        return $cart;
+        return $this->storeCart($items);
     }
 
     public function removeByKey(string $lineId): void
@@ -152,12 +214,106 @@ class CartService
 
         unset($items[$lineId]);
 
-        $cart = $this->domain->recalculate($items);
-        session(['cart' => $cart]);
+        $this->storeCart($items);
     }
 
     public function clear(): void
     {
         session()->forget('cart');
+    }
+
+    /**
+     * @param array{size_id:int,additional_id:?string} $selection
+     */
+    private function buildConfiguredProductLineKey(Product $product, array $selection): string
+    {
+        $additionalId = (string) ($selection['additional_id'] ?? 'none');
+
+        return sprintf(
+            'configured-%d-size-%d-additional-%s',
+            (int) $product->id,
+            (int) ($selection['size_id'] ?? 0),
+            $additionalId === '' ? 'none' : $additionalId
+        );
+    }
+
+    /**
+     * @param array{size_name:string,additional_name:?string} $selection
+     */
+    private function buildConfiguredProductSummary(array $selection): string
+    {
+        $sizeName = trim((string) ($selection['size_name'] ?? ''));
+        $additionalName = trim((string) ($selection['additional_name'] ?? ''));
+
+        if ($sizeName === '') {
+            return $additionalName;
+        }
+
+        if ($additionalName === '') {
+            return $sizeName;
+        }
+
+        return $sizeName . ' • ' . $additionalName;
+    }
+
+    /**
+     * @param array<int|string, array<string,mixed>> $items
+     * @return array{items: array<int|string, array<string,mixed>>, subtotal: float, count: int, updated_at?: ?string, expires_at?: ?string}
+     */
+    private function storeCart(array $items): array
+    {
+        if ($items === []) {
+            $this->clear();
+
+            return $this->emptyCart();
+        }
+
+        $cart = $this->domain->recalculate($items);
+
+        return $this->touchCart($cart);
+    }
+
+    /**
+     * @param array{items?: array<int|string, array<string,mixed>>, subtotal?: float|int, count?: int, updated_at?: ?string, expires_at?: ?string} $cart
+     * @return array{items: array<int|string, array<string,mixed>>, subtotal: float, count: int, updated_at: string, expires_at: string}
+     */
+    private function touchCart(array $cart): array
+    {
+        $now = now();
+
+        $cart['updated_at'] = $now->toIso8601String();
+        $cart['expires_at'] = $now->copy()->addMinutes(self::CART_TTL_MINUTES)->toIso8601String();
+
+        session(['cart' => $cart]);
+
+        return $cart;
+    }
+
+    /**
+     * @param array{expires_at?: mixed} $cart
+     */
+    private function cartExpired(array $cart): bool
+    {
+        $expiresAt = $cart['expires_at'] ?? null;
+
+        if (! is_string($expiresAt) || trim($expiresAt) === '') {
+            return false;
+        }
+
+        return now()->greaterThan(now()->parse($expiresAt));
+    }
+
+    /**
+     * @return array{items: array<int|string, array<string,mixed>>, subtotal: float, count: int, updated_at: ?string, expires_at: ?string}
+     */
+    private function emptyCart(): array
+    {
+        return [
+            'items' => [],
+            'subtotal' => 0.0,
+            'count' => 0,
+            'updated_at' => null,
+            'expires_at' => null,
+        ];
     }
 }

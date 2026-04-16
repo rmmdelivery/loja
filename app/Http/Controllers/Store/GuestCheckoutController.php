@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
 use App\Models\Address;
+use App\Services\CartService;
 use App\Services\CheckoutService;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
@@ -15,7 +16,8 @@ use InvalidArgumentException;
 class GuestCheckoutController extends Controller
 {
     public function __construct(
-        private readonly CheckoutService $checkoutService
+        private readonly CheckoutService $checkoutService,
+        private readonly CartService $cartService
     ) {
     }
 
@@ -39,10 +41,15 @@ class GuestCheckoutController extends Controller
                 ->get();
         }
 
-        $cart = session('cart', ['items' => [], 'subtotal' => 0.0, 'count' => 0]);
+        $cart = $this->cartService->getCart();
 
         if (! empty($cart['items'])) {
-            session(['checkout_cart' => $cart]);
+            session([
+                'checkout_cart' => $cart,
+                'checkout_cart_expires_at' => now()->addMinutes(5)->toIso8601String(),
+            ]);
+        } else {
+            session()->forget(['checkout_cart', 'checkout_cart_expires_at']);
         }
 
         return view('checkout.customer', [
@@ -56,12 +63,12 @@ class GuestCheckoutController extends Controller
     {
         $tenantContext = app(TenantContext::class);
 
-        $cart = session('cart');
-        if (! $cart || empty($cart['items'])) {
-            $cart = session('checkout_cart');
+        $cart = $this->cartService->getCart();
+        if (empty($cart['items'])) {
+            $cart = $this->getCheckoutFallbackCart();
         }
 
-        if (! $cart || empty($cart['items'])) {
+        if (! is_array($cart) || empty($cart['items'])) {
             return redirect()->route('cart.index')->with('error', 'Seu carrinho expirou. Adicione o item novamente para continuar.');
         }
 
@@ -231,7 +238,7 @@ class GuestCheckoutController extends Controller
             abort(400, $exception->getMessage());
         }
 
-        session()->forget(['cart', 'checkout_cart']);
+        session()->forget(['cart', 'checkout_cart', 'checkout_cart_expires_at']);
 
         $allowed = session('guest_allowed_order_ids', []);
         $allowed[] = $order->id;
@@ -251,5 +258,25 @@ class GuestCheckoutController extends Controller
     private function onlyDigits(string $value): string
     {
         return preg_replace('/\D+/', '', $value) ?? '';
+    }
+
+    private function getCheckoutFallbackCart(): ?array
+    {
+        $cart = session('checkout_cart');
+        $expiresAt = session('checkout_cart_expires_at');
+
+        if (! is_array($cart) || empty($cart['items']) || ! is_string($expiresAt) || trim($expiresAt) === '') {
+            return null;
+        }
+
+        if (now()->greaterThan(now()->parse($expiresAt))) {
+            session()->forget(['checkout_cart', 'checkout_cart_expires_at']);
+
+            return null;
+        }
+
+        session(['checkout_cart_expires_at' => now()->addMinutes(5)->toIso8601String()]);
+
+        return $cart;
     }
 }

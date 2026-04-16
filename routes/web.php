@@ -6,6 +6,7 @@ use App\Models\ProductAdditional;
 use App\Models\Beverage;
 use App\Models\CatalogClass;
 use App\Models\DailyPromotion;
+use App\Services\CartService;
 use App\Support\Tenancy\TenantContext;
 
 // Controllers públicos/cliente
@@ -50,9 +51,10 @@ use App\Http\Controllers\DashboardController;
 */
 
 // Página inicial (home)
-Route::get('/', function (TenantContext $tenantContext) {
+Route::get('/', function (TenantContext $tenantContext, CartService $cartService) {
     $organizationId = $tenantContext->organizationId();
     $unitId = $tenantContext->unitId();
+    $welcomeCart = $cartService->getCart();
 
     if ($organizationId <= 0 || $unitId <= 0) {
         return view('welcome', [
@@ -64,6 +66,7 @@ Route::get('/', function (TenantContext $tenantContext) {
             'promotion' => null,
             'promoProduct' => null,
             'promoBeverage' => null,
+            'welcomeCart' => $welcomeCart,
         ]);
     }
 
@@ -202,11 +205,13 @@ Route::get('/', function (TenantContext $tenantContext) {
     $promoProduct = $promotion?->products?->first();
     $promoBeverage = $promotion?->beverages?->first();
 
-    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'feedSections', 'productAdditionalsByClass', 'promotion', 'promoProduct', 'promoBeverage'));
+    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'feedSections', 'productAdditionalsByClass', 'promotion', 'promoProduct', 'promoBeverage', 'welcomeCart'));
 })->name('home')->middleware(['web', 'tenant.context']);
 
 // Página Welcome para clientes após registro
-Route::get('/welcome', function (TenantContext $tenantContext) {
+Route::get('/welcome', function (TenantContext $tenantContext, CartService $cartService) {
+    $welcomeCart = $cartService->getCart();
+
     $produtos = Product::query()
         ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
         ->where('active', true)
@@ -342,7 +347,7 @@ Route::get('/welcome', function (TenantContext $tenantContext) {
     $promoProduct = $promotion?->products?->first();
     $promoBeverage = $promotion?->beverages?->first();
     
-    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'feedSections', 'productAdditionalsByClass', 'promotion', 'promoProduct', 'promoBeverage'));
+    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'feedSections', 'productAdditionalsByClass', 'promotion', 'promoProduct', 'promoBeverage', 'welcomeCart'));
 })->name('welcome');
 
 /*

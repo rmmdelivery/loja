@@ -10,6 +10,12 @@ export function initWelcomePage() {
 
   const cartBar = root.querySelector('#cartBar');
   const cartCount = root.querySelector('#cartCount');
+  const cartButton = root.querySelector('[data-cart-button]');
+  const cartButtonLabel = root.querySelector('[data-cart-button-label]');
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+  const addUrlTemplate = String(root.getAttribute('data-cart-add-url-template') || '');
+  const updateUrlTemplate = String(root.getAttribute('data-cart-update-url-template') || '');
+  const removeUrlTemplate = String(root.getAttribute('data-cart-remove-url-template') || '');
   const categoryButtons = Array.from(root.querySelectorAll('[data-category-filter]'));
   const productSections = Array.from(root.querySelectorAll('[data-product-section]'));
   const productCards = Array.from(root.querySelectorAll('[data-product-card]'));
@@ -28,6 +34,11 @@ export function initWelcomePage() {
   const modalConfirm = modalRoot?.querySelector('[data-modal-confirm]') || null;
 
   let activeCategoryId = String(categoryButtons[0]?.getAttribute('data-category-filter') || 'all');
+  let currentCartState = parseJsonValue(root.getAttribute('data-cart-state') || '') || {
+    items: {},
+    subtotal: 0,
+    count: 0,
+  };
   const currencyFormatter = new Intl.NumberFormat('pt-BR', {
     style: 'currency',
     currency: 'BRL',
@@ -37,6 +48,7 @@ export function initWelcomePage() {
     config: null,
     sizeId: '',
     additionalId: 'none',
+    mode: 'create',
   };
 
   function normalizeText(value) {
@@ -71,6 +83,157 @@ export function initWelcomePage() {
     } catch {
       return null;
     }
+  }
+
+  function buildRouteUrl(template, value) {
+    return template.replace('__ID__', encodeURIComponent(String(value || '')));
+  }
+
+  async function sendCartRequest(url, method, payload = null) {
+    if (!url || !csrfToken) {
+      return null;
+    }
+
+    const response = await fetch(url, {
+      method,
+      headers: {
+        'X-CSRF-TOKEN': csrfToken,
+        Accept: 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        ...(payload ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: payload ? JSON.stringify(payload) : undefined,
+    });
+
+    if (!response.ok) {
+      throw new Error(`Erro ao sincronizar carrinho: ${response.status}`);
+    }
+
+    return response.json();
+  }
+
+  function getButtonRouteKey(button) {
+    return String(button?.dataset.cartKey || button?.dataset.itemId || '').trim();
+  }
+
+  async function persistAdd(button, qty, extraPayload = {}) {
+    const itemId = String(button?.dataset.itemId || '').trim();
+    if (!itemId || !addUrlTemplate) {
+      return null;
+    }
+
+    const response = await sendCartRequest(buildRouteUrl(addUrlTemplate, itemId), 'POST', {
+      qty,
+      ...extraPayload,
+    });
+
+    if (response?.lineKey) {
+      button.dataset.cartKey = String(response.lineKey);
+    }
+
+    if (response?.cart) {
+      setCurrentCartState(response.cart);
+    }
+
+    return response;
+  }
+
+  async function persistUpdate(button, qty) {
+    const routeKey = getButtonRouteKey(button);
+    if (!routeKey || !updateUrlTemplate) {
+      return null;
+    }
+
+    const response = await sendCartRequest(buildRouteUrl(updateUrlTemplate, routeKey), 'PATCH', { qty });
+
+    if (response?.cart) {
+      setCurrentCartState(response.cart);
+    }
+
+    return response;
+  }
+
+  async function persistRemove(button) {
+    const routeKey = getButtonRouteKey(button);
+    if (!routeKey || !removeUrlTemplate) {
+      return null;
+    }
+
+    const response = await sendCartRequest(buildRouteUrl(removeUrlTemplate, routeKey), 'DELETE');
+
+    if (response?.cart) {
+      setCurrentCartState(response.cart);
+    }
+
+    return response;
+  }
+
+  function setCurrentCartState(cart) {
+    currentCartState = cart && typeof cart === 'object'
+      ? cart
+      : { items: {}, subtotal: 0, count: 0 };
+
+    root.setAttribute('data-cart-state', JSON.stringify(currentCartState));
+  }
+
+  function findCartLineForButton(button, cartItems) {
+    const itemId = String(button?.dataset.itemId || '').trim();
+    if (!itemId) {
+      return null;
+    }
+
+    if (button.dataset.itemKind === 'product') {
+      return cartItems.find((item) => {
+        return String(item?.id ?? '') === itemId && String(item?.type || '') === 'configured_product';
+      }) || cartItems.find((item) => String(item?.id ?? '') === itemId) || null;
+    }
+
+    return cartItems.find((item) => {
+      return String(item?.id ?? '') === itemId && String(item?.type || '') !== 'configured_product';
+    }) || null;
+  }
+
+  function hydrateButtonsFromCart() {
+    const cartItems = currentCartState && typeof currentCartState.items === 'object' && currentCartState.items !== null
+      ? Object.values(currentCartState.items)
+      : [];
+
+    addButtons.forEach((button) => {
+      const line = findCartLineForButton(button, cartItems);
+
+      if (!line) {
+        button.dataset.quantity = '0';
+        delete button.dataset.cartKey;
+        delete button.dataset.selection;
+        renderButton(button);
+        syncSelectionSummary(button);
+        syncPriceDisplay(button);
+        return;
+      }
+
+      button.dataset.quantity = String(Math.max(0, Number(line.qty || 0)));
+      button.dataset.cartKey = String(line.key ?? line.id ?? '');
+
+      if (String(line.type || '') === 'configured_product') {
+        button.dataset.selection = JSON.stringify({
+          sizeId: String(line.size_id || ''),
+          sizeName: String(line.size_name || ''),
+          sizePrice: Number(line.size_price || 0),
+          additionalId: String(line.additional_id || 'none'),
+          additionalName: String(line.additional_name || 'Sem adicional'),
+          additionalPrice: Number(line.additional_price || 0),
+          unitPrice: Number(line.price || 0),
+        });
+      } else {
+        delete button.dataset.selection;
+      }
+
+      renderButton(button);
+      syncSelectionSummary(button);
+      syncPriceDisplay(button);
+    });
+
+    syncCartCount();
   }
 
   function normalizeOption(option) {
@@ -206,6 +369,7 @@ export function initWelcomePage() {
     }
 
     delete button.dataset.selection;
+    delete button.dataset.cartKey;
     syncSelectionSummary(button);
     syncPriceDisplay(button);
   }
@@ -218,12 +382,14 @@ export function initWelcomePage() {
   }
 
   function syncCartCount() {
-    cart = addButtons.reduce((sum, button) => {
-      return sum + Number(button.dataset.quantity || 0);
-    }, 0);
+    cart = Math.max(0, Number(currentCartState?.count || 0));
 
     if (cartCount) {
       cartCount.textContent = String(cart);
+    }
+
+    if (cartButtonLabel) {
+      cartButtonLabel.textContent = `Fechar pedido (${cart})`;
     }
 
     if (cartBar) {
@@ -348,7 +514,7 @@ export function initWelcomePage() {
     return String((giantOption || config.sizes[0] || {}).id || '');
   }
 
-  function openProductModal(button) {
+  function openProductModal(button, mode = 'create') {
     const config = readProductConfig(button);
 
     if (!config || !modalRoot) {
@@ -362,6 +528,7 @@ export function initWelcomePage() {
 
     modalState.button = button;
     modalState.config = config;
+    modalState.mode = mode;
     modalState.sizeId = selection && sizeIds.includes(String(selection.sizeId))
       ? String(selection.sizeId)
       : getDefaultSizeId(config);
@@ -404,9 +571,10 @@ export function initWelcomePage() {
     modalState.config = null;
     modalState.sizeId = '';
     modalState.additionalId = 'none';
+    modalState.mode = 'create';
   }
 
-  function confirmProductModal() {
+  async function confirmProductModal() {
     if (!modalState.button || !modalState.config) {
       closeProductModal();
       return;
@@ -419,7 +587,23 @@ export function initWelcomePage() {
       return;
     }
 
+    const currentQuantity = Number(modalState.button.dataset.quantity || 0);
+    const nextQuantity = modalState.mode === 'edit' ? currentQuantity : currentQuantity + 1;
     const unitPrice = Number(selectedSize.price || 0) + Number(selectedAdditional?.price || 0);
+
+    try {
+      if (modalState.mode === 'edit' && currentQuantity > 0) {
+        await persistRemove(modalState.button);
+      }
+
+      await persistAdd(modalState.button, nextQuantity, {
+        selected_size_id: Number(selectedSize.id),
+        selected_additional_id: String(selectedAdditional?.id || 'none'),
+      });
+    } catch (error) {
+      console.error(error);
+      return;
+    }
 
     storeButtonSelection(modalState.button, {
       sizeId: String(selectedSize.id),
@@ -431,18 +615,11 @@ export function initWelcomePage() {
       unitPrice,
     });
 
-    updateItemQuantity(modalState.button, Number(modalState.button.dataset.quantity || 0) + 1);
+    updateItemQuantity(modalState.button, nextQuantity);
     closeProductModal();
   }
 
-  addButtons.forEach((button) => {
-    button.dataset.quantity = button.dataset.quantity || '0';
-    renderButton(button);
-    syncSelectionSummary(button);
-    syncPriceDisplay(button);
-  });
-
-  syncCartCount();
+  hydrateButtonsFromCart();
 
   function applyCategoryFilter(categoryId) {
     activeCategoryId = String(categoryId || 'all');
@@ -516,8 +693,18 @@ export function initWelcomePage() {
     });
   }
 
+  if (cartButton) {
+    cartButton.addEventListener('click', () => {
+      const cartUrl = String(cartButton.getAttribute('data-cart-url') || '').trim();
+
+      if (cartUrl !== '') {
+        window.location.href = cartUrl;
+      }
+    });
+  }
+
   if (modalRoot) {
-    modalRoot.addEventListener('click', (event) => {
+    modalRoot.addEventListener('click', async (event) => {
       const choiceOption = event.target.closest('[data-choice-option]');
       if (choiceOption) {
         event.preventDefault();
@@ -550,7 +737,7 @@ export function initWelcomePage() {
 
       if (event.target.closest('[data-modal-confirm]')) {
         event.preventDefault();
-        confirmProductModal();
+        await confirmProductModal();
       }
     });
 
@@ -561,7 +748,7 @@ export function initWelcomePage() {
     });
   }
 
-  root.addEventListener('click', (event) => {
+  root.addEventListener('click', async (event) => {
     const addButton = event.target.closest('[data-add-to-cart]');
     if (addButton) {
       event.preventDefault();
@@ -571,12 +758,27 @@ export function initWelcomePage() {
       const decrementControl = event.target.closest('[data-cart-decrement]');
 
       if (incrementControl) {
-        updateItemQuantity(addButton, currentQuantity + 1);
+        try {
+          await persistUpdate(addButton, currentQuantity + 1);
+          updateItemQuantity(addButton, currentQuantity + 1);
+        } catch (error) {
+          console.error(error);
+        }
         return;
       }
 
       if (decrementControl) {
-        updateItemQuantity(addButton, currentQuantity - 1);
+        try {
+          if (currentQuantity - 1 <= 0) {
+            await persistRemove(addButton);
+          } else {
+            await persistUpdate(addButton, currentQuantity - 1);
+          }
+
+          updateItemQuantity(addButton, currentQuantity - 1);
+        } catch (error) {
+          console.error(error);
+        }
         return;
       }
 
@@ -585,11 +787,16 @@ export function initWelcomePage() {
       }
 
       if (addButton.dataset.itemKind === 'product') {
-        openProductModal(addButton);
+        openProductModal(addButton, 'create');
         return;
       }
 
-      updateItemQuantity(addButton, currentQuantity + 1);
+      try {
+        await persistAdd(addButton, currentQuantity + 1);
+        updateItemQuantity(addButton, currentQuantity + 1);
+      } catch (error) {
+        console.error(error);
+      }
       return;
     }
 
@@ -599,7 +806,7 @@ export function initWelcomePage() {
 
       const relatedButton = selectedSummary.closest('[data-product-card]')?.querySelector('[data-add-to-cart][data-item-kind="product"]');
       if (relatedButton) {
-        openProductModal(relatedButton);
+        openProductModal(relatedButton, 'edit');
       }
 
       return;

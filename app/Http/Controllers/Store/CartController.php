@@ -6,10 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Store\AddCartItemRequest;
 use App\Http\Requests\Store\UpdateCartItemRequest;
 use App\Models\DailyPromotion;
+use App\Models\ProductAdditional;
 use App\Models\Product;
 use App\Models\Beverage;
 use App\Services\CartService;
 use App\Support\Tenancy\TenantContext;
+use Illuminate\Http\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class CartController extends Controller
 {
@@ -32,8 +35,36 @@ class CartController extends Controller
         if (!$item) {
             abort(404, 'Produto ou bebida não encontrada.');
         }
+
+        if ($item instanceof Product && $request->filled('selected_size_id')) {
+            $selection = $this->resolveConfiguredProductSelection(
+                $item,
+                (int) $request->validated('selected_size_id'),
+                (string) $request->validated('selected_additional_id', 'none')
+            );
+
+            $result = $this->cartService->addConfiguredProduct($item, $selection, (int) $request->validated('qty', 1));
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => true,
+                    'lineKey' => $result['lineKey'],
+                    'cart' => $result['cart'],
+                ]);
+            }
+
+            return redirect()->route('cart.index')->with('status', 'Produto configurado adicionado ao carrinho.');
+        }
         
-        $this->cartService->add($item, (int) $request->validated('qty', 1));
+        $cart = $this->cartService->add($item, (int) $request->validated('qty', 1));
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'lineKey' => (string) $item->getKey(),
+                'cart' => $cart,
+            ]);
+        }
 
         $itemType = $item instanceof Beverage ? 'Bebida' : 'Produto';
         return redirect()->route('cart.index')->with('status', $itemType . ' adicionado ao carrinho.');
@@ -79,8 +110,16 @@ class CartController extends Controller
 
     public function update(UpdateCartItemRequest $request, string $produto)
     {
-        if (str_starts_with($produto, 'combo-')) {
-            $this->cartService->updateByKey($produto, (int) $request->validated('qty'));
+        if (str_starts_with($produto, 'combo-') || str_starts_with($produto, 'configured-')) {
+            $cart = $this->cartService->updateByKey($produto, (int) $request->validated('qty'));
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => true,
+                    'cart' => $cart,
+                ]);
+            }
+
             return back();
         }
 
@@ -91,15 +130,30 @@ class CartController extends Controller
             abort(404, 'Produto ou bebida não encontrada.');
         }
         
-        $this->cartService->update($item, (int) $request->validated('qty'));
+        $cart = $this->cartService->update($item, (int) $request->validated('qty'));
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'cart' => $cart,
+            ]);
+        }
 
         return back();
     }
 
-    public function remove(string $produto)
+    public function remove(string $produto): Response|JsonResponse
     {
-        if (str_starts_with($produto, 'combo-')) {
+        if (str_starts_with($produto, 'combo-') || str_starts_with($produto, 'configured-')) {
             $this->cartService->removeByKey($produto);
+
+            if (request()->expectsJson()) {
+                return response()->json([
+                    'ok' => true,
+                    'cart' => $this->cartService->getCart(),
+                ]);
+            }
+
             return back();
         }
 
@@ -112,6 +166,13 @@ class CartController extends Controller
         
         $this->cartService->remove($item);
 
+        if (request()->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'cart' => $this->cartService->getCart(),
+            ]);
+        }
+
         return back();
     }
 
@@ -120,5 +181,49 @@ class CartController extends Controller
         $this->cartService->clear();
 
         return back();
+    }
+
+    /**
+     * @return array{size_id:int,size_name:string,size_price:float,additional_id:?string,additional_name:?string,additional_price:float}
+     */
+    private function resolveConfiguredProductSelection(Product $product, int $selectedSizeId, string $selectedAdditionalId): array
+    {
+        $size = $product->sizes()
+            ->where('active', true)
+            ->whereKey($selectedSizeId)
+            ->first();
+
+        abort_if($size === null, 422, 'Tamanho do produto invalido.');
+
+        $normalizedAdditionalId = trim($selectedAdditionalId);
+        if ($normalizedAdditionalId === '' || $normalizedAdditionalId === 'none') {
+            return [
+                'size_id' => (int) $size->id,
+                'size_name' => $size->name,
+                'size_price' => (float) $size->price,
+                'additional_id' => 'none',
+                'additional_name' => 'Sem adicional',
+                'additional_price' => 0.0,
+            ];
+        }
+
+        $additional = ProductAdditional::query()
+            ->where('active', true)
+            ->where('organization_id', $product->organization_id)
+            ->where('unit_id', $product->unit_id)
+            ->where('catalog_class_id', $product->catalog_class_id)
+            ->whereKey((int) $normalizedAdditionalId)
+            ->first();
+
+        abort_if($additional === null, 422, 'Adicional do produto invalido.');
+
+        return [
+            'size_id' => (int) $size->id,
+            'size_name' => $size->name,
+            'size_price' => (float) $size->price,
+            'additional_id' => (string) $additional->id,
+            'additional_name' => $additional->name,
+            'additional_price' => (float) $additional->price,
+        ];
     }
 }

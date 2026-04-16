@@ -1,6 +1,11 @@
 <x-app-layout>
 
-<div data-welcome-page>
+<div
+    data-welcome-page
+    data-cart-add-url-template="{{ route('cart.add', ['produto' => '__ID__']) }}"
+    data-cart-update-url-template="{{ route('cart.update', ['produto' => '__ID__']) }}"
+    data-cart-remove-url-template="{{ route('cart.remove', ['produto' => '__ID__']) }}"
+    data-cart-state='{{ json_encode($welcomeCart ?? ['items' => [], 'subtotal' => 0, 'count' => 0], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }}'>
 {{-- HERO MOTOR DE VENDAS --}}
 <section class="relative isolate overflow-hidden bg-gradient-to-br from-red-950 via-red-900 to-orange-800 text-white">
     <div class="pointer-events-none absolute -top-40 -right-40 h-[500px] w-[500px] rounded-full bg-orange-500/20 blur-3xl -z-10"></div>
@@ -247,6 +252,7 @@
                                                     <button type="button" data-add-to-cart
                                                         class="btn-add inline-flex min-h-12 min-w-32 items-center justify-center gap-2 bg-red-600 text-white text-sm font-bold px-5 py-3 rounded-lg hover:bg-red-700 active:scale-95 transition"
                                                         data-item-kind="beverage"
+                                                        data-item-id="{{ $item->id }}"
                                                         data-quantity="0"
                                                         data-selected="false"
                                                         aria-pressed="false">
@@ -316,6 +322,7 @@
                                                     <button type="button" data-add-to-cart
                                                         class="btn-add inline-flex min-h-12 min-w-32 items-center justify-center gap-2 bg-red-600 text-white text-sm font-bold px-5 py-3 rounded-lg hover:bg-red-700 active:scale-95 transition"
                                                         data-item-kind="product"
+                                                        data-item-id="{{ $item->id }}"
                                                         data-quantity="0"
                                                         data-selected="false"
                                                         data-product-config='{{ json_encode($productConfig, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }}'
@@ -357,7 +364,11 @@
 <div id="cartBar" class="hidden fixed bottom-0 left-0 right-0 z-50">
     <div class="max-w-3xl mx-auto px-4 pb-4">
 
-        <button class="w-full flex items-center justify-center gap-3 bg-green-600 text-white font-extrabold py-4 rounded-xl shadow-lg hover:bg-green-700 active:scale-95 transition">
+        <button
+            type="button"
+            class="w-full flex items-center justify-center gap-3 bg-green-600 text-white font-extrabold py-4 rounded-xl shadow-lg hover:bg-green-700 active:scale-95 transition"
+            data-cart-button
+            data-cart-url="{{ route('cart.index') }}">
 
             <span class="relative text-2xl">
                 🛒
@@ -366,7 +377,7 @@
                 </span>
             </span>
 
-            <span>Fechar pedido</span>
+            <span data-cart-button-label>Fechar pedido (0)</span>
 
         </button>
 

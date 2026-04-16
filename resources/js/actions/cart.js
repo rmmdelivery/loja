@@ -8,6 +8,16 @@ export function initCartPage() {
 
     const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
     const updateUrlTemplate = root.getAttribute('data-update-url-template') || '';
+    const totalElements = Array.from(root.querySelectorAll('[data-cart-total]'));
+    const metaElements = Array.from(root.querySelectorAll('[data-cart-meta], [data-mobile-cart-meta]'));
+    const checkoutButtons = Array.from(root.querySelectorAll('[data-cart-checkout-button], [data-mobile-cart-checkout-button]'));
+    const summaryPanel = root.querySelector('[data-summary-panel]');
+
+    function readCount() {
+        return Array.from(root.querySelectorAll('.qty-input')).reduce((sum, input) => {
+            return sum + Math.max(0, Number(input.value || 0));
+        }, 0);
+    }
 
     function recalcSubtotal() {
         let sum = 0;
@@ -22,6 +32,42 @@ export function initCartPage() {
         if (subtotal) {
             subtotal.textContent = toMoneyBRL(sum);
         }
+
+        totalElements.forEach((element) => {
+            element.textContent = toMoneyBRL(sum);
+        });
+
+        const count = readCount();
+
+        metaElements.forEach((element) => {
+            element.textContent = `${count} ${count === 1 ? 'item' : 'itens'}`;
+        });
+
+        checkoutButtons.forEach((button) => {
+            if (button.hasAttribute('data-mobile-cart-checkout-button')) {
+                button.textContent = `🛒 Finalizar (${count}) • ${toMoneyBRL(sum)}`;
+                return;
+            }
+
+            button.textContent = `Finalizar • ${toMoneyBRL(sum)}`;
+        });
+    }
+
+    function pulseRow(row) {
+        row.classList.add('scale-[1.01]', 'shadow-md', 'shadow-orange-100', 'border-orange-200');
+
+        window.setTimeout(() => {
+            row.classList.remove('scale-[1.01]', 'shadow-md', 'shadow-orange-100', 'border-orange-200');
+        }, 180);
+    }
+
+    function syncSummaryShadow() {
+        if (!summaryPanel) {
+            return;
+        }
+
+        summaryPanel.classList.toggle('shadow-xl', window.scrollY > 12);
+        summaryPanel.classList.toggle('shadow-sm', window.scrollY <= 12);
     }
 
     async function updateQty(row, newQty) {
@@ -43,6 +89,7 @@ export function initCartPage() {
         }
 
         recalcSubtotal();
+        pulseRow(row);
 
         if (qty === 0) {
             const form = row.querySelector('.remove-form');
@@ -89,13 +136,9 @@ export function initCartPage() {
             return;
         }
 
-        const removeButton = event.target.closest('.remove-btn');
-        if (!removeButton) {
-            return;
-        }
-
-        if (!window.confirm('Remover este produto?')) {
-            event.preventDefault();
-        }
     });
+
+    recalcSubtotal();
+    syncSummaryShadow();
+    window.addEventListener('scroll', syncSummaryShadow, { passive: true });
 }

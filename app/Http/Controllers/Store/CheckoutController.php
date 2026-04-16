@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Store\StoreCheckoutRequest;
+use App\Services\CartService;
 use App\Services\CheckoutService;
 use App\Support\Tenancy\TenantContext;
 use InvalidArgumentException;
@@ -14,6 +15,7 @@ class CheckoutController extends Controller
 {
     public function __construct(
         private readonly CheckoutService $checkoutService,
+        private readonly CartService $cartService,
         private readonly TenantContext $tenantContext
     )
     {
@@ -23,8 +25,8 @@ class CheckoutController extends Controller
         {
             $user = $request->user();
 
-            $cart = session('cart');
-            abort_if(!$cart, 400, 'Carrinho vazio.');
+            $cart = $this->cartService->getCart();
+            abort_if(empty($cart['items']), 400, 'Carrinho vazio.');
 
             try {
                 $order = $this->checkoutService->createOrderFromCart(
@@ -37,7 +39,8 @@ class CheckoutController extends Controller
                 abort(400, $exception->getMessage());
             }
 
-            session()->forget('cart');
+            $this->cartService->clear();
+            session()->forget(['checkout_cart', 'checkout_cart_expires_at']);
 
             return redirect()->route('pix.show', $order);
         }
