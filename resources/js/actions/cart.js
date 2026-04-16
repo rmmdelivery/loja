@@ -9,7 +9,8 @@ export function initCartPage() {
     const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
     const updateUrlTemplate = root.getAttribute('data-update-url-template') || '';
     const totalElements = Array.from(root.querySelectorAll('[data-cart-total]'));
-    const metaElements = Array.from(root.querySelectorAll('[data-cart-meta], [data-mobile-cart-meta]'));
+    const metaElements = Array.from(root.querySelectorAll('[data-cart-meta]'));
+    const mobileTotalElements = Array.from(root.querySelectorAll('[data-mobile-cart-total]'));
     const checkoutButtons = Array.from(root.querySelectorAll('[data-cart-checkout-button], [data-mobile-cart-checkout-button]'));
     const summaryPanel = root.querySelector('[data-summary-panel]');
 
@@ -43,9 +44,13 @@ export function initCartPage() {
             element.textContent = `${count} ${count === 1 ? 'item' : 'itens'}`;
         });
 
+        mobileTotalElements.forEach((element) => {
+            element.textContent = toMoneyBRL(sum);
+        });
+
         checkoutButtons.forEach((button) => {
             if (button.hasAttribute('data-mobile-cart-checkout-button')) {
-                button.textContent = `🛒 Finalizar (${count}) • ${toMoneyBRL(sum)}`;
+                button.textContent = 'Finalizar pedido';
                 return;
             }
 
