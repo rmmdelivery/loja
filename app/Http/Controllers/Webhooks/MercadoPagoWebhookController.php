@@ -3,13 +3,11 @@
 namespace App\Http\Controllers\Webhooks;
 
 use App\Http\Controllers\Controller;
-use App\Models\Order;
 use App\Models\Payment;
+use App\Models\Unit;
 use App\Services\MercadoPagoService;
-use App\Services\OrderDomain;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class MercadoPagoWebhookController extends Controller
@@ -96,7 +94,7 @@ class MercadoPagoWebhookController extends Controller
             }
 
             // Processar mudança de status
-            $this->processPaymentStatus($payment, $order, $paymentData);
+            app(MercadoPagoService::class)->applyPaymentStatus($payment, $order, $paymentData);
 
             return response()->json(['success' => true]);
         } catch (\Exception $e) {
@@ -124,22 +122,28 @@ class MercadoPagoWebhookController extends Controller
     private function extractResourceId(Request $request): ?string
     {
         $resourceId = $request->query('data.id')
+            ?? $request->input('data.id')
             ?? $request->query('id')
-            ?? data_get($request->all(), 'data.id')
             ?? $request->input('id');
 
         if ($resourceId === null) {
             return null;
         }
 
-        return (string) $resourceId;
+        $resourceId = (string) $resourceId;
+
+        if (str_contains($resourceId, '/')) {
+            $resourceId = (string) last(array_values(array_filter(explode('/', trim($resourceId, '/')))));
+        }
+
+        return $resourceId !== '' ? $resourceId : null;
     }
 
     private function isSimulationRequest(Request $request): bool
     {
-        return $request->boolean('live_mode') === false
-            || data_get($request->all(), 'live_mode') === false
-            || trim((string) $request->header('x-signature', '')) === '';
+        $topic = strtolower((string) ($request->query('topic') ?? $request->input('action') ?? ''));
+
+        return str_contains($topic, 'test') || $request->boolean('test');
     }
 
     private function hasValidSignature(Request $request, ?string $resourceId): bool
@@ -150,14 +154,14 @@ class MercadoPagoWebhookController extends Controller
             return true;
         }
 
-        $xSignature = trim((string) $request->header('x-signature', ''));
-        $xRequestId = trim((string) $request->header('x-request-id', ''));
+        $signatureHeader = trim((string) $request->header('x-signature', ''));
+        $requestId = trim((string) $request->header('x-request-id', ''));
 
-        if ($xSignature === '' || $xRequestId === '' || $resourceId === null || $resourceId === '') {
+        if ($signatureHeader === '' || $requestId === '' || $resourceId === null) {
             return false;
         }
 
-        $signatureParts = collect(explode(',', $xSignature))
+        $parts = collect(explode(',', $signatureHeader))
             ->mapWithKeys(function (string $part): array {
                 [$key, $value] = array_pad(explode('=', trim($part), 2), 2, null);
 
@@ -166,161 +170,31 @@ class MercadoPagoWebhookController extends Controller
                     : [];
             });
 
-        $timestamp = (string) ($signatureParts->get('ts') ?? '');
-        $receivedHash = (string) ($signatureParts->get('v1') ?? '');
+        $timestamp = (string) ($parts->get('ts') ?? '');
+        $signature = (string) ($parts->get('v1') ?? '');
 
-        if ($timestamp === '' || $receivedHash === '') {
+        if ($timestamp === '' || $signature === '') {
             return false;
         }
 
-        $normalizedResourceId = ctype_alnum($resourceId) ? strtolower($resourceId) : $resourceId;
-        $manifest = sprintf('id:%s;request-id:%s;ts:%s;', $normalizedResourceId, $xRequestId, $timestamp);
-        $expectedHash = hash_hmac('sha256', $manifest, $secret);
+        $manifest = sprintf('id:%s;request-id:%s;ts:%s;', $resourceId, $requestId, $timestamp);
+        $expectedSignature = hash_hmac('sha256', $manifest, $secret);
 
-        return hash_equals($expectedHash, $receivedHash);
+        return hash_equals($expectedSignature, $signature);
     }
 
-    /**
-     * Obter dados do payment da API do Mercado Pago
-     */
-    private function getPaymentFromAPI($unit, string $paymentId): ?array
+    private function getPaymentFromAPI(Unit $unit, string $paymentId): ?array
     {
-        $accessToken = app(MercadoPagoService::class)->resolveAccessToken($unit);
-
-        if (! $accessToken) {
-            Log::channel('mercado-pago')->error('Organization/unit not connected', ['unit_id' => $unit->id]);
-            return null;
-        }
-
         try {
-            $response = \Illuminate\Support\Facades\Http::withHeaders([
-                'Authorization' => 'Bearer ' . $accessToken,
-            ])->get('https://api.mercadopago.com/v1/payments/' . $paymentId);
-
-            if (!$response->successful()) {
-                Log::channel('mercado-pago')->error('API call failed', [
-                    'status' => $response->status(),
-                    'response' => $response->json(),
-                ]);
-                return null;
-            }
-
-            return $response->json();
-        } catch (\Exception $e) {
-            Log::channel('mercado-pago')->error('Exception fetching payment', ['error' => $e->getMessage()]);
-            return null;
-        }
-    }
-
-    /**
-     * Processar mudança de status do pagamento
-     */
-    private function processPaymentStatus($payment, $order, array $paymentData): void
-    {
-        $oldStatus = $payment->status;
-        $newStatus = $paymentData['status'];
-
-        Log::channel('mercado-pago')->info('Processing payment status change', [
-            'order_id' => $order->id,
-            'old_status' => $oldStatus,
-            'new_status' => $newStatus,
-        ]);
-
-        DB::transaction(function () use ($payment, $order, $paymentData, $newStatus) {
-            // Atualizar payment
-            $payment->update([
-                'status' => $newStatus,
-                'metadata' => $paymentData,
+            return app(MercadoPagoService::class)->getPaymentStatus($unit, $paymentId);
+        } catch (\Throwable $exception) {
+            Log::channel('mercado-pago')->error('Failed to fetch payment from Mercado Pago API', [
+                'payment_id' => $paymentId,
+                'unit_id' => $unit->id,
+                'error' => $exception->getMessage(),
             ]);
 
-            switch ($newStatus) {
-                case 'approved':
-                    $this->handleApprovedPayment($payment, $order, $paymentData);
-                    break;
-
-                case 'denied':
-                case 'cancelled':
-                    $this->handleRejectedPayment($payment, $order);
-                    break;
-
-                case 'refunded':
-                    $this->handleRefundedPayment($payment, $order, $paymentData);
-                    break;
-
-                case 'in_process':
-                case 'pending':
-                default:
-                    Log::channel('mercado-pago')->info('Payment status pending/processing', [
-                        'order_id' => $order->id,
-                        'status' => $newStatus,
-                    ]);
-                    break;
-            }
-        });
-    }
-
-    /**
-     * Pagamento aprovado
-     */
-    private function handleApprovedPayment($payment, $order, array $paymentData): void
-    {
-        $payment->markAsApproved();
-
-        // Atualizar order
-        $order->update([
-            'status' => 'paid',
-            'payment_status' => 'approved',
-            'payment_confirmed_at' => now(),
-        ]);
-
-        Log::channel('mercado-pago')->info('Payment approved', [
-            'order_id' => $order->id,
-            'payment_id' => $payment->mercado_pago_payment_id,
-        ]);
-
-        // TODO: Notificar admin/cozinha que há novo pedido
-        // TODO: Enviar email de confirmação ao cliente
-    }
-
-    /**
-     * Pagamento rejeitado/cancelado
-     */
-    private function handleRejectedPayment($payment, $order): void
-    {
-        $payment->update(['status' => 'denied']);
-
-        $order->update([
-            'status' => 'cancelled',
-            'payment_status' => 'denied',
-        ]);
-
-        Log::channel('mercado-pago')->info('Payment rejected', [
-            'order_id' => $order->id,
-            'reason' => $payment->metadata['status_detail'] ?? 'unknown',
-        ]);
-
-        // TODO: Notificar cliente sobre rejeição
-        // TODO: Permitir tentar novo pagamento
-    }
-
-    /**
-     * Pagamento reembolsado
-     */
-    private function handleRefundedPayment($payment, $order, array $paymentData): void
-    {
-        $refundId = $paymentData['refunds'][0]['id'] ?? null;
-        $payment->markAsRefunded($refundId);
-
-        $order->update([
-            'status' => 'refunded',
-            'payment_status' => 'refunded',
-        ]);
-
-        Log::channel('mercado-pago')->info('Payment refunded', [
-            'order_id' => $order->id,
-            'refund_id' => $refundId,
-        ]);
-
-        // TODO: Notificar cliente sobre reembolso
+            return null;
+        }
     }
 }

@@ -6,6 +6,12 @@
                 <h2 class="truncate font-semibold text-lg sm:text-xl text-gray-800 leading-tight">Pedidos da loja</h2>
                 <h6 class="mt-0.5 text-[10px] sm:text-xs text-gray-500">resources/views/gerente/orders/index.blade.php</h6>
             </div>
+            <form method="POST" action="{{ route('gerente.pedidos.reconcile') }}">
+                @csrf
+                <x-secondary-button class="w-full justify-center text-xs sm:text-sm">
+                    Reconciliar pagamentos
+                </x-secondary-button>
+            </form>
         </div>
     </x-slot>
 

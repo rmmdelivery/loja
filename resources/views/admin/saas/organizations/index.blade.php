@@ -1,0 +1,105 @@
+<x-app-layout>
+    <x-slot name="header">
+        <div class="flex items-center justify-between gap-3">
+            <div>
+                <h2 class="font-semibold text-xl text-gray-800 leading-tight">SaaS por organização</h2>
+                <p class="text-sm text-gray-500">Somente o desenvolvedor pode definir a porcentagem cobrada de cada organização.</p>
+            </div>
+        </div>
+    </x-slot>
+
+    <div class="py-6">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
+            @if (session('success'))
+                <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-800">
+                    {{ session('success') }}
+                </div>
+            @endif
+
+            @if ($errors->any())
+                <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-800">
+                    {{ $errors->first() }}
+                </div>
+            @endif
+
+            <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                <div class="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Comissão padrão do SaaS</p>
+                        <p class="mt-2 text-3xl font-semibold text-gray-900">{{ number_format($defaultCommission, 2, ',', '.') }}%</p>
+                        <p class="mt-2 text-sm text-gray-500">Usada quando a organização não tem porcentagem própria configurada.</p>
+                    </div>
+
+                    <form method="POST" action="{{ route('adm.saas.organizations.commission.default') }}" class="grid gap-3 sm:grid-cols-[220px_auto] sm:items-end">
+                        @csrf
+                        <div>
+                            <label for="default_commission_percentage" class="block text-sm font-medium text-gray-700">Padrão global</label>
+                            <input id="default_commission_percentage" name="default_commission_percentage" type="number" min="0" max="100" step="0.01" value="{{ old('default_commission_percentage', number_format($defaultCommission, 2, '.', '')) }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm" required>
+                        </div>
+                        <button class="rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-black">Salvar padrão</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-900">Organizações</h3>
+                        <p class="mt-1 text-sm text-gray-500">Alterar a porcentagem da organização reflete automaticamente em todas as filiais.</p>
+                    </div>
+                </div>
+
+                <div class="mt-4 overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200 text-sm">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-4 py-3 text-left font-medium text-gray-600">Organização</th>
+                                <th class="px-4 py-3 text-left font-medium text-gray-600">Filiais</th>
+                                <th class="px-4 py-3 text-left font-medium text-gray-600">Recebimento</th>
+                                <th class="px-4 py-3 text-left font-medium text-gray-600">Comissão SaaS</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200 bg-white">
+                            @forelse ($organizations as $organization)
+                                <tr>
+                                    <td class="px-4 py-3 align-top">
+                                        <div class="font-medium text-gray-900">{{ $organization->name }}</div>
+                                        <div class="text-xs text-gray-500">{{ $organization->slug }}</div>
+                                    </td>
+                                    <td class="px-4 py-3 align-top text-gray-600">
+                                        <div>Total: {{ $organization->units_count }}</div>
+                                        <div class="text-xs text-gray-500">Filiais extras: {{ $organization->branches_count }}</div>
+                                    </td>
+                                    <td class="px-4 py-3 align-top text-gray-600">
+                                        {{ $organization->mercado_pago_receiving_mode_label }}
+                                    </td>
+                                    <td class="px-4 py-3 align-top">
+                                        <form method="POST" action="{{ route('adm.saas.organizations.commission.update', $organization) }}" class="grid gap-3 sm:grid-cols-[220px_auto] sm:items-end">
+                                            @csrf
+                                            <div>
+                                                <label for="organization_commission_percentage_{{ $organization->id }}" class="block text-sm font-medium text-gray-700">Comissão</label>
+                                                <input id="organization_commission_percentage_{{ $organization->id }}" name="organization_commission_percentage" type="number" min="0" max="100" step="0.01" value="{{ old('organization_commission_percentage', $organization->saas_commission_percentage !== null ? number_format($organization->saas_commission_percentage, 2, '.', '') : '') }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm" placeholder="Herdar padrão global">
+                                            </div>
+                                            <button class="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700">Salvar</button>
+                                        </form>
+                                        <p class="mt-2 text-xs text-gray-500">
+                                            @if ($organization->saas_commission_percentage !== null)
+                                                Valor atual: {{ number_format($organization->saas_commission_percentage, 2, ',', '.') }}%
+                                            @else
+                                                Herdando {{ number_format($defaultCommission, 2, ',', '.') }}%
+                                            @endif
+                                        </p>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="px-4 py-8 text-center text-gray-500">Nenhuma organização cadastrada.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</x-app-layout>

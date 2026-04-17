@@ -10,6 +10,7 @@ use App\Models\Unit;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -62,6 +63,11 @@ class MercadoPagoService
 
         if ($notificationUrl !== null) {
             $payload['notification_url'] = $notificationUrl;
+        } else {
+            Log::channel('mercado-pago')->warning('PIX payment created without notification_url', [
+                'order_id' => $order->id,
+                'mode' => $this->mode,
+            ]);
         }
 
         Log::channel('mercado-pago')->info('Creating PIX payment', ['order_id' => $order->id, 'payload' => $payload]);
@@ -164,16 +170,100 @@ class MercadoPagoService
         $payment = Payment::byMercadoPago($paymentData['id'])->first();
 
         if ($payment) {
+            $this->applyPaymentStatus($payment, $order, $paymentData);
+        }
+    }
+
+    public function reconcileOrderPayment(Order $order): bool
+    {
+        $order->loadMissing(['payment', 'unit.organization']);
+
+        $payment = $order->payment;
+
+        if (! $payment || ! filled($payment->mercado_pago_payment_id) || ! $order->unit) {
+            return false;
+        }
+
+        try {
+            $paymentData = $this->getPaymentStatus($order->unit, (string) $payment->mercado_pago_payment_id);
+        } catch (\Throwable $exception) {
+            Log::channel('mercado-pago')->warning('Failed to reconcile order payment', [
+                'order_id' => $order->id,
+                'payment_id' => $payment->mercado_pago_payment_id,
+                'error' => $exception->getMessage(),
+            ]);
+
+            return false;
+        }
+
+        $currentGatewayStatus = (string) ($payment->status ?? '');
+        $fetchedGatewayStatus = (string) ($paymentData['status'] ?? '');
+
+        if ($fetchedGatewayStatus === '' || (
+            $currentGatewayStatus === $fetchedGatewayStatus
+            && (string) $order->payment_status === $fetchedGatewayStatus
+            && ! ($fetchedGatewayStatus === 'approved' && $order->payment_confirmed_at === null)
+        )) {
+            return false;
+        }
+
+        $this->applyPaymentStatus($payment, $order, $paymentData);
+
+        return true;
+    }
+
+    public function applyPaymentStatus(Payment $payment, Order $order, array $paymentData): void
+    {
+        $newStatus = (string) ($paymentData['status'] ?? 'pending');
+
+        Log::channel('mercado-pago')->info('Applying payment status', [
+            'order_id' => $order->id,
+            'payment_id' => $payment->mercado_pago_payment_id,
+            'old_status' => $payment->status,
+            'new_status' => $newStatus,
+        ]);
+
+        DB::transaction(function () use ($payment, $order, $paymentData, $newStatus): void {
             $payment->update([
-                'status' => $paymentData['status'],
+                'status' => $newStatus,
                 'metadata' => $paymentData,
             ]);
 
-            if ($paymentData['status'] === 'approved') {
-                $payment->markAsApproved();
-                $order->update(['payment_confirmed_at' => now()]);
+            switch ($newStatus) {
+                case 'approved':
+                    $payment->markAsApproved();
+                    $order->update([
+                        'status' => 'paid',
+                        'payment_status' => 'approved',
+                        'payment_confirmed_at' => $order->payment_confirmed_at ?? now(),
+                    ]);
+                    break;
+
+                case 'denied':
+                case 'cancelled':
+                    $order->update([
+                        'status' => 'cancelled',
+                        'payment_status' => $newStatus,
+                    ]);
+                    break;
+
+                case 'refunded':
+                    $payment->markAsRefunded((string) ($paymentData['refunds'][0]['id'] ?? ''));
+                    $order->update([
+                        'status' => 'refunded',
+                        'payment_status' => 'refunded',
+                    ]);
+                    break;
+
+                case 'in_process':
+                case 'pending':
+                default:
+                    $order->update([
+                        'payment_status' => $newStatus,
+                    ]);
+                    break;
             }
-        }
+        });
     }
 
     /**
@@ -220,16 +310,18 @@ class MercadoPagoService
 
     public function resolveAccessToken(Unit $unit): ?string
     {
-        if (filled($unit->mercado_pago_access_token)) {
-            return $unit->mercado_pago_access_token;
+        $organization = $unit->relationLoaded('organization')
+            ? $unit->organization
+            : $unit->organization()->first(['id', 'mercado_pago_access_token', 'mercado_pago_receiving_mode']);
+
+        if ($organization?->usesUnitMercadoPagoAccounts()) {
+            return filled($unit->mercado_pago_access_token)
+                ? $unit->mercado_pago_access_token
+                : null;
         }
 
-        $organizationToken = $unit->relationLoaded('organization')
-            ? $unit->organization?->mercado_pago_access_token
-            : $unit->organization()->value('mercado_pago_access_token');
-
-        if (filled($organizationToken)) {
-            return $organizationToken;
+        if (filled($organization?->mercado_pago_access_token)) {
+            return $organization->mercado_pago_access_token;
         }
 
         $envToken = (string) Config::get('mercado-pago.access_token', '');

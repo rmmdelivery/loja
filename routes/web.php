@@ -30,6 +30,7 @@ use App\Http\Controllers\Admin\BeverageController;
 use App\Http\Controllers\Admin\DailyPromotionController;
 use App\Http\Controllers\Admin\DeliverySettingsController;
 use App\Http\Controllers\Admin\MercadoPagoOAuthController;
+use App\Http\Controllers\Admin\SaasOrganizationController;
 use App\Http\Controllers\Webhooks\MercadoPagoWebhookController;
 use App\Http\Controllers\Gerente\OrderController as ManagerOrderController;
 use App\Http\Controllers\Gerente\ReportController;
@@ -502,6 +503,12 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
             ->name('catalogo-global.bebidas.create');
         Route::post('/catalogo-global/bebidas', [GlobalBeverageController::class, 'store'])
             ->name('catalogo-global.bebidas.store');
+
+        Route::prefix('saas/organizations')->as('saas.organizations.')->group(function () {
+            Route::get('/', [SaasOrganizationController::class, 'index'])->name('index');
+            Route::post('/comissao/padrao', [SaasOrganizationController::class, 'updateDefaultCommission'])->name('commission.default');
+            Route::post('/{organization}/comissao', [SaasOrganizationController::class, 'updateOrganizationCommission'])->name('commission.update');
+        });
     });
 
     Route::prefix('gerente')->as('gerente.')->middleware(['role:adm|gerente'])->group(function () {
@@ -520,6 +527,7 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
 
         // Gestão de pedidos
         Route::get('/pedidos',           [ManagerOrderController::class, 'index'])->name('pedidos.index');
+        Route::post('/pedidos/reconciliar', [ManagerOrderController::class, 'reconcile'])->name('pedidos.reconcile');
         Route::patch('/pedidos/{order}', [ManagerOrderController::class, 'update'])->name('pedidos.update');
 
         // Relatórios (somente gerente)
@@ -606,8 +614,7 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
 */
 Route::middleware(['auth', 'verified', 'role:adm|gerente|desenvolvedor'])->prefix('admin/mercado-pago')->as('admin.mercado-pago.')->group(function () {
     Route::get('/', [MercadoPagoOAuthController::class, 'index'])->name('index');
-    Route::post('/comissao/padrao', [MercadoPagoOAuthController::class, 'updateDefaultCommission'])->name('commission.default');
-    Route::post('/organizacao/comissao', [MercadoPagoOAuthController::class, 'updateOrganizationCommission'])->name('organization.commission');
+    Route::post('/organizacao/politica-recebimento', [MercadoPagoOAuthController::class, 'updateReceivingMode'])->name('organization.receiving-mode');
 
     Route::get('/organizacao/autorizar', [MercadoPagoOAuthController::class, 'redirectOrganizationToOAuth'])->name('organization.authorize');
     Route::post('/organizacao/desconectar', [MercadoPagoOAuthController::class, 'disconnectOrganization'])->name('organization.disconnect');

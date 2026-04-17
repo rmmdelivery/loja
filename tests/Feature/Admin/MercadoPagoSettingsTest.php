@@ -1,0 +1,112 @@
+<?php
+
+use App\Models\Organization;
+use App\Models\Unit;
+use App\Models\User;
+
+function createMercadoPagoSettingsTenant(string $slug, string $receivingMode = Organization::MERCADO_PAGO_RECEIVING_MODE_ORGANIZATION): array
+{
+    $organization = Organization::create([
+        'name' => 'Org ' . strtoupper($slug),
+        'slug' => $slug,
+        'active' => true,
+        'mercado_pago_receiving_mode' => $receivingMode,
+    ]);
+
+    $headquarters = Unit::create([
+        'organization_id' => $organization->id,
+        'name' => 'Matriz',
+        'slug' => 'matriz',
+        'is_headquarters' => true,
+        'active' => true,
+    ]);
+
+    return [$organization, $headquarters];
+}
+
+test('somente desenvolvedor acessa a tela de comissao saas', function () {
+    /** @var \Tests\TestCase $this */
+    [$organization, $unit] = createMercadoPagoSettingsTenant('saas-admin-access');
+
+    $developer = User::factory()->create([
+        'role' => User::ROLE_DESENVOLVEDOR,
+        'organization_id' => $organization->id,
+        'unit_id' => $unit->id,
+    ]);
+    /** @var User $developer */
+
+    $admin = User::factory()->create([
+        'role' => User::ROLE_ADM,
+        'organization_id' => $organization->id,
+        'unit_id' => $unit->id,
+    ]);
+    /** @var User $admin */
+
+    $this->actingAs($developer)
+        ->get('http://saas-admin-access_matriz.edbsystem.lvh.me:8000/adm/saas/organizations')
+        ->assertOk();
+
+    $this->actingAs($admin)
+        ->get('http://saas-admin-access_matriz.edbsystem.lvh.me:8000/adm/saas/organizations')
+        ->assertForbidden();
+});
+
+test('organizacao pode mudar de retencao centralizada para conta propria por filial', function () {
+    /** @var \Tests\TestCase $this */
+    [$organization, $unit] = createMercadoPagoSettingsTenant('receiving-mode-switch');
+
+    Unit::create([
+        'organization_id' => $organization->id,
+        'name' => 'Filial Centro',
+        'slug' => 'centro',
+        'is_headquarters' => false,
+        'active' => true,
+    ]);
+
+    $manager = User::factory()->create([
+        'role' => User::ROLE_GERENTE,
+        'organization_id' => $organization->id,
+        'unit_id' => $unit->id,
+    ]);
+    /** @var User $manager */
+
+    $this->actingAs($manager)
+        ->post('http://receiving-mode-switch_matriz.edbsystem.lvh.me:8000/admin/mercado-pago/organizacao/politica-recebimento', [
+            'mercado_pago_receiving_mode' => Organization::MERCADO_PAGO_RECEIVING_MODE_UNIT,
+        ])
+        ->assertRedirect();
+
+    expect($organization->fresh()->mercado_pago_receiving_mode)
+        ->toBe(Organization::MERCADO_PAGO_RECEIVING_MODE_UNIT);
+});
+
+test('organizacao nao pode voltar para retencao centralizada quando ja opera por filial com filiais cadastradas', function () {
+    /** @var \Tests\TestCase $this */
+    [$organization, $unit] = createMercadoPagoSettingsTenant('receiving-mode-locked', Organization::MERCADO_PAGO_RECEIVING_MODE_UNIT);
+
+    Unit::create([
+        'organization_id' => $organization->id,
+        'name' => 'Filial Sul',
+        'slug' => 'sul',
+        'is_headquarters' => false,
+        'active' => true,
+    ]);
+
+    $manager = User::factory()->create([
+        'role' => User::ROLE_GERENTE,
+        'organization_id' => $organization->id,
+        'unit_id' => $unit->id,
+    ]);
+    /** @var User $manager */
+
+    $this->actingAs($manager)
+        ->from('http://receiving-mode-locked_matriz.edbsystem.lvh.me:8000/admin/mercado-pago')
+        ->post('http://receiving-mode-locked_matriz.edbsystem.lvh.me:8000/admin/mercado-pago/organizacao/politica-recebimento', [
+            'mercado_pago_receiving_mode' => Organization::MERCADO_PAGO_RECEIVING_MODE_ORGANIZATION,
+        ])
+        ->assertRedirect('http://receiving-mode-locked_matriz.edbsystem.lvh.me:8000/admin/mercado-pago')
+        ->assertSessionHas('error');
+
+    expect($organization->fresh()->mercado_pago_receiving_mode)
+        ->toBe(Organization::MERCADO_PAGO_RECEIVING_MODE_UNIT);
+});

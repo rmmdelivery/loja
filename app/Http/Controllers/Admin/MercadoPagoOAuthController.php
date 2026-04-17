@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
-use App\Models\PlatformSetting;
 use App\Models\Unit;
 use App\Services\MercadoPagoService;
 use Illuminate\Http\RedirectResponse;
@@ -30,38 +29,33 @@ class MercadoPagoOAuthController extends Controller
             'oauthReady' => $this->mercadoPagoService->hasOAuthConfiguration(),
             'defaultCommission' => $this->mercadoPagoService->getDefaultPlatformCommissionPercentage(),
             'organizationCommission' => $organization->saas_commission_percentage,
-            'canManageGlobalCommission' => (bool) $request->user()?->hasRole('desenvolvedor'),
+            'receivingModeOptions' => [
+                Organization::MERCADO_PAGO_RECEIVING_MODE_ORGANIZATION => 'Reter faturamento na organização',
+                Organization::MERCADO_PAGO_RECEIVING_MODE_UNIT => 'Cada filial com sua propria conta',
+            ],
+            'modeLocked' => $organization->usesUnitMercadoPagoAccounts() && $organization->hasRegisteredBranches(),
         ]);
     }
 
-    public function updateDefaultCommission(Request $request): RedirectResponse
-    {
-        abort_unless($request->user()?->hasRole('desenvolvedor'), 403);
-
-        $validated = $request->validate([
-            'default_commission_percentage' => ['required', 'numeric', 'min:0', 'max:100'],
-        ]);
-
-        PlatformSetting::setValue('mercado_pago.default_platform_commission_percentage', number_format((float) $validated['default_commission_percentage'], 2, '.', ''));
-
-        return $this->redirectToPanel($request)->with('success', 'Comissão padrão global atualizada.');
-    }
-
-    public function updateOrganizationCommission(Request $request): RedirectResponse
+    public function updateReceivingMode(Request $request): RedirectResponse
     {
         $organization = Organization::findOrFail((int) $request->user()->organization_id);
 
         $validated = $request->validate([
-            'organization_commission_percentage' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'mercado_pago_receiving_mode' => ['required', 'in:organization_retains,unit_own_account'],
         ]);
+
+        $nextMode = (string) $validated['mercado_pago_receiving_mode'];
+
+        if (! $organization->canChangeMercadoPagoReceivingModeTo($nextMode)) {
+            return $this->redirectToPanel($request)->with('error', 'Esta organizacao ja opera com conta propria por filial e possui filiais cadastradas. Para alterar essa politica, solicite o ajuste ao suporte.');
+        }
 
         $organization->update([
-            'saas_commission_percentage' => $validated['organization_commission_percentage'] !== null
-                ? round((float) $validated['organization_commission_percentage'], 2)
-                : null,
+            'mercado_pago_receiving_mode' => $nextMode,
         ]);
 
-        return $this->redirectToPanel($request)->with('success', 'Comissão da organização atualizada.');
+        return $this->redirectToPanel($request)->with('success', 'Politica de recebimento atualizada.');
     }
 
     /**
@@ -70,6 +64,12 @@ class MercadoPagoOAuthController extends Controller
     public function redirectToOAuth(Request $request, Unit $unit)
     {
         abort_unless((int) $unit->organization_id === (int) $request->user()->organization_id, 403);
+
+        $organization = $unit->relationLoaded('organization') ? $unit->organization : $unit->organization()->first();
+
+        if ($organization?->usesOrganizationMercadoPagoAccount()) {
+            return $this->redirectToPanel($request)->with('error', 'A organizacao esta configurada para reter faturamento. Conecte apenas a conta da organizacao.');
+        }
 
         if (! $this->mercadoPagoService->hasOAuthConfiguration()) {
             return $this->redirectToPanel($request)->with('error', 'OAuth do Mercado Pago não está configurado nesta instalação. Defina CLIENT_ID, CLIENT_SECRET e uma REDIRECT_URI HTTPS central.');
@@ -83,6 +83,10 @@ class MercadoPagoOAuthController extends Controller
     public function redirectOrganizationToOAuth(Request $request)
     {
         $organization = Organization::findOrFail((int) $request->user()->organization_id);
+
+        if ($organization->usesUnitMercadoPagoAccounts()) {
+            return $this->redirectToPanel($request)->with('error', 'A organizacao esta configurada para que cada filial use sua propria conta. Conecte as filiais individualmente.');
+        }
 
         if (! $this->mercadoPagoService->hasOAuthConfiguration()) {
             return $this->redirectToPanel($request)->with('error', 'OAuth do Mercado Pago não está configurado nesta instalação. Defina CLIENT_ID, CLIENT_SECRET e uma REDIRECT_URI HTTPS central.');

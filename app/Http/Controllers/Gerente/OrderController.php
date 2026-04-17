@@ -63,4 +63,24 @@ class OrderController extends Controller
 
         return back()->with('status', "Pedido #{$order->id} atualizado.");
     }
+
+    public function reconcile(TenantContext $tenantContext)
+    {
+        $summary = $this->managerOrderService->reconcilePendingPayments(
+            $tenantContext->organizationId(),
+            $tenantContext->unitId(),
+            50,
+        );
+
+        return back()->with(
+            'status',
+            sprintf(
+                'Reconciliação concluída: %d verificado(s), %d atualizado(s), %d sem alteração, %d com falha.',
+                $summary['total'],
+                $summary['reconciled'],
+                $summary['unchanged'],
+                $summary['failed'],
+            )
+        );
+    }
 }

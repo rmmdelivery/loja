@@ -9,7 +9,10 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class ManagerOrderService
 {
-    public function __construct(private readonly OrderDomain $domain)
+    public function __construct(
+        private readonly OrderDomain $domain,
+        private readonly MercadoPagoService $mercadoPagoService,
+    )
     {
     }
 
@@ -22,9 +25,9 @@ class ManagerOrderService
         $status = $filters['status'] ?? null;
         $fulfillment = $filters['fulfillment'] ?? null;
 
-        return Order::query()
+        $orders = Order::query()
             ->tenant($organizationId, $unitId)
-            ->with(['user', 'payment'])
+            ->with(['user', 'payment', 'unit.organization'])
             ->when($q !== '', function ($query) use ($q): void {
                 $query->where(function ($subQuery) use ($q): void {
                     $subQuery->where('id', (int) $q)
@@ -38,6 +41,52 @@ class ManagerOrderService
             ->latest()
             ->paginate(15)
             ->withQueryString();
+
+        $orders->getCollection()
+            ->filter(fn (Order $order): bool => $this->shouldReconcile($order))
+            ->each(function (Order $order): void {
+                $this->mercadoPagoService->reconcileOrderPayment($order);
+            });
+
+        return $orders;
+    }
+
+    /**
+     * @return array{total:int,reconciled:int,unchanged:int,failed:int}
+     */
+    public function reconcilePendingPayments(int $organizationId, int $unitId, int $limit = 50): array
+    {
+        $orders = Order::query()
+            ->tenant($organizationId, $unitId)
+            ->with(['payment', 'unit.organization'])
+            ->whereNotNull('mercado_pago_payment_id')
+            ->whereHas('payment')
+            ->latest()
+            ->limit(max(1, $limit))
+            ->get()
+            ->filter(fn (Order $order): bool => $this->shouldReconcile($order))
+            ->values();
+
+        $summary = [
+            'total' => $orders->count(),
+            'reconciled' => 0,
+            'unchanged' => 0,
+            'failed' => 0,
+        ];
+
+        foreach ($orders as $order) {
+            try {
+                if ($this->mercadoPagoService->reconcileOrderPayment($order)) {
+                    $summary['reconciled']++;
+                } else {
+                    $summary['unchanged']++;
+                }
+            } catch (\Throwable) {
+                $summary['failed']++;
+            }
+        }
+
+        return $summary;
     }
 
     /**
@@ -63,5 +112,18 @@ class ManagerOrderService
             'fulfillment_status' => $nextFulfillment,
             'tracking_code' => $data['tracking_code'] ?? $order->tracking_code,
         ]);
+    }
+
+    private function shouldReconcile(Order $order): bool
+    {
+        $paymentStatus = (string) ($order->payment?->status ?? '');
+
+        return filled($order->mercado_pago_payment_id)
+            && $order->payment !== null
+            && (
+                in_array($paymentStatus, ['pending', 'in_process', ''], true)
+                || in_array((string) $order->payment_status, ['pending', 'in_process', ''], true)
+                || (string) $order->status === 'pending'
+            );
     }
 }

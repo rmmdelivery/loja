@@ -13,6 +13,7 @@ return new class extends Migration
             $table->string('name');
             $table->string('slug')->unique();
             $table->boolean('active')->default(true);
+            $table->string('mercado_pago_receiving_mode')->default('organization_retains');
             $table->unsignedBigInteger('performed_by_user_id')->nullable();
             $table->timestamps();
 

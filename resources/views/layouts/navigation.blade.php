@@ -136,6 +136,10 @@
                         <x-nav-link class="h-16" :href="route('gerente.filiais.index')" :active="request()->routeIs('gerente.filiais.*')">Filiais</x-nav-link>
                         @endif
 
+                        @if(auth()->user()?->hasRole('desenvolvedor') && Route::has('adm.saas.organizations.index'))
+                        <x-nav-link class="h-16" :href="route('adm.saas.organizations.index')" :active="request()->routeIs('adm.saas.organizations.*')">SaaS</x-nav-link>
+                        @endif
+
                         {{-- VITRINE (público) --}}
                         <x-nav-link class="h-16" :href="url('/')" :active="request()->is('/')">Vitrine</x-nav-link>
 
@@ -149,6 +153,11 @@
                 @if(! $isWelcomePage && auth()->user()?->hasRole(['adm','gerente','desenvolvedor']) && Route::has('admin.mercado-pago.index'))
                     <a href="{{ route('admin.mercado-pago.index') }}" class="inline-flex items-center rounded-md bg-sky-600 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-700">
                         Mercado Pago
+                    </a>
+                @endif
+                @if(! $isWelcomePage && auth()->user()?->hasRole('desenvolvedor') && Route::has('adm.saas.organizations.index'))
+                    <a href="{{ route('adm.saas.organizations.index') }}" class="inline-flex items-center rounded-md bg-gray-900 px-3 py-2 text-sm font-semibold text-white hover:bg-black">
+                        SaaS
                     </a>
                 @endif
                 <details class="relative">
@@ -297,6 +306,10 @@
             {{-- Filiais --}}
             @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('gerente.filiais.index'))
             <x-responsive-nav-link :href="route('gerente.filiais.index')" :active="request()->routeIs('gerente.filiais.*')">Filiais</x-responsive-nav-link>
+            @endif
+
+            @if(auth()->user()?->hasRole('desenvolvedor') && Route::has('adm.saas.organizations.index'))
+            <x-responsive-nav-link :href="route('adm.saas.organizations.index')" :active="request()->routeIs('adm.saas.organizations.*')">SaaS</x-responsive-nav-link>
             @endif
 
             {{-- Mercado Pago --}}
