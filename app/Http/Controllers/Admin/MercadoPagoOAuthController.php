@@ -23,10 +23,13 @@ class MercadoPagoOAuthController extends Controller
         $organization = Organization::with(['units' => fn ($query) => $query->orderByDesc('is_headquarters')->orderBy('name')])
             ->findOrFail((int) $request->user()->organization_id);
 
+        $oauthDiagnostics = $this->mercadoPagoService->getOAuthConfigurationDiagnostics();
+
         return view('admin.mercado-pago.index', [
             'organization' => $organization,
             'units' => $organization->units,
-            'oauthReady' => $this->mercadoPagoService->hasOAuthConfiguration(),
+            'oauthReady' => $oauthDiagnostics['ready'],
+            'oauthDiagnostics' => $oauthDiagnostics,
             'defaultCommission' => $this->mercadoPagoService->getDefaultPlatformCommissionPercentage(),
             'organizationCommission' => $organization->saas_commission_percentage,
             'receivingModeOptions' => [

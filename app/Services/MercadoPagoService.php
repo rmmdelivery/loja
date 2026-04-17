@@ -454,9 +454,42 @@ class MercadoPagoService
 
     public function hasOAuthConfiguration(): bool
     {
-        return trim((string) Config::get('mercado-pago.client_id', '')) !== ''
-            && trim((string) Config::get('mercado-pago.client_secret', '')) !== ''
-            && $this->resolveOAuthRedirectUri() !== null;
+        return $this->getOAuthConfigurationDiagnostics()['ready'];
+    }
+
+    /**
+     * @return array{ready:bool,missing:array<int,string>,client_id_present:bool,client_secret_present:bool,redirect_uri:?string,redirect_uri_valid:bool}
+     */
+    public function getOAuthConfigurationDiagnostics(): array
+    {
+        $clientId = trim((string) Config::get('mercado-pago.client_id', ''));
+        $clientSecret = trim((string) Config::get('mercado-pago.client_secret', ''));
+        $configuredRedirectUri = trim((string) Config::get('mercado-pago.redirect_uri', ''));
+        $resolvedRedirectUri = $this->resolveOAuthRedirectUri();
+        $missing = [];
+
+        if ($clientId === '') {
+            $missing[] = 'MERCADO_PAGO_CLIENT_ID';
+        }
+
+        if ($clientSecret === '') {
+            $missing[] = 'MERCADO_PAGO_CLIENT_SECRET';
+        }
+
+        if ($configuredRedirectUri === '') {
+            $missing[] = 'MERCADO_PAGO_REDIRECT_URI';
+        } elseif ($resolvedRedirectUri === null) {
+            $missing[] = 'MERCADO_PAGO_REDIRECT_URI inválida';
+        }
+
+        return [
+            'ready' => $missing === [],
+            'missing' => $missing,
+            'client_id_present' => $clientId !== '',
+            'client_secret_present' => $clientSecret !== '',
+            'redirect_uri' => $configuredRedirectUri !== '' ? $configuredRedirectUri : null,
+            'redirect_uri_valid' => $resolvedRedirectUri !== null,
+        ];
     }
 
     private function resolvePayerEmail(Order $order): string

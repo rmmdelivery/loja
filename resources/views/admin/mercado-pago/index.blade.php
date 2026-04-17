@@ -24,7 +24,23 @@
 
             @unless ($oauthReady)
                 <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900">
-                    O PIX só pode usar QR do Mercado Pago. Para conectar organização ou filial, configure CLIENT_ID, CLIENT_SECRET e uma REDIRECT_URI HTTPS central.
+                    <div class="font-semibold">OAuth do Mercado Pago ainda não está pronto nesta instalação.</div>
+                    <div class="mt-1">Enquanto isso, os botões de conexão ficam travados porque não há como abrir a autorização com segurança.</div>
+                    @if (! empty($oauthDiagnostics['missing']))
+                        <div class="mt-3 text-sm">
+                            Falta ajustar:
+                            <span class="font-semibold">{{ implode(', ', $oauthDiagnostics['missing']) }}</span>
+                        </div>
+                    @endif
+                    @if (! empty($oauthDiagnostics['redirect_uri']))
+                        <div class="mt-2 text-sm">
+                            Redirect URI configurada: <span class="font-semibold">{{ $oauthDiagnostics['redirect_uri'] }}</span>
+                            @if (! $oauthDiagnostics['redirect_uri_valid'])
+                                <span class="font-semibold text-red-700">(inválida: precisa ser HTTPS e central)</span>
+                            @endif
+                        </div>
+                    @endif
+                    <div class="mt-2 text-sm">Se as variáveis já existem em produção, isso normalmente indica cache antigo de configuração e pede reinício ou limpeza do config cache.</div>
                 </div>
             @endunless
 
