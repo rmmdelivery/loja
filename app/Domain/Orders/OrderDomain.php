@@ -37,11 +37,6 @@ final class OrderDomain
         return in_array($status, ['pending', 'paid'], true);
     }
 
-    public function canConfirmPayment(string $status): bool
-    {
-        return $status === 'pending';
-    }
-
     public function normalizeTotal(float $total): float
     {
         return round(max(0, $total), 2);

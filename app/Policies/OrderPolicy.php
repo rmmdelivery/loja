@@ -11,9 +11,4 @@ class OrderPolicy
     {
         return $order->user_id === $user->id;
     }
-
-    public function confirmPayment(User $user, Order $order): bool
-    {
-        return $order->user_id === $user->id;
-    }
 }

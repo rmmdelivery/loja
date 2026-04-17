@@ -573,7 +573,6 @@ Route::middleware(['tenant.context'])->group(function () {
     });
 
     Route::get('/pagamento/pix/{order}', [PaymentController::class, 'show'])->name('pix.show');
-    Route::post('/pagamento/pix/{order}/confirmar', [PaymentController::class, 'confirm'])->name('pix.confirm');
 });
 
 /*

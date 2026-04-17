@@ -15,8 +15,6 @@ class Order extends Model
         'status',
         'fulfillment_status',
         'total',
-        'pix_txid',
-        'pix_payload',
         'mercado_pago_payment_id',
         'payment_method',
         'payment_status',

@@ -9,7 +9,7 @@ return new class extends Migration {
     {
         Schema::table('orders', function (Blueprint $table) {
             if (!Schema::hasColumn('orders', 'mercado_pago_payment_id')) {
-                $table->string('mercado_pago_payment_id')->nullable()->after('pix_payload');
+                $table->string('mercado_pago_payment_id')->nullable()->after('total');
                 $table->comment('ID do payment criado no Mercado Pago');
             }
             if (!Schema::hasColumn('orders', 'payment_method')) {

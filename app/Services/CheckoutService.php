@@ -11,7 +11,6 @@ use App\Models\User;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 class CheckoutService
@@ -70,7 +69,6 @@ class CheckoutService
                 'customer_phone'  => $customer['phone'] ?? null,
                 'delivery_address_id' => $customer['delivery_address_id'] ?? null,
                 'delivery_snapshot' => $deliverySnapshot,
-                'pix_txid'        => 'LJ' . Str::upper(Str::random(10)),
             ]);
 
             foreach ($snapshot->lines as $line) {

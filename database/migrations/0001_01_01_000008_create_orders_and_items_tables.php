@@ -13,8 +13,6 @@ return new class extends Migration {
                 $t->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
                 $t->string('status')->default('pending');
                 $t->decimal('total', 10, 2)->default(0);
-                $t->string('pix_txid', 35)->nullable();
-                $t->text('pix_payload')->nullable();
                 $t->string('customer_name')->nullable();
                 $t->string('customer_email')->nullable();
                 $t->timestamps();

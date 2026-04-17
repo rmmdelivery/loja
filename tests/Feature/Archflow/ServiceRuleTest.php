@@ -11,8 +11,6 @@ it('customer order service uses tenant context in public methods', function () {
 
 it('checkout and payment services use tenant context in public methods', function () {
     $checkoutService = File::get(base_path('app/Services/CheckoutService.php'));
-    $paymentService = File::get(base_path('app/Services/PaymentService.php'));
 
-    expect($checkoutService)->toContain('TenantContext $tenantContext')
-        ->and($paymentService)->toContain('TenantContext $tenantContext');
+    expect($checkoutService)->toContain('TenantContext $tenantContext');
 });

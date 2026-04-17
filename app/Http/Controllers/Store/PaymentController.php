@@ -5,15 +5,12 @@ namespace App\Http\Controllers\Store;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\MercadoPagoService;
-use App\Services\PaymentService;
-use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
 class PaymentController extends Controller
 {
     public function __construct(
-        private readonly PaymentService $paymentService,
         private readonly MercadoPagoService $mercadoPagoService
     )
     {
@@ -24,8 +21,6 @@ class PaymentController extends Controller
      */
     public function show(Request $request, Order $order)
     {
-        $tenantContext = app(TenantContext::class);
-
         if ($request->user()) {
             $this->authorize('view', $order);
         } else {
@@ -38,17 +33,15 @@ class PaymentController extends Controller
 
             // Se ainda não tem payment criado, criar via Mercado Pago
             if (!$order->mercado_pago_payment_id) {
-                // Verificar se unit está conectado ao Mercado Pago
                 if (!$this->mercadoPagoService->isConnected($unit)) {
-                    // Fallback para PIX antigo se Mercado Pago não estiver conectado
-                    Log::warning('Unit not connected to Mercado Pago, using legacy PIX', [
+                    Log::warning('Unit not connected to Mercado Pago, PIX disabled', [
                         'order_id' => $order->id,
                         'unit_id' => $unit->id,
                     ]);
-                    return $this->showLegacyPix($tenantContext, $order);
+
+                    abort(503, 'Pix indisponivel no momento. A loja nao possui conexao ativa com o Mercado Pago.');
                 }
 
-                // Criar payment no Mercado Pago
                 $paymentData = $this->mercadoPagoService->createPixPayment($unit, $order);
 
                 return view('checkout.pix-mercado-pago', [
@@ -79,49 +72,6 @@ class PaymentController extends Controller
             ]);
             abort(500, 'Erro ao gerar QR Code. Por favor, tente novamente.');
         }
-    }
-
-    /**
-     * Fallback para PIX antigo (sem Mercado Pago)
-     */
-    private function showLegacyPix($tenantContext, $order)
-    {
-        $data = $this->paymentService->buildPixData($tenantContext, $order);
-        return view('checkout.pix', $data);
-    }
-
-    /**
-     * Simula confirmação Pix (apenas para testes locais)
-     * Em produção, o webhook do Mercado Pago fará isso
-     */
-    public function confirm(Request $request, Order $order)
-    {
-        $tenantContext = app(TenantContext::class);
-
-        if ($request->user()) {
-            $this->authorize('confirmPayment', $order);
-        } else {
-            $this->ensureGuestCanAccessOrder($request, $order);
-        }
-
-        if ($order->status !== 'pending') {
-            return redirect()
-                ->route('pix.show', $order)
-                ->with('status', 'Pagamento já processado.');
-        }
-
-        // Se tem payment via Mercado Pago, usar webhook (em produção)
-        if ($order->mercado_pago_payment_id) {
-            Log::info('Manual payment confirmation (dev mode)', ['order_id' => $order->id]);
-            // Em desenvolvimento, permitir confirmação manual
-            // Em produção, apenas o webhook faria isso
-        }
-
-        $this->paymentService->confirm($tenantContext, $order);
-
-        return redirect()
-            ->route('pix.show', $order)
-            ->with('status', 'Pagamento confirmado! ✔');
     }
 
     private function ensureGuestCanAccessOrder(Request $request, Order $order): void
