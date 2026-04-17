@@ -628,6 +628,12 @@ Route::middleware(['auth', 'verified', 'role:adm|gerente|desenvolvedor'])->prefi
     Route::get('/callback', [MercadoPagoOAuthController::class, 'callback'])->name('callback');
 });
 
+Route::middleware(['auth', 'verified', 'role:adm|gerente|desenvolvedor'])->group(function () {
+    Route::get('/oauth/mercadopago/callback', [MercadoPagoOAuthController::class, 'callback'])
+        ->name('admin.mercado-pago.callback.legacy');
+    Route::get('/oauth/mercado-pago/callback', [MercadoPagoOAuthController::class, 'callback']);
+});
+
 /*
 |--------------------------------------------------------------------------
 | Webhooks (públicos - sem autenticação)
