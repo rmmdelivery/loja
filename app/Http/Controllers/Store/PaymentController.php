@@ -33,6 +33,7 @@ class PaymentController extends Controller
         }
 
         try {
+            $order->loadMissing(['unit', 'payment', 'items.product']);
             $unit = $order->unit;
 
             // Se ainda não tem payment criado, criar via Mercado Pago
@@ -51,7 +52,7 @@ class PaymentController extends Controller
                 $paymentData = $this->mercadoPagoService->createPixPayment($unit, $order);
 
                 return view('checkout.pix-mercado-pago', [
-                    'order' => $order->fresh(['items']),
+                    'order' => $order->fresh(['items.product', 'payment']),
                     'paymentData' => $paymentData,
                 ]);
             }
@@ -68,7 +69,7 @@ class PaymentController extends Controller
             ];
 
             return view('checkout.pix-mercado-pago', [
-                'order' => $order->fresh(['items']),
+                'order' => $order->fresh(['items.product', 'payment']),
                 'paymentData' => $paymentData,
             ]);
         } catch (\Exception $e) {

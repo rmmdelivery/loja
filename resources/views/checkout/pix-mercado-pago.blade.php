@@ -1,6 +1,12 @@
 @extends('layouts.app')
 
 @section('content')
+@php
+    $qrCodeBase64 = data_get($paymentData, 'qr_code_base64');
+    $qrCode = data_get($paymentData, 'qr_code');
+    $copyAndPaste = data_get($paymentData, 'copy_and_paste', $qrCode);
+    $expirationTime = (int) data_get($paymentData, 'expiration_time', 0);
+@endphp
 <div class="container mx-auto px-4 py-8">
     <div class="max-w-2xl mx-auto">
         <!-- Header -->
@@ -24,7 +30,7 @@
             <div class="space-y-2 mb-6">
                 @foreach($order->items as $item)
                     <div class="flex justify-between">
-                        <span>{{ $item->quantity }}x {{ $item->product->name }}</span>
+                        <span>{{ $item->quantity }}x {{ $item->product?->name ?? 'Item indisponível' }}</span>
                         <span class="font-semibold">R$ {{ number_format($item->total, 2, ',', '.') }}</span>
                     </div>
                 @endforeach
@@ -74,10 +80,10 @@
 
             <div class="bg-white p-8 rounded-lg mb-6">
                 <!-- QR Code -->
-                @if($paymentData['qr_code_base64'])
+                @if($qrCodeBase64)
                     <div class="text-center mb-6">
                         <img 
-                            src="data:image/png;base64,{{ $paymentData['qr_code_base64'] }}" 
+                            src="data:image/png;base64,{{ $qrCodeBase64 }}" 
                             alt="QR Code PIX" 
                             class="w-64 h-64 mx-auto border-2 border-gray-300 rounded-lg"
                         >
@@ -85,7 +91,7 @@
                             Digitalize o código QR com seu telefone
                         </p>
                     </div>
-                @elseif($paymentData['qr_code'])
+                @elseif($qrCode)
                     <div class="text-center mb-6">
                         <p class="text-gray-600 text-sm bg-yellow-50 border border-yellow-200 p-4 rounded">
                             QR Code não estava disponível em formato base64
@@ -94,7 +100,7 @@
                 @endif
 
                 <!-- Chave Pix Copia e Cola -->
-                @if($paymentData['copy_and_paste'])
+                @if($copyAndPaste)
                     <div class="mb-6 border-t border-gray-200 pt-6">
                         <h3 class="font-semibold text-gray-700 mb-3">
                             📋 Ou copie a chave PIX (Copia e Cola)
@@ -103,7 +109,7 @@
                             <input 
                                 type="text" 
                                 readonly 
-                                value="{{ $paymentData['copy_and_paste'] }}"
+                                value="{{ $copyAndPaste }}"
                                 class="flex-1 px-4 py-2 bg-gray-100 border border-gray-300 rounded text-sm font-mono"
                                 id="pixKey"
                             >
@@ -118,10 +124,10 @@
                 @endif
 
                 <!-- Tempo de Expiração -->
-                @if($paymentData['expiration_time'])
+                @if($expirationTime > 0)
                     <div class="bg-orange-50 border border-orange-200 p-4 rounded text-center">
                         <p class="text-sm text-orange-800">
-                            ⏰ <strong>Validade:</strong> {{ floor($paymentData['expiration_time'] / 60) }} minutos
+                            ⏰ <strong>Validade:</strong> {{ floor($expirationTime / 60) }} minutos
                         </p>
                     </div>
                 @endif
