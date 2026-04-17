@@ -172,3 +172,35 @@ test('approved payment stores mercado pago fee and seller net amount snapshot', 
         ->and($order->status)->toBe('paid')
         ->and($order->payment_status)->toBe('approved');
 });
+
+test('create pix payment retries without notification url when mercado pago rejects insecure callback', function () {
+    Config::set('mercado-pago.allow_environment_fallback', false);
+    Config::set('mercado-pago.webhook_url', 'https://app.ebdsystems.com/webhooks/mercado-pago');
+
+    Http::fake([
+        'https://api.mercadopago.com/v1/payments' => Http::sequence()
+            ->push([
+                'message' => 'http is unavailable for request create_ti',
+                'error' => 'internal_server_error',
+                'status' => 500,
+            ], 500)
+            ->push([
+                'id' => 'pay_retry_1',
+                'status' => 'pending',
+                'transaction_amount' => 100,
+                'application_fee' => 10,
+                'point_of_interaction' => ['transaction_data' => ['qr_code' => 'abc']],
+            ], 201),
+    ]);
+
+    [, $unit, $order] = createSettlementTenant('retry-without-webhook', Organization::MERCADO_PAGO_RECEIVING_MODE_UNIT);
+
+    app(MercadoPagoService::class)->createPixPayment($unit, $order);
+
+    Http::assertSentCount(2);
+
+    $requests = Http::recorded();
+
+    expect($requests[0][0]['notification_url'])->toBe('https://app.ebdsystems.com/webhooks/mercado-pago')
+        ->and(isset($requests[1][0]['notification_url']))->toBeFalse();
+});

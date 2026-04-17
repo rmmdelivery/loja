@@ -84,11 +84,19 @@ class MercadoPagoService
         Log::channel('mercado-pago')->info('Creating PIX payment', ['order_id' => $order->id, 'payload' => $payload]);
 
         try {
-            $response = Http::withHeaders([
-                'Authorization' => 'Bearer ' . $accessToken,
-                'Content-Type' => 'application/json',
-                'X-Idempotency-Key' => 'order_' . $order->id . '_' . now()->timestamp,
-            ])->post($this->apiUrl . '/v1/payments', $payload);
+            $idempotencyKey = 'order_' . $order->id . '_' . now()->timestamp;
+            $response = $this->sendCreatePaymentRequest($accessToken, $payload, $idempotencyKey);
+
+            if (! $response->successful() && isset($payload['notification_url']) && $this->shouldRetryWithoutNotificationUrl($response)) {
+                Log::channel('mercado-pago')->warning('Retrying PIX payment without notification_url after Mercado Pago rejection', [
+                    'order_id' => $order->id,
+                    'message' => $response->json('message') ?? $response->body(),
+                    'notification_url' => $payload['notification_url'],
+                ]);
+
+                unset($payload['notification_url']);
+                $response = $this->sendCreatePaymentRequest($accessToken, $payload, $idempotencyKey);
+            }
 
             if (!$response->successful()) {
                 Log::channel('mercado-pago')->error('Payment creation failed', [
@@ -393,6 +401,23 @@ class MercadoPagoService
     private function resolveMoneyValue(mixed $value): ?float
     {
         return is_numeric($value) ? round((float) $value, 2) : null;
+    }
+
+    private function sendCreatePaymentRequest(string $accessToken, array $payload, string $idempotencyKey)
+    {
+        return Http::withHeaders([
+            'Authorization' => 'Bearer ' . $accessToken,
+            'Content-Type' => 'application/json',
+            'X-Idempotency-Key' => $idempotencyKey,
+        ])->post($this->apiUrl . '/v1/payments', $payload);
+    }
+
+    private function shouldRetryWithoutNotificationUrl($response): bool
+    {
+        $message = strtolower((string) ($response->json('message') ?? $response->body()));
+
+        return str_contains($message, 'http is unavailable for request create_ti')
+            || str_contains($message, 'http is unavailable');
     }
 
     /**
