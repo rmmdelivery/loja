@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Services\MercadoPagoService;
 use App\Services\OrderDomain;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -26,7 +27,7 @@ class MercadoPagoWebhookController extends Controller
     public function handle(Request $request)
     {
         $type = $request->query('type');
-        $resourceId = $request->query('id');
+        $resourceId = $this->extractResourceId($request);
         $topic = $request->query('topic'); // payment.transaction.submitted, payment.transaction.approved, etc
 
         Log::channel('mercado-pago')->info('Webhook received', [
@@ -35,6 +36,15 @@ class MercadoPagoWebhookController extends Controller
             'topic' => $topic,
             'ip' => $request->ip(),
         ]);
+
+        if (! $this->hasValidSignature($request, $resourceId)) {
+            Log::channel('mercado-pago')->warning('Invalid webhook signature', [
+                'resource_id' => $resourceId,
+                'ip' => $request->ip(),
+            ]);
+
+            return response()->json(['success' => false, 'message' => 'Invalid signature'], 401);
+        }
 
         // Validar que é tipo payment
         if ($type !== 'payment' || !$resourceId) {
@@ -73,6 +83,58 @@ class MercadoPagoWebhookController extends Controller
             ]);
             return response()->json(['error' => $e->getMessage()], 500);
         }
+    }
+
+    private function extractResourceId(Request $request): ?string
+    {
+        $resourceId = $request->query('data.id')
+            ?? $request->query('id')
+            ?? data_get($request->all(), 'data.id')
+            ?? $request->input('id');
+
+        if ($resourceId === null) {
+            return null;
+        }
+
+        return (string) $resourceId;
+    }
+
+    private function hasValidSignature(Request $request, ?string $resourceId): bool
+    {
+        $secret = trim((string) Config::get('mercado-pago.webhook_secret', ''));
+
+        if ($secret === '') {
+            return true;
+        }
+
+        $xSignature = trim((string) $request->header('x-signature', ''));
+        $xRequestId = trim((string) $request->header('x-request-id', ''));
+
+        if ($xSignature === '' || $xRequestId === '' || $resourceId === null || $resourceId === '') {
+            return false;
+        }
+
+        $signatureParts = collect(explode(',', $xSignature))
+            ->mapWithKeys(function (string $part): array {
+                [$key, $value] = array_pad(explode('=', trim($part), 2), 2, null);
+
+                return $key !== null && $value !== null
+                    ? [trim($key) => trim($value)]
+                    : [];
+            });
+
+        $timestamp = (string) ($signatureParts->get('ts') ?? '');
+        $receivedHash = (string) ($signatureParts->get('v1') ?? '');
+
+        if ($timestamp === '' || $receivedHash === '') {
+            return false;
+        }
+
+        $normalizedResourceId = ctype_alnum($resourceId) ? strtolower($resourceId) : $resourceId;
+        $manifest = sprintf('id:%s;request-id:%s;ts:%s;', $normalizedResourceId, $xRequestId, $timestamp);
+        $expectedHash = hash_hmac('sha256', $manifest, $secret);
+
+        return hash_equals($expectedHash, $receivedHash);
     }
 
     /**
