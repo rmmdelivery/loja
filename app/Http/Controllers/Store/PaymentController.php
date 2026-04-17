@@ -70,7 +70,7 @@ class PaymentController extends Controller
                 'order_id' => $order->id,
                 'error' => $e->getMessage(),
             ]);
-            abort(500, 'Erro ao gerar QR Code. Por favor, tente novamente.');
+            abort(502, $this->buildUserFacingPaymentError($e));
         }
     }
 
@@ -83,5 +83,29 @@ class PaymentController extends Controller
             403,
             'Pedido não autorizado para esta sessão.'
         );
+    }
+
+    private function buildUserFacingPaymentError(\Throwable $exception): string
+    {
+        $message = trim((string) $exception->getMessage());
+        $normalizedMessage = strtolower($message);
+
+        if ($normalizedMessage === '') {
+            return 'Erro ao gerar QR Code. Por favor, tente novamente.';
+        }
+
+        if (str_contains($normalizedMessage, 'application_fee') || str_contains($normalizedMessage, 'marketplace')) {
+            return 'A conta conectada no Mercado Pago ainda não está habilitada para retenção automática da comissão SaaS.';
+        }
+
+        if (str_contains($normalizedMessage, 'payer.email')) {
+            return 'O e-mail informado para o pagamento é inválido. Revise o cadastro e tente novamente.';
+        }
+
+        if (str_contains($normalizedMessage, 'http is unavailable for request create_ti')) {
+            return 'O Mercado Pago recusou a URL de notificação desta cobrança. O sistema já tenta contornar isso automaticamente; tente novamente em instantes.';
+        }
+
+        return $message;
     }
 }
