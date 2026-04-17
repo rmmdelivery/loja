@@ -78,7 +78,10 @@ class MercadoPagoOAuthController extends Controller
             return $this->redirectToPanel($request)->with('error', 'OAuth do Mercado Pago não está configurado nesta instalação. Defina CLIENT_ID, CLIENT_SECRET e uma REDIRECT_URI HTTPS central.');
         }
 
-        $url = $this->mercadoPagoService->getOAuthAuthorizationUrl($unit, 'unit');
+        $url = $this->mercadoPagoService->getOAuthAuthorizationUrl($unit, 'unit', [
+            'organization_id' => (int) $unit->organization_id,
+            'return_to' => $this->resolvePanelUrl($request),
+        ]);
 
         return redirect($url);
     }
@@ -95,7 +98,10 @@ class MercadoPagoOAuthController extends Controller
             return $this->redirectToPanel($request)->with('error', 'OAuth do Mercado Pago não está configurado nesta instalação. Defina CLIENT_ID, CLIENT_SECRET e uma REDIRECT_URI HTTPS central.');
         }
 
-        $url = $this->mercadoPagoService->getOAuthAuthorizationUrl($organization, 'organization');
+        $url = $this->mercadoPagoService->getOAuthAuthorizationUrl($organization, 'organization', [
+            'organization_id' => (int) $organization->id,
+            'return_to' => $this->resolvePanelUrl($request),
+        ]);
 
         return redirect($url);
     }
@@ -105,6 +111,8 @@ class MercadoPagoOAuthController extends Controller
      */
     public function callback(Request $request)
     {
+        $stateData = null;
+
         try {
             $code = $request->get('code');
             $state = $request->get('state');
@@ -112,11 +120,11 @@ class MercadoPagoOAuthController extends Controller
 
             if ($error) {
                 Log::channel('mercado-pago')->error('OAuth error', ['error' => $error]);
-                return $this->redirectToPanel($request)->with('error', 'Erro na autorização: ' . $error);
+                return $this->redirectToPanel($request, $stateData, 'error', 'Erro na autorização: ' . $error);
             }
 
             if (!$code || !$state) {
-                return $this->redirectToPanel($request)->with('error', 'Parâmetros inválidos.');
+                return $this->redirectToPanel($request, $stateData, 'error', 'Parâmetros inválidos.');
             }
 
             $stateData = decrypt($state);
@@ -139,7 +147,9 @@ class MercadoPagoOAuthController extends Controller
                 $organization = $unit->organization;
             }
 
-            abort_unless((int) $organization->id === (int) $request->user()->organization_id, 403);
+            if ($request->user()) {
+                abort_unless((int) $organization->id === (int) $request->user()->organization_id, 403);
+            }
 
             // Trocar código por access token
             $redirectUri = (string) Config::get('mercado-pago.redirect_uri', '');
@@ -154,7 +164,7 @@ class MercadoPagoOAuthController extends Controller
 
             if (!$response->successful()) {
                 Log::channel('mercado-pago')->error('Token exchange failed', ['response' => $response->json()]);
-                return $this->redirectToPanel($request)->with('error', 'Erro ao obter token.');
+                return $this->redirectToPanel($request, $stateData, 'error', 'Erro ao obter token.');
             }
 
             $data = $response->json();
@@ -166,7 +176,7 @@ class MercadoPagoOAuthController extends Controller
 
             if (!$userResponse->successful()) {
                 Log::channel('mercado-pago')->error('User info failed', ['response' => $userResponse->json()]);
-                return $this->redirectToPanel($request)->with('error', 'Erro ao obter informações do usuário.');
+                return $this->redirectToPanel($request, $stateData, 'error', 'Erro ao obter informações do usuário.');
             }
 
             $userData = $userResponse->json();
@@ -194,10 +204,10 @@ class MercadoPagoOAuthController extends Controller
                 ]);
             }
 
-            return $this->redirectToPanel($request)->with('success', 'Mercado Pago conectado com sucesso!');
+            return $this->redirectToPanel($request, $stateData, 'success', 'Mercado Pago conectado com sucesso!');
         } catch (\Exception $e) {
             Log::channel('mercado-pago')->error('OAuth callback exception', ['error' => $e->getMessage()]);
-            return $this->redirectToPanel($request)->with('error', 'Erro ao conectar: ' . $e->getMessage());
+            return $this->redirectToPanel($request, $stateData, 'error', 'Erro ao conectar: ' . $e->getMessage());
         }
     }
 
@@ -234,8 +244,52 @@ class MercadoPagoOAuthController extends Controller
         return $this->redirectToPanel($request)->with('success', 'Mercado Pago desconectado da organização.');
     }
 
-    private function redirectToPanel(Request $request): RedirectResponse
+    private function redirectToPanel(Request $request, ?array $stateData = null, ?string $status = null, ?string $message = null): RedirectResponse
     {
+        $returnTo = is_array($stateData) ? ($stateData['return_to'] ?? null) : null;
+
+        if (is_string($returnTo) && $this->isAllowedPanelUrl($returnTo)) {
+            $separator = str_contains($returnTo, '?') ? '&' : '?';
+            $query = $status !== null && $message !== null
+                ? $separator . http_build_query([
+                    'oauth_status' => $status,
+                    'oauth_message' => $message,
+                ])
+                : '';
+
+            return redirect()->away($returnTo . $query);
+        }
+
+        if ($status !== null && $message !== null) {
+            return redirect()->route('admin.mercado-pago.index')->with($status, $message);
+        }
+
         return redirect()->route('admin.mercado-pago.index');
+    }
+
+    private function resolvePanelUrl(Request $request): string
+    {
+        return rtrim($request->getSchemeAndHttpHost(), '/') . '/admin/mercado-pago';
+    }
+
+    private function isAllowedPanelUrl(string $url): bool
+    {
+        if (! preg_match('/^https?:\/\//i', $url)) {
+            return false;
+        }
+
+        $host = parse_url($url, PHP_URL_HOST);
+
+        if (! is_string($host) || $host === '') {
+            return false;
+        }
+
+        $allowedSuffixes = collect(config('tenancy.domains', []))
+            ->flatten()
+            ->map(static fn ($domain) => strtolower(trim((string) $domain)))
+            ->filter()
+            ->values();
+
+        return $allowedSuffixes->contains(fn (string $suffix): bool => $host === $suffix || str_ends_with($host, '.' . $suffix));
     }
 }

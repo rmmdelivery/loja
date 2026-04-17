@@ -624,11 +624,12 @@ Route::middleware(['auth', 'verified', 'role:adm|gerente|desenvolvedor'])->prefi
 
     Route::get('/{unit}/autorizar', [MercadoPagoOAuthController::class, 'redirectToOAuth']);
     Route::post('/{unit}/desconectar', [MercadoPagoOAuthController::class, 'disconnect']);
-
-    Route::get('/callback', [MercadoPagoOAuthController::class, 'callback'])->name('callback');
 });
 
-Route::middleware(['auth', 'verified', 'role:adm|gerente|desenvolvedor'])->group(function () {
+Route::get('/admin/mercado-pago/callback', [MercadoPagoOAuthController::class, 'callback'])
+    ->name('admin.mercado-pago.callback');
+
+Route::group([], function () {
     Route::get('/oauth/mercadopago/callback', [MercadoPagoOAuthController::class, 'callback'])
         ->name('admin.mercado-pago.callback.legacy');
     Route::get('/oauth/mercado-pago/callback', [MercadoPagoOAuthController::class, 'callback']);

@@ -431,7 +431,7 @@ class MercadoPagoService
     /**
      * Gerar URL de autorização OAuth
      */
-    public function getOAuthAuthorizationUrl(Unit|Organization $owner, string $scope = 'unit'): string
+    public function getOAuthAuthorizationUrl(Unit|Organization $owner, string $scope = 'unit', array $stateContext = []): string
     {
         $clientId = trim((string) Config::get('mercado-pago.client_id', ''));
         $redirectUri = $this->resolveOAuthRedirectUri();
@@ -444,10 +444,10 @@ class MercadoPagoService
             'client_id' => $clientId,
             'response_type' => 'code',
             'redirect_uri' => $redirectUri,
-            'state' => encrypt([
+            'state' => encrypt(array_merge([
                 'scope' => $scope,
                 'id' => $owner->id,
-            ]),
+            ], $stateContext)),
             'scope' => 'payments_api',
         ]);
     }

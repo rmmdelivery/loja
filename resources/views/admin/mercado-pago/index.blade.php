@@ -10,6 +10,18 @@
 
     <div class="py-6">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
+            @if (request('oauth_status') === 'success' && request('oauth_message'))
+                <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-800">
+                    {{ request('oauth_message') }}
+                </div>
+            @endif
+
+            @if (request('oauth_status') === 'error' && request('oauth_message'))
+                <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-800">
+                    {{ request('oauth_message') }}
+                </div>
+            @endif
+
             @if (session('success') || session('status'))
                 <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-800">
                     {{ session('success') ?? session('status') }}
