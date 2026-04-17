@@ -110,6 +110,6 @@ class PaymentController extends Controller
             return 'A conta conectada no Mercado Pago ainda não está habilitada para gerar QR Code PIX. Ative uma chave PIX na conta conectada e tente novamente.';
         }
 
-        return $message;
+        return 'Não foi possível gerar o QR Code do PIX no momento. Revise a conta conectada do Mercado Pago e tente novamente.';
     }
 }

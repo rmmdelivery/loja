@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Crypt;
 
 class Organization extends Model
 {
@@ -27,6 +29,11 @@ class Organization extends Model
         'active' => 'boolean',
         'mercado_pago_connected_at' => 'datetime',
         'saas_commission_percentage' => 'float',
+    ];
+
+    protected $hidden = [
+        'mercado_pago_access_token',
+        'mercado_pago_user_id',
     ];
 
     protected $attributes = [
@@ -99,5 +106,26 @@ class Organization extends Model
     public function scopeBySlug($query, string $slug)
     {
         return $query->where('slug', $slug);
+    }
+
+    protected function mercadoPagoAccessToken(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => $this->decryptSensitiveValue($value),
+            set: fn ($value) => filled($value) ? Crypt::encryptString((string) $value) : null,
+        );
+    }
+
+    private function decryptSensitiveValue(mixed $value): ?string
+    {
+        if (! filled($value)) {
+            return null;
+        }
+
+        try {
+            return Crypt::decryptString((string) $value);
+        } catch (\Throwable) {
+            return (string) $value;
+        }
     }
 }

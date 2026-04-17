@@ -1,3 +1,16 @@
+# Operacao no VS Code
+
+Para nao depender de terminal na Railway, o workspace agora tem tarefas prontas do VS Code em .vscode/tasks.json.
+
+Fluxo principal:
+
+1. Rode a task Loja: ambiente completo.
+2. Acompanhe Loja: log Laravel e Loja: log Mercado Pago.
+3. Se necessario, execute Loja: reconciliar pagamentos MP ou Loja: reconciliar pedido MP.
+4. Antes de publicar, execute Loja: checklist pre-producao.
+
+Guia rapido: docs/vscode-operacao.md
+
 # 1. Criar um novo projeto Laravel chamado "loja"
 composer create-project laravel/laravel loja
 

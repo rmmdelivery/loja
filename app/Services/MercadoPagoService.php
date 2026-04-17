@@ -81,7 +81,10 @@ class MercadoPagoService
             ]);
         }
 
-        Log::channel('mercado-pago')->info('Creating PIX payment', ['order_id' => $order->id, 'payload' => $payload]);
+        Log::channel('mercado-pago')->info('Creating PIX payment', [
+            'order_id' => $order->id,
+            'payload' => $this->sanitizePaymentPayloadForLogs($payload),
+        ]);
 
         try {
             $idempotencyKey = 'order_' . $order->id . '_' . now()->timestamp;
@@ -102,7 +105,7 @@ class MercadoPagoService
                 Log::channel('mercado-pago')->error('Payment creation failed', [
                     'order_id' => $order->id,
                     'status' => $response->status(),
-                    'response' => $response->json(),
+                    'response' => $this->sanitizeGatewayResponseForLogs($response->json()),
                 ]);
                 throw new \Exception('Erro ao criar payment: ' . $response->json('message'));
             }
@@ -418,6 +421,41 @@ class MercadoPagoService
 
         return str_contains($message, 'http is unavailable for request create_ti')
             || str_contains($message, 'http is unavailable');
+    }
+
+    private function sanitizePaymentPayloadForLogs(array $payload): array
+    {
+        return [
+            'transaction_amount' => $payload['transaction_amount'] ?? null,
+            'description' => $payload['description'] ?? null,
+            'payment_method_id' => $payload['payment_method_id'] ?? null,
+            'application_fee' => $payload['application_fee'] ?? null,
+            'has_notification_url' => isset($payload['notification_url']),
+            'metadata' => [
+                'order_id' => $payload['metadata']['order_id'] ?? null,
+                'organization_id' => $payload['metadata']['organization_id'] ?? null,
+                'unit_id' => $payload['metadata']['unit_id'] ?? null,
+                'payout_recipient_type' => $payload['metadata']['payout_recipient_type'] ?? null,
+                'payout_recipient_id' => $payload['metadata']['payout_recipient_id'] ?? null,
+                'saas_commission_percentage' => $payload['metadata']['saas_commission_percentage'] ?? null,
+            ],
+            'date_of_expiration' => $payload['date_of_expiration'] ?? null,
+        ];
+    }
+
+    private function sanitizeGatewayResponseForLogs(mixed $response): mixed
+    {
+        if (! is_array($response)) {
+            return $response;
+        }
+
+        $sanitized = $response;
+
+        foreach (['access_token', 'refresh_token', 'payer'] as $key) {
+            unset($sanitized[$key]);
+        }
+
+        return $sanitized;
     }
 
     /**

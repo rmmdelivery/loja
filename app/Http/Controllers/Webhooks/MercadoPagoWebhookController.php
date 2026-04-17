@@ -102,7 +102,7 @@ class MercadoPagoWebhookController extends Controller
                 'error' => $e->getMessage(),
                 'payment_id' => $resourceId,
             ]);
-            return response()->json(['error' => $e->getMessage()], 500);
+            return response()->json(['error' => 'Internal webhook processing error'], 500);
         }
     }
 

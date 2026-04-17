@@ -140,3 +140,25 @@ test('callback oauth conecta filial usando user_id do token quando users me falh
     expect($unit->fresh()->mercado_pago_access_token)->toBe('MP_ACCESS_TOKEN')
         ->and($unit->fresh()->mercado_pago_user_id)->toBe(99887766);
 });
+
+test('tokens do mercado pago sao persistidos de forma protegida no banco', function () {
+    [$organization, $unit] = createMercadoPagoSettingsTenant('encrypted-token-storage');
+
+    $organization->update([
+        'mercado_pago_access_token' => 'ORG_SECRET_TOKEN',
+        'mercado_pago_user_id' => '111222',
+    ]);
+
+    $unit->update([
+        'mercado_pago_access_token' => 'UNIT_SECRET_TOKEN',
+        'mercado_pago_user_id' => '333444',
+    ]);
+
+    $freshOrganization = $organization->fresh();
+    $freshUnit = $unit->fresh();
+
+    expect($freshOrganization->mercado_pago_access_token)->toBe('ORG_SECRET_TOKEN')
+        ->and($freshUnit->mercado_pago_access_token)->toBe('UNIT_SECRET_TOKEN')
+        ->and($freshOrganization->getRawOriginal('mercado_pago_access_token'))->not->toBe('ORG_SECRET_TOKEN')
+        ->and($freshUnit->getRawOriginal('mercado_pago_access_token'))->not->toBe('UNIT_SECRET_TOKEN');
+});

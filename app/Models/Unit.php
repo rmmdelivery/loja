@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Crypt;
 
 class Unit extends Model
 {
@@ -24,6 +26,11 @@ class Unit extends Model
         'is_headquarters' => 'boolean',
         'active' => 'boolean',
         'mercado_pago_connected_at' => 'datetime',
+    ];
+
+    protected $hidden = [
+        'mercado_pago_access_token',
+        'mercado_pago_user_id',
     ];
 
     public function organization(): BelongsTo
@@ -59,5 +66,26 @@ class Unit extends Model
     public function scopeHeadquarters($query)
     {
         return $query->where('is_headquarters', true);
+    }
+
+    protected function mercadoPagoAccessToken(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => $this->decryptSensitiveValue($value),
+            set: fn ($value) => filled($value) ? Crypt::encryptString((string) $value) : null,
+        );
+    }
+
+    private function decryptSensitiveValue(mixed $value): ?string
+    {
+        if (! filled($value)) {
+            return null;
+        }
+
+        try {
+            return Crypt::decryptString((string) $value);
+        } catch (\Throwable) {
+            return (string) $value;
+        }
     }
 }

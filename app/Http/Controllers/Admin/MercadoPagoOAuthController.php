@@ -163,7 +163,10 @@ class MercadoPagoOAuthController extends Controller
             ]);
 
             if (!$response->successful()) {
-                Log::channel('mercado-pago')->error('Token exchange failed', ['response' => $response->json()]);
+                Log::channel('mercado-pago')->error('Token exchange failed', [
+                    'status' => $response->status(),
+                    'response' => $this->sanitizeMercadoPagoResponseForLogs($response->json()),
+                ]);
                 return $this->redirectToPanel($request, $stateData, 'error', 'Erro ao obter token.');
             }
 
@@ -177,7 +180,8 @@ class MercadoPagoOAuthController extends Controller
 
                 if (! $userResponse->successful()) {
                     Log::channel('mercado-pago')->error('User info failed', [
-                        'response' => $userResponse->json(),
+                        'status' => $userResponse->status(),
+                        'response' => $this->sanitizeMercadoPagoResponseForLogs($userResponse->json()),
                         'token_response_keys' => array_keys($data),
                     ]);
 
@@ -317,5 +321,22 @@ class MercadoPagoOAuthController extends Controller
         }
 
         return null;
+    }
+
+    private function sanitizeMercadoPagoResponseForLogs(mixed $response): mixed
+    {
+        if (! is_array($response)) {
+            return $response;
+        }
+
+        $sanitized = $response;
+
+        foreach (['access_token', 'refresh_token'] as $key) {
+            if (array_key_exists($key, $sanitized)) {
+                $sanitized[$key] = '[redacted]';
+            }
+        }
+
+        return $sanitized;
     }
 }
