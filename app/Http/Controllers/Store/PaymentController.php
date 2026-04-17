@@ -106,6 +106,10 @@ class PaymentController extends Controller
             return 'O Mercado Pago recusou a URL de notificação desta cobrança. O sistema já tenta contornar isso automaticamente; tente novamente em instantes.';
         }
 
+        if (str_contains($normalizedMessage, 'collector user without key enabled for qr render')) {
+            return 'A conta conectada no Mercado Pago ainda não está habilitada para gerar QR Code PIX. Ative uma chave PIX na conta conectada e tente novamente.';
+        }
+
         return $message;
     }
 }

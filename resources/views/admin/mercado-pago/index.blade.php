@@ -159,6 +159,8 @@
                             <p>Com conta própria por filial, a conta da organização não é usada nas cobranças do checkout.</p>
                         @endif
 
+                        <p class="text-amber-700">Para gerar QR Code PIX, a conta conectada precisa ter uma chave PIX ativa e habilitação de cobrança no próprio Mercado Pago.</p>
+
                         @if ($organization->mercado_pago_connected_at)
                             <p>Conectada em {{ $organization->mercado_pago_connected_at->format('d/m/Y H:i') }}.</p>
                         @endif
@@ -212,6 +214,7 @@
                                             <td class="px-4 py-3 text-gray-600">
                                                 {{ $usesOwnAccount ? 'Conta própria da filial' : 'Filial sem conta conectada' }}
                                                 <div class="mt-1 text-xs text-gray-500">Comissão SaaS: {{ number_format((float) ($organizationCommission ?? $defaultCommission), 2, ',', '.') }}%</div>
+                                                <div class="mt-1 text-xs text-amber-700">A filial precisa ter chave PIX ativa no Mercado Pago para emitir QR Code.</div>
                                             </td>
                                             <td class="px-4 py-3">
                                                 <div class="flex flex-wrap gap-2">
