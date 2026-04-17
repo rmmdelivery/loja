@@ -251,11 +251,31 @@ class MercadoPagoService
         $configuredUrl = trim((string) Config::get('mercado-pago.webhook_url', ''));
 
         if ($configuredUrl !== '') {
-            return str_starts_with($configuredUrl, 'https://') ? $configuredUrl : null;
+            return $this->isValidHttpsWebhookUrl($configuredUrl) ? $configuredUrl : null;
         }
 
         $routeUrl = route('webhooks.mercado-pago');
 
-        return str_starts_with($routeUrl, 'https://') ? $routeUrl : null;
+        return $this->isValidHttpsWebhookUrl($routeUrl) ? $routeUrl : null;
+    }
+
+    private function isValidHttpsWebhookUrl(string $url): bool
+    {
+        if (! str_starts_with($url, 'https://')) {
+            return false;
+        }
+
+        $host = parse_url($url, PHP_URL_HOST);
+
+        if (! is_string($host) || $host === '') {
+            return false;
+        }
+
+        // APIs externas costumam rejeitar hostnames com underscore, embora navegadores tolerem.
+        if (str_contains($host, '_')) {
+            return false;
+        }
+
+        return true;
     }
 }

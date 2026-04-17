@@ -628,3 +628,9 @@ Route::middleware(['auth', 'verified', 'role:adm|gerente'])->prefix('admin/merca
 Route::post('/webhooks/mercado-pago', [MercadoPagoWebhookController::class, 'handle'])
     ->name('webhooks.mercado-pago')
     ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class]);
+
+Route::post('/api/webhooks/mercadopago', [MercadoPagoWebhookController::class, 'handle'])
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class]);
+
+Route::post('/api/webhooks/mercado-pago', [MercadoPagoWebhookController::class, 'handle'])
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class]);
