@@ -33,7 +33,11 @@
 
         {{-- Conteúdo principal --}}
         <main class="flex-grow">
-            {{ $slot }}
+            @isset($slot)
+                {{ $slot }}
+            @else
+                @yield('content')
+            @endisset
         </main>
 
         @auth

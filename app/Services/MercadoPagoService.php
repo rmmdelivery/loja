@@ -7,6 +7,7 @@ use App\Models\Organization;
 use App\Models\Payment;
 use App\Models\Unit;
 use App\Support\Tenancy\TenantContext;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -43,19 +44,24 @@ class MercadoPagoService
             'description' => 'Pedido #' . $order->id,
             'payment_method_id' => 'pix',
             'payer' => [
-                'email' => $order->customer_email ?? 'guest@lojinha.local',
+                'email' => $this->resolvePayerEmail($order),
                 'first_name' => explode(' ', $order->customer_name ?? 'Cliente')[0] ?? 'Cliente',
             ],
-            'notification_url' => route('webhooks.mercado-pago'),
             'metadata' => [
                 'order_id' => (string) $order->id,
                 'organization_id' => (string) $order->organization_id,
                 'unit_id' => (string) $order->unit_id,
             ],
-            'date_of_expiration' => now()
-                ->addSeconds(Config::get('mercado-pago.pix.expires_in', 900))
-                ->toIso8601String(),
+            'date_of_expiration' => $this->formatExpirationDate(
+                now()->addSeconds((int) Config::get('mercado-pago.pix.expires_in', 900))
+            ),
         ];
+
+        $notificationUrl = $this->resolveNotificationUrl();
+
+        if ($notificationUrl !== null) {
+            $payload['notification_url'] = $notificationUrl;
+        }
 
         Log::channel('mercado-pago')->info('Creating PIX payment', ['order_id' => $order->id, 'payload' => $payload]);
 
@@ -222,5 +228,34 @@ class MercadoPagoService
             ]),
             'scope' => 'payments_api',
         ]);
+    }
+
+    private function resolvePayerEmail(Order $order): string
+    {
+        $email = trim((string) ($order->customer_email ?? ''));
+
+        if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return $email;
+        }
+
+        return sprintf('pedido-%d@lojinha.com', $order->id);
+    }
+
+    private function formatExpirationDate(CarbonInterface $date): string
+    {
+        return $date->copy()->setTimezone(config('app.timezone', 'UTC'))->format('Y-m-d\TH:i:s.vP');
+    }
+
+    private function resolveNotificationUrl(): ?string
+    {
+        $configuredUrl = trim((string) Config::get('mercado-pago.webhook_url', ''));
+
+        if ($configuredUrl !== '') {
+            return str_starts_with($configuredUrl, 'https://') ? $configuredUrl : null;
+        }
+
+        $routeUrl = route('webhooks.mercado-pago');
+
+        return str_starts_with($routeUrl, 'https://') ? $routeUrl : null;
     }
 }

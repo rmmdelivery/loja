@@ -4,6 +4,7 @@ return [
     // Credenciais OAuth
     'client_id' => env('MERCADO_PAGO_CLIENT_ID', ''),
     'client_secret' => env('MERCADO_PAGO_CLIENT_SECRET', ''),
+    'public_key' => env('MERCADO_PAGO_PUBLIC_KEY', ''),
 
     // Token fixo da API (fase 1 / sandbox)
     'access_token' => env('MERCADO_PAGO_ACCESS_TOKEN', ''),
@@ -15,6 +16,7 @@ return [
 
     // URLs de callback/webhook
     'webhook_path' => '/webhooks/mercado-pago',
+    'webhook_url' => env('MERCADO_PAGO_WEBHOOK_URL', ''),
     'oauth_callback_path' => '/admin/mercado-pago/callback',
     'redirect_uri' => env('MERCADO_PAGO_REDIRECT_URI', ''),
 
