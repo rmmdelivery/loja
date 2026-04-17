@@ -3,6 +3,7 @@
 use App\Models\Organization;
 use App\Models\Unit;
 use App\Models\User;
+use Illuminate\Support\Facades\Http;
 
 function createMercadoPagoSettingsTenant(string $slug, string $receivingMode = Organization::MERCADO_PAGO_RECEIVING_MODE_ORGANIZATION): array
 {
@@ -109,4 +110,33 @@ test('organizacao nao pode voltar para retencao centralizada quando ja opera por
 
     expect($organization->fresh()->mercado_pago_receiving_mode)
         ->toBe(Organization::MERCADO_PAGO_RECEIVING_MODE_UNIT);
+});
+
+test('callback oauth conecta filial usando user_id do token quando users me falha', function () {
+    /** @var \Tests\TestCase $this */
+    [$organization, $unit] = createMercadoPagoSettingsTenant('oauth-token-user-id', Organization::MERCADO_PAGO_RECEIVING_MODE_UNIT);
+
+    Http::fake([
+        'https://api.mercadopago.com/oauth/token' => Http::response([
+            'access_token' => 'MP_ACCESS_TOKEN',
+            'refresh_token' => 'MP_REFRESH_TOKEN',
+            'user_id' => 99887766,
+        ], 200),
+        'https://api.mercadopago.com/v1/users/me' => Http::response([
+            'message' => 'forbidden',
+        ], 403),
+    ]);
+
+    $state = encrypt([
+        'scope' => 'unit',
+        'id' => $unit->id,
+        'organization_id' => $organization->id,
+        'return_to' => 'http://oauth-token-user-id_matriz.edbsystem.lvh.me:8000/admin/mercado-pago',
+    ]);
+
+    $this->get('http://edbsystem.lvh.me:8000/admin/mercado-pago/callback?code=abc123&state=' . urlencode($state))
+        ->assertRedirect('http://oauth-token-user-id_matriz.edbsystem.lvh.me:8000/admin/mercado-pago?oauth_status=success&oauth_message=Mercado+Pago+conectado+com+sucesso%21');
+
+    expect($unit->fresh()->mercado_pago_access_token)->toBe('MP_ACCESS_TOKEN')
+        ->and($unit->fresh()->mercado_pago_user_id)->toBe(99887766);
 });

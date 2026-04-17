@@ -168,22 +168,37 @@ class MercadoPagoOAuthController extends Controller
             }
 
             $data = $response->json();
+            $mercadoPagoUserId = $this->extractMercadoPagoUserIdFromTokenResponse($data);
 
-            // Obter informações do usuário Mercado Pago
-            $userResponse = Http::withHeaders([
-                'Authorization' => 'Bearer ' . $data['access_token'],
-            ])->get('https://api.mercadopago.com/v1/users/me');
+            if ($mercadoPagoUserId === null) {
+                $userResponse = Http::withHeaders([
+                    'Authorization' => 'Bearer ' . $data['access_token'],
+                ])->get('https://api.mercadopago.com/v1/users/me');
 
-            if (!$userResponse->successful()) {
-                Log::channel('mercado-pago')->error('User info failed', ['response' => $userResponse->json()]);
-                return $this->redirectToPanel($request, $stateData, 'error', 'Erro ao obter informações do usuário.');
+                if (! $userResponse->successful()) {
+                    Log::channel('mercado-pago')->error('User info failed', [
+                        'response' => $userResponse->json(),
+                        'token_response_keys' => array_keys($data),
+                    ]);
+
+                    return $this->redirectToPanel($request, $stateData, 'error', 'Erro ao obter informações do usuário.');
+                }
+
+                $userData = $userResponse->json();
+                $mercadoPagoUserId = isset($userData['id']) ? (string) $userData['id'] : null;
             }
 
-            $userData = $userResponse->json();
+            if ($mercadoPagoUserId === null) {
+                Log::channel('mercado-pago')->error('Unable to resolve Mercado Pago user id', [
+                    'token_response_keys' => array_keys($data),
+                ]);
+
+                return $this->redirectToPanel($request, $stateData, 'error', 'Erro ao identificar a conta conectada no Mercado Pago.');
+            }
 
             $payload = [
                 'mercado_pago_access_token' => $data['access_token'],
-                'mercado_pago_user_id' => $userData['id'],
+                'mercado_pago_user_id' => $mercadoPagoUserId,
                 'mercado_pago_connected_at' => now(),
             ];
 
@@ -192,7 +207,7 @@ class MercadoPagoOAuthController extends Controller
 
                 Log::channel('mercado-pago')->info('Organization connected to Mercado Pago', [
                     'organization_id' => $organization->id,
-                    'mp_user_id' => $userData['id'],
+                    'mp_user_id' => $mercadoPagoUserId,
                 ]);
             } else {
                 $unit->update($payload);
@@ -200,7 +215,7 @@ class MercadoPagoOAuthController extends Controller
                 Log::channel('mercado-pago')->info('Unit connected to Mercado Pago', [
                     'unit_id' => $unit->id,
                     'organization_id' => $organization?->id,
-                    'mp_user_id' => $userData['id'],
+                    'mp_user_id' => $mercadoPagoUserId,
                 ]);
             }
 
@@ -291,5 +306,16 @@ class MercadoPagoOAuthController extends Controller
             ->values();
 
         return $allowedSuffixes->contains(fn (string $suffix): bool => $host === $suffix || str_ends_with($host, '.' . $suffix));
+    }
+
+    private function extractMercadoPagoUserIdFromTokenResponse(array $data): ?string
+    {
+        foreach (['user_id', 'collector_id'] as $key) {
+            if (isset($data[$key]) && $data[$key] !== '') {
+                return (string) $data[$key];
+            }
+        }
+
+        return null;
     }
 }
