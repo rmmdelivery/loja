@@ -26,6 +26,7 @@ class MercadoPagoOAuthController extends Controller
         return view('admin.mercado-pago.index', [
             'organization' => $organization,
             'units' => $organization->units,
+            'oauthReady' => $this->mercadoPagoService->hasOAuthConfiguration(),
         ]);
     }
 
@@ -36,6 +37,10 @@ class MercadoPagoOAuthController extends Controller
     {
         abort_unless((int) $unit->organization_id === (int) $request->user()->organization_id, 403);
 
+        if (! $this->mercadoPagoService->hasOAuthConfiguration()) {
+            return $this->redirectToPanel($request)->with('error', 'OAuth do Mercado Pago não está configurado nesta instalação. Defina CLIENT_ID, CLIENT_SECRET e uma REDIRECT_URI HTTPS central.');
+        }
+
         $url = $this->mercadoPagoService->getOAuthAuthorizationUrl($unit, 'unit');
 
         return redirect($url);
@@ -44,6 +49,11 @@ class MercadoPagoOAuthController extends Controller
     public function redirectOrganizationToOAuth(Request $request)
     {
         $organization = Organization::findOrFail((int) $request->user()->organization_id);
+
+        if (! $this->mercadoPagoService->hasOAuthConfiguration()) {
+            return $this->redirectToPanel($request)->with('error', 'OAuth do Mercado Pago não está configurado nesta instalação. Defina CLIENT_ID, CLIENT_SECRET e uma REDIRECT_URI HTTPS central.');
+        }
+
         $url = $this->mercadoPagoService->getOAuthAuthorizationUrl($organization, 'organization');
 
         return redirect($url);

@@ -216,18 +216,30 @@ class MercadoPagoService
      */
     public function getOAuthAuthorizationUrl(Unit|Organization $owner, string $scope = 'unit'): string
     {
-        $redirectUri = (string) Config::get('mercado-pago.redirect_uri', '');
+        $clientId = trim((string) Config::get('mercado-pago.client_id', ''));
+        $redirectUri = $this->resolveOAuthRedirectUri();
+
+        if ($clientId === '' || $redirectUri === null) {
+            throw new \RuntimeException('OAuth do Mercado Pago não configurado. Defina MERCADO_PAGO_CLIENT_ID e MERCADO_PAGO_REDIRECT_URI com uma URL HTTPS central.');
+        }
 
         return Config::get('mercado-pago.oauth_url') . '?' . http_build_query([
-            'client_id' => Config::get('mercado-pago.client_id'),
+            'client_id' => $clientId,
             'response_type' => 'code',
-            'redirect_uri' => filled($redirectUri) ? $redirectUri : route('admin.mercado-pago.callback'),
+            'redirect_uri' => $redirectUri,
             'state' => encrypt([
                 'scope' => $scope,
                 'id' => $owner->id,
             ]),
             'scope' => 'payments_api',
         ]);
+    }
+
+    public function hasOAuthConfiguration(): bool
+    {
+        return trim((string) Config::get('mercado-pago.client_id', '')) !== ''
+            && trim((string) Config::get('mercado-pago.client_secret', '')) !== ''
+            && $this->resolveOAuthRedirectUri() !== null;
     }
 
     private function resolvePayerEmail(Order $order): string
@@ -257,6 +269,13 @@ class MercadoPagoService
         $routeUrl = route('webhooks.mercado-pago');
 
         return $this->isValidHttpsWebhookUrl($routeUrl) ? $routeUrl : null;
+    }
+
+    private function resolveOAuthRedirectUri(): ?string
+    {
+        $configuredUrl = trim((string) Config::get('mercado-pago.redirect_uri', ''));
+
+        return $this->isValidHttpsWebhookUrl($configuredUrl) ? $configuredUrl : null;
     }
 
     private function isValidHttpsWebhookUrl(string $url): bool

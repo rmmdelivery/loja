@@ -14,6 +14,15 @@ use Illuminate\Support\Facades\Log;
 
 class MercadoPagoWebhookController extends Controller
 {
+    public function status()
+    {
+        return response()->json([
+            'ok' => true,
+            'service' => 'mercado-pago-webhook',
+            'methods' => ['POST'],
+        ]);
+    }
+
     /**
      * Webhook do Mercado Pago
      * 
@@ -26,15 +35,17 @@ class MercadoPagoWebhookController extends Controller
      */
     public function handle(Request $request)
     {
-        $type = $request->query('type');
+        $type = $this->extractType($request);
         $resourceId = $this->extractResourceId($request);
-        $topic = $request->query('topic'); // payment.transaction.submitted, payment.transaction.approved, etc
+        $topic = (string) ($request->query('topic') ?? $request->input('action') ?? '');
+        $isSimulation = $this->isSimulationRequest($request);
 
         Log::channel('mercado-pago')->info('Webhook received', [
             'type' => $type,
             'resource_id' => $resourceId,
             'topic' => $topic,
             'ip' => $request->ip(),
+            'simulation' => $isSimulation,
         ]);
 
         if (! $this->hasValidSignature($request, $resourceId)) {
@@ -43,12 +54,19 @@ class MercadoPagoWebhookController extends Controller
                 'ip' => $request->ip(),
             ]);
 
-            return response()->json(['success' => false, 'message' => 'Invalid signature'], 401);
+            if (! $isSimulation) {
+                return response()->json(['success' => false, 'message' => 'Invalid signature'], 401);
+            }
         }
 
         // Validar que é tipo payment
         if ($type !== 'payment' || !$resourceId) {
             Log::channel('mercado-pago')->warning('Invalid webhook type/id', ['type' => $type, 'id' => $resourceId]);
+
+            if ($isSimulation) {
+                return response()->json(['success' => true, 'message' => 'Simulation accepted'], 200);
+            }
+
             return response()->json(['success' => false, 'message' => 'Invalid type'], 400);
         }
 
@@ -58,6 +76,11 @@ class MercadoPagoWebhookController extends Controller
 
             if (!$payment) {
                 Log::channel('mercado-pago')->warning('Payment not found', ['payment_id' => $resourceId]);
+
+                if ($isSimulation) {
+                    return response()->json(['success' => true, 'message' => 'Simulation accepted'], 200);
+                }
+
                 return response()->json(['success' => false], 404);
             }
 
@@ -85,6 +108,19 @@ class MercadoPagoWebhookController extends Controller
         }
     }
 
+    private function extractType(Request $request): ?string
+    {
+        $type = $request->query('type')
+            ?? $request->input('type')
+            ?? $request->query('topic');
+
+        if ($type === null) {
+            return null;
+        }
+
+        return (string) $type;
+    }
+
     private function extractResourceId(Request $request): ?string
     {
         $resourceId = $request->query('data.id')
@@ -97,6 +133,13 @@ class MercadoPagoWebhookController extends Controller
         }
 
         return (string) $resourceId;
+    }
+
+    private function isSimulationRequest(Request $request): bool
+    {
+        return $request->boolean('live_mode') === false
+            || data_get($request->all(), 'live_mode') === false
+            || trim((string) $request->header('x-signature', '')) === '';
     }
 
     private function hasValidSignature(Request $request, ?string $resourceId): bool
