@@ -17,6 +17,11 @@ return new class extends Migration {
             $table->string('status')->default('pending'); // pending, approved, denied, refunded, cancelled
             $table->decimal('amount', 10, 2);
             $table->decimal('platform_fee', 10, 2)->default(0); // comissão da plataforma (1%)
+            $table->decimal('mercado_pago_fee', 10, 2)->default(0); // taxa retida pelo Mercado Pago
+            $table->decimal('seller_net_amount', 10, 2)->default(0); // valor liquido transferido ao vendedor
+            $table->string('payout_recipient_type')->nullable(); // organization ou unit
+            $table->unsignedBigInteger('payout_recipient_id')->nullable();
+            $table->string('payout_recipient_name')->nullable();
             $table->json('metadata')->nullable(); // dados adicionais do MP
             $table->timestamp('confirmed_at')->nullable();
             $table->timestamp('refunded_at')->nullable();

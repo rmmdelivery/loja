@@ -35,11 +35,14 @@ class MercadoPagoService
      */
     public function createPixPayment(Unit $unit, Order $order): array
     {
+        $recipient = $this->resolvePayoutRecipient($unit);
         $accessToken = $this->resolveAccessToken($unit);
 
         if (! $accessToken) {
-            throw new \Exception('Nenhum token do Mercado Pago foi configurado no tenant nem no ambiente.');
+            throw new \Exception($this->buildMissingRecipientConnectionMessage($recipient['type']));
         }
+
+        $platformFee = $this->calculateFee((float) $order->total, $unit);
 
         $payload = [
             'transaction_amount' => (float) $order->total,
@@ -53,11 +56,19 @@ class MercadoPagoService
                 'order_id' => (string) $order->id,
                 'organization_id' => (string) $order->organization_id,
                 'unit_id' => (string) $order->unit_id,
+                'payout_recipient_type' => $recipient['type'],
+                'payout_recipient_id' => (string) $recipient['id'],
+                'payout_recipient_name' => $recipient['name'],
+                'saas_commission_percentage' => (string) $this->getPlatformCommissionPercentage($unit),
             ],
             'date_of_expiration' => $this->formatExpirationDate(
                 now()->addSeconds((int) Config::get('mercado-pago.pix.expires_in', 900))
             ),
         ];
+
+        if ($platformFee > 0) {
+            $payload['application_fee'] = $platformFee;
+        }
 
         $notificationUrl = $this->resolveNotificationUrl();
 
@@ -89,9 +100,10 @@ class MercadoPagoService
             }
 
             $data = $response->json();
+            $settlement = $this->buildSettlementSnapshot($unit, (float) $order->total, $data);
 
             // Salvar payment no banco
-            $payment = Payment::create([
+            Payment::create([
                 'order_id' => $order->id,
                 'organization_id' => $order->organization_id,
                 'unit_id' => $order->unit_id,
@@ -99,8 +111,13 @@ class MercadoPagoService
                 'payment_method' => 'pix',
                 'status' => $data['status'],
                 'amount' => (float) $order->total,
-                'platform_fee' => $this->calculateFee((float) $order->total, $unit),
-                'metadata' => $data,
+                'platform_fee' => $settlement['platform_fee'],
+                'mercado_pago_fee' => $settlement['mercado_pago_fee'],
+                'seller_net_amount' => $settlement['seller_net_amount'],
+                'payout_recipient_type' => $settlement['payout_recipient_type'],
+                'payout_recipient_id' => $settlement['payout_recipient_id'],
+                'payout_recipient_name' => $settlement['payout_recipient_name'],
+                'metadata' => array_merge($data, ['settlement' => $settlement]),
             ]);
 
             // Atualizar order
@@ -137,7 +154,7 @@ class MercadoPagoService
      */
     public function getPaymentStatus(Unit $unit, string $paymentId): array
     {
-        $accessToken = $this->resolveAccessToken($unit);
+        $accessToken = $this->resolveAccessToken($unit, allowEnvironmentFallback: true);
 
         if (! $accessToken) {
             throw new \Exception('Nenhum token do Mercado Pago foi configurado no tenant nem no ambiente.');
@@ -215,6 +232,8 @@ class MercadoPagoService
     public function applyPaymentStatus(Payment $payment, Order $order, array $paymentData): void
     {
         $newStatus = (string) ($paymentData['status'] ?? 'pending');
+        $order->loadMissing(['unit.organization']);
+        $settlement = $this->buildSettlementSnapshot($order->unit, (float) $order->total, $paymentData);
 
         Log::channel('mercado-pago')->info('Applying payment status', [
             'order_id' => $order->id,
@@ -223,10 +242,16 @@ class MercadoPagoService
             'new_status' => $newStatus,
         ]);
 
-        DB::transaction(function () use ($payment, $order, $paymentData, $newStatus): void {
+        DB::transaction(function () use ($payment, $order, $paymentData, $newStatus, $settlement): void {
             $payment->update([
                 'status' => $newStatus,
-                'metadata' => $paymentData,
+                'platform_fee' => $settlement['platform_fee'],
+                'mercado_pago_fee' => $settlement['mercado_pago_fee'],
+                'seller_net_amount' => $settlement['seller_net_amount'],
+                'payout_recipient_type' => $settlement['payout_recipient_type'],
+                'payout_recipient_id' => $settlement['payout_recipient_id'],
+                'payout_recipient_name' => $settlement['payout_recipient_name'],
+                'metadata' => array_merge($paymentData, ['settlement' => $settlement]),
             ]);
 
             switch ($newStatus) {
@@ -300,6 +325,76 @@ class MercadoPagoService
         return round(($amount * $percentage) / 100, 2);
     }
 
+    public function buildSettlementSnapshot(Unit $unit, float $grossAmount, ?array $paymentData = null): array
+    {
+        $recipient = $this->resolvePayoutRecipient($unit);
+        $applicationFee = $this->resolveMoneyValue($paymentData['application_fee'] ?? null)
+            ?? $this->calculateFee($grossAmount, $unit);
+
+        $totalPaid = $this->resolveMoneyValue($paymentData['transaction_details']['total_paid_amount'] ?? null)
+            ?? $this->resolveMoneyValue($paymentData['transaction_amount'] ?? null)
+            ?? round($grossAmount, 2);
+
+        $netReceived = $this->resolveMoneyValue($paymentData['transaction_details']['net_received_amount'] ?? null);
+        $feeDetailsTotal = collect($paymentData['fee_details'] ?? [])
+            ->sum(fn ($feeDetail) => (float) ($feeDetail['amount'] ?? 0));
+
+        $mercadoPagoFee = $netReceived !== null
+            ? max(0, round($totalPaid - $applicationFee - $netReceived, 2))
+            : max(0, round($feeDetailsTotal, 2));
+
+        $sellerNetAmount = $netReceived !== null
+            ? round($netReceived, 2)
+            : max(0, round($totalPaid - $applicationFee - $mercadoPagoFee, 2));
+
+        return [
+            'gross_amount' => round($grossAmount, 2),
+            'platform_fee' => round($applicationFee, 2),
+            'mercado_pago_fee' => round($mercadoPagoFee, 2),
+            'seller_net_amount' => round($sellerNetAmount, 2),
+            'payout_recipient_type' => $recipient['type'],
+            'payout_recipient_id' => $recipient['id'],
+            'payout_recipient_name' => $recipient['name'],
+            'receiving_mode' => $recipient['type'] === 'organization'
+                ? Organization::MERCADO_PAGO_RECEIVING_MODE_ORGANIZATION
+                : Organization::MERCADO_PAGO_RECEIVING_MODE_UNIT,
+            'platform_commission_percentage' => $this->getPlatformCommissionPercentage($unit),
+        ];
+    }
+
+    private function resolvePayoutRecipient(Unit $unit): array
+    {
+        $organization = $unit->relationLoaded('organization')
+            ? $unit->organization
+            : $unit->organization()->first(['id', 'name', 'mercado_pago_receiving_mode']);
+
+        if ($organization?->usesOrganizationMercadoPagoAccount()) {
+            return [
+                'type' => 'organization',
+                'id' => (int) $organization->id,
+                'name' => (string) $organization->name,
+            ];
+        }
+
+        return [
+            'type' => 'unit',
+            'id' => (int) $unit->id,
+            'name' => (string) $unit->name,
+        ];
+    }
+
+    private function buildMissingRecipientConnectionMessage(string $recipientType): string
+    {
+        return $recipientType === 'organization'
+            ? 'A organizacao precisa conectar a propria conta do Mercado Pago para receber os pedidos neste modo.'
+            : 'A filial precisa conectar a propria conta do Mercado Pago para receber os pedidos neste modo.';
+    }
+
+    private function resolveMoneyValue(mixed $value): ?float
+    {
+        return is_numeric($value) ? round((float) $value, 2) : null;
+    }
+
     /**
      * Verificar se unit está conectado ao Mercado Pago
      */
@@ -308,7 +403,7 @@ class MercadoPagoService
         return filled($this->resolveAccessToken($unit));
     }
 
-    public function resolveAccessToken(Unit $unit): ?string
+    public function resolveAccessToken(Unit $unit, bool $allowEnvironmentFallback = false): ?string
     {
         $organization = $unit->relationLoaded('organization')
             ? $unit->organization
@@ -322,6 +417,10 @@ class MercadoPagoService
 
         if (filled($organization?->mercado_pago_access_token)) {
             return $organization->mercado_pago_access_token;
+        }
+
+        if (! $allowEnvironmentFallback && ! Config::get('mercado-pago.allow_environment_fallback', false)) {
+            return null;
         }
 
         $envToken = (string) Config::get('mercado-pago.access_token', '');

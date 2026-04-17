@@ -32,6 +32,9 @@ return [
     // Comissão da plataforma (em porcentagem)
     'platform_commission' => env('MERCADO_PAGO_PLATFORM_COMMISSION', 2.0),
 
+    // Quando falso, o checkout exige conta conectada na organização/filial correta.
+    'allow_environment_fallback' => env('MERCADO_PAGO_ALLOW_ENV_FALLBACK', false),
+
     // Categorias de negócio (obrigatório no OAuth)
     'category' => 'food_delivery', // ou 'food' para pizzarias
 ];
