@@ -2,6 +2,8 @@
 
 Fluxo para trabalhar sem depender de terminal na Railway.
 
+Manual completo: docs/manual-operacao-local.md
+
 ## Debug no VS Code
 
 Arquivos do workspace:

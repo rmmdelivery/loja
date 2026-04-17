@@ -10,6 +10,7 @@ Fluxo principal:
 4. Antes de publicar, execute Loja: checklist pre-producao.
 
 Guia rapido: docs/vscode-operacao.md
+Manual completo: docs/manual-operacao-local.md
 
 # 1. Criar um novo projeto Laravel chamado "loja"
 composer create-project laravel/laravel loja
