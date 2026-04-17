@@ -15,11 +15,13 @@ class Organization extends Model
         'mercado_pago_access_token',
         'mercado_pago_user_id',
         'mercado_pago_connected_at',
+        'saas_commission_percentage',
     ];
 
     protected $casts = [
         'active' => 'boolean',
         'mercado_pago_connected_at' => 'datetime',
+        'saas_commission_percentage' => 'float',
     ];
 
     public function units(): HasMany

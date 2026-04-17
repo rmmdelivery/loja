@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
+use App\Models\PlatformSetting;
 use App\Models\Unit;
 use App\Services\MercadoPagoService;
 use Illuminate\Http\RedirectResponse;
@@ -27,7 +28,40 @@ class MercadoPagoOAuthController extends Controller
             'organization' => $organization,
             'units' => $organization->units,
             'oauthReady' => $this->mercadoPagoService->hasOAuthConfiguration(),
+            'defaultCommission' => $this->mercadoPagoService->getDefaultPlatformCommissionPercentage(),
+            'organizationCommission' => $organization->saas_commission_percentage,
+            'canManageGlobalCommission' => (bool) $request->user()?->hasRole('desenvolvedor'),
         ]);
+    }
+
+    public function updateDefaultCommission(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()?->hasRole('desenvolvedor'), 403);
+
+        $validated = $request->validate([
+            'default_commission_percentage' => ['required', 'numeric', 'min:0', 'max:100'],
+        ]);
+
+        PlatformSetting::setValue('mercado_pago.default_platform_commission_percentage', number_format((float) $validated['default_commission_percentage'], 2, '.', ''));
+
+        return $this->redirectToPanel($request)->with('success', 'Comissão padrão global atualizada.');
+    }
+
+    public function updateOrganizationCommission(Request $request): RedirectResponse
+    {
+        $organization = Organization::findOrFail((int) $request->user()->organization_id);
+
+        $validated = $request->validate([
+            'organization_commission_percentage' => ['nullable', 'numeric', 'min:0', 'max:100'],
+        ]);
+
+        $organization->update([
+            'saas_commission_percentage' => $validated['organization_commission_percentage'] !== null
+                ? round((float) $validated['organization_commission_percentage'], 2)
+                : null,
+        ]);
+
+        return $this->redirectToPanel($request)->with('success', 'Comissão da organização atualizada.');
     }
 
     /**

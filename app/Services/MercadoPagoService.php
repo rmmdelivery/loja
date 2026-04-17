@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Order;
 use App\Models\Organization;
 use App\Models\Payment;
+use App\Models\PlatformSetting;
 use App\Models\Unit;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
@@ -92,7 +93,7 @@ class MercadoPagoService
                 'payment_method' => 'pix',
                 'status' => $data['status'],
                 'amount' => (float) $order->total,
-                'platform_fee' => $this->calculateFee((float) $order->total),
+                'platform_fee' => $this->calculateFee((float) $order->total, $unit),
                 'metadata' => $data,
             ]);
 
@@ -178,10 +179,35 @@ class MercadoPagoService
     /**
      * Calcular comissão da plataforma
      */
-    private function calculateFee(float $amount): float
+    public function getDefaultPlatformCommissionPercentage(): float
     {
-        $percentage = Config::get('mercado-pago.platform_commission', 1.0);
-        return ($amount * $percentage) / 100;
+        $configuredValue = PlatformSetting::getValue('mercado_pago.default_platform_commission_percentage');
+
+        if ($configuredValue !== null && is_numeric($configuredValue)) {
+            return max(0, min(100, (float) $configuredValue));
+        }
+
+        return max(0, min(100, (float) Config::get('mercado-pago.platform_commission', 2.0)));
+    }
+
+    public function getPlatformCommissionPercentage(Unit $unit): float
+    {
+        $organizationCommission = $unit->relationLoaded('organization')
+            ? $unit->organization?->saas_commission_percentage
+            : $unit->organization()->value('saas_commission_percentage');
+
+        if ($organizationCommission !== null) {
+            return max(0, min(100, (float) $organizationCommission));
+        }
+
+        return $this->getDefaultPlatformCommissionPercentage();
+    }
+
+    private function calculateFee(float $amount, Unit $unit): float
+    {
+        $percentage = $this->getPlatformCommissionPercentage($unit);
+
+        return round(($amount * $percentage) / 100, 2);
     }
 
     /**

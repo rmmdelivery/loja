@@ -24,7 +24,7 @@ class ManagerOrderService
 
         return Order::query()
             ->tenant($organizationId, $unitId)
-            ->with(['user'])
+            ->with(['user', 'payment'])
             ->when($q !== '', function ($query) use ($q): void {
                 $query->where(function ($subQuery) use ($q): void {
                     $subQuery->where('id', (int) $q)

@@ -29,6 +29,49 @@
             @endunless
 
             <div class="grid gap-6 lg:grid-cols-3">
+                <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm lg:col-span-1">
+                    <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Comissão padrão do SaaS</p>
+                    <p class="mt-2 text-3xl font-semibold text-gray-900">{{ number_format($defaultCommission, 2, ',', '.') }}%</p>
+                    <p class="mt-2 text-sm text-gray-500">Aplicada quando organização e filial não possuem override próprio.</p>
+
+                    @if ($canManageGlobalCommission)
+                        <form method="POST" action="{{ route('admin.mercado-pago.commission.default') }}" class="mt-4 space-y-3">
+                            @csrf
+                            <div>
+                                <label for="default_commission_percentage" class="block text-sm font-medium text-gray-700">Comissão padrão global</label>
+                                <input id="default_commission_percentage" name="default_commission_percentage" type="number" min="0" max="100" step="0.01" value="{{ old('default_commission_percentage', number_format($defaultCommission, 2, '.', '')) }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm" required>
+                            </div>
+                            <button class="rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-black">Salvar padrão global</button>
+                        </form>
+                    @else
+                        <p class="mt-4 text-xs text-gray-500">Somente o perfil desenvolvedor pode alterar a comissão padrão global.</p>
+                    @endif
+                </div>
+
+                <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm lg:col-span-2">
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Comissão da organização</p>
+                            <p class="mt-2 text-2xl font-semibold text-gray-900">
+                                {{ $organizationCommission !== null ? number_format($organizationCommission, 2, ',', '.') . '%' : 'Herdando padrão global' }}
+                            </p>
+                            <p class="mt-2 text-sm text-gray-500">Quando preenchida, substitui a comissão padrão do SaaS e reflete automaticamente em todas as filiais da organização.</p>
+                        </div>
+                    </div>
+
+                    <form method="POST" action="{{ route('admin.mercado-pago.organization.commission') }}" class="mt-4 grid gap-3 sm:grid-cols-[minmax(0,220px)_auto_auto] sm:items-end">
+                        @csrf
+                        <div>
+                            <label for="organization_commission_percentage" class="block text-sm font-medium text-gray-700">Comissão da organização</label>
+                            <input id="organization_commission_percentage" name="organization_commission_percentage" type="number" min="0" max="100" step="0.01" value="{{ old('organization_commission_percentage', $organizationCommission !== null ? number_format($organizationCommission, 2, '.', '') : '') }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm" placeholder="Use vazio para herdar o padrão global">
+                        </div>
+                        <button class="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700">Salvar comissão</button>
+                        <p class="text-xs text-gray-500">Deixe em branco para herdar {{ number_format($defaultCommission, 2, ',', '.') }}%.</p>
+                    </form>
+                </div>
+            </div>
+
+            <div class="grid gap-6 lg:grid-cols-3">
                 <div class="lg:col-span-1 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                     <div class="flex items-start justify-between gap-3">
                         <div>
@@ -78,6 +121,7 @@
                                 <tr>
                                     <th class="px-4 py-3 text-left font-medium text-gray-600">Filial</th>
                                     <th class="px-4 py-3 text-left font-medium text-gray-600">Status</th>
+                                    <th class="px-4 py-3 text-left font-medium text-gray-600">Comissão SaaS</th>
                                     <th class="px-4 py-3 text-left font-medium text-gray-600">Origem</th>
                                     <th class="px-4 py-3 text-left font-medium text-gray-600">Ações</th>
                                 </tr>
@@ -87,6 +131,7 @@
                                     @php
                                         $usesOwnAccount = $unit->isMercadoPagoConnected();
                                         $inheritsOrganization = ! $usesOwnAccount && $organization->isMercadoPagoConnected();
+                                        $effectiveCommission = $organizationCommission ?? $defaultCommission;
                                     @endphp
                                     <tr>
                                         <td class="px-4 py-3">
@@ -97,6 +142,17 @@
                                             <span class="rounded-full px-3 py-1 text-xs font-semibold {{ ($usesOwnAccount || $inheritsOrganization) ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700' }}">
                                                 {{ ($usesOwnAccount || $inheritsOrganization) ? 'Pronta para cobrar' : 'Pendente' }}
                                             </span>
+                                        </td>
+                                        <td class="px-4 py-3 text-gray-600">
+                                            <div class="font-medium text-gray-900">{{ number_format((float) $effectiveCommission, 2, ',', '.') }}%</div>
+                                            <div class="text-xs text-gray-500">
+                                                @if ($organizationCommission !== null)
+                                                    Herdando organização
+                                                @else
+                                                    Herdando padrão global
+                                                @endif
+                                            </div>
+                                            <p class="mt-3 text-xs text-gray-500">A filial sempre segue a comissão configurada na organização.</p>
                                         </td>
                                         <td class="px-4 py-3 text-gray-600">
                                             @if ($usesOwnAccount)
@@ -130,7 +186,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="4" class="px-4 py-8 text-center text-gray-500">Nenhuma filial cadastrada.</td>
+                                        <td colspan="5" class="px-4 py-8 text-center text-gray-500">Nenhuma filial cadastrada.</td>
                                     </tr>
                                 @endforelse
                             </tbody>

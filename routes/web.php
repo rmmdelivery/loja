@@ -605,8 +605,10 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
 | Mercado Pago OAuth (gerenciamento de integração)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'verified', 'role:adm|gerente'])->prefix('admin/mercado-pago')->as('admin.mercado-pago.')->group(function () {
+Route::middleware(['auth', 'verified', 'role:adm|gerente|desenvolvedor'])->prefix('admin/mercado-pago')->as('admin.mercado-pago.')->group(function () {
     Route::get('/', [MercadoPagoOAuthController::class, 'index'])->name('index');
+    Route::post('/comissao/padrao', [MercadoPagoOAuthController::class, 'updateDefaultCommission'])->name('commission.default');
+    Route::post('/organizacao/comissao', [MercadoPagoOAuthController::class, 'updateOrganizationCommission'])->name('organization.commission');
 
     Route::get('/organizacao/autorizar', [MercadoPagoOAuthController::class, 'redirectOrganizationToOAuth'])->name('organization.authorize');
     Route::post('/organizacao/desconectar', [MercadoPagoOAuthController::class, 'disconnectOrganization'])->name('organization.disconnect');

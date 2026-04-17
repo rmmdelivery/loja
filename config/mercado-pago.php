@@ -30,7 +30,7 @@ return [
     ],
 
     // Comissão da plataforma (em porcentagem)
-    'platform_commission' => 1.0, // 1%
+    'platform_commission' => env('MERCADO_PAGO_PLATFORM_COMMISSION', 2.0),
 
     // Categorias de negócio (obrigatório no OAuth)
     'category' => 'food_delivery', // ou 'food' para pizzarias

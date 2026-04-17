@@ -65,15 +65,20 @@
                                         <div class="font-semibold text-gray-900">#{{ $o->id }}</div>
                                         <div class="text-xs text-gray-500">{{ $o->created_at?->format('d/m/Y H:i') }}</div>
                                     </div>
-                                    <span @class([
-                                        'inline-flex items-center px-2 py-1 rounded-full text-xs',
-                                        'bg-yellow-100 text-yellow-800' => $o->status === 'pending',
-                                        'bg-green-100 text-green-800' => $o->status === 'paid',
-                                        'bg-red-100 text-red-800' => $o->status === 'cancelled',
-                                        'bg-gray-100 text-gray-800' => !in_array($o->status, ['pending', 'paid', 'cancelled']),
-                                    ])>
-                                        {{ $o->status_label }}
-                                    </span>
+                                    <div class="flex flex-col items-end gap-1">
+                                        <span @class([
+                                            'inline-flex items-center px-2 py-1 rounded-full text-xs',
+                                            'bg-yellow-100 text-yellow-800' => $o->status === 'pending',
+                                            'bg-green-100 text-green-800' => $o->status === 'paid',
+                                            'bg-red-100 text-red-800' => $o->status === 'cancelled',
+                                            'bg-gray-100 text-gray-800' => !in_array($o->status, ['pending', 'paid', 'cancelled']),
+                                        ])>
+                                            {{ $o->payment_status_label }}
+                                        </span>
+                                        @if ($o->payment_confirmed_at)
+                                            <span class="text-[10px] text-gray-500">{{ $o->payment_confirmed_at->format('d/m/Y H:i') }}</span>
+                                        @endif
+                                    </div>
                                 </div>
 
                                 <div class="mt-2 text-sm">
@@ -89,6 +94,16 @@
                                     <div class="text-gray-600">Total</div>
                                     <div class="text-right font-semibold">
                                         R$ {{ number_format($o->total, 2, ',', '.') }}
+                                    </div>
+
+                                    <div class="text-gray-600">Pagamento</div>
+                                    <div class="text-right flex flex-col items-end gap-1">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] {{ $o->payment_status_badge }}">
+                                            {{ $o->payment_status_label }}
+                                        </span>
+                                        @if ($o->payment_confirmed_at)
+                                            <span class="text-[10px] text-gray-500">{{ $o->payment_confirmed_at->format('d/m/Y H:i') }}</span>
+                                        @endif
                                     </div>
 
                                     <div class="text-gray-600">Rastreio</div>
@@ -151,15 +166,22 @@
                                                 R$ {{ number_format($o->total,2,',','.') }}
                                             </td>
                                             <td class="py-3 pr-4">
-                                                <span @class([
-                                                    'inline-flex items-center px-2 py-1 rounded-full text-xs',
-                                                    'bg-yellow-100 text-yellow-800' => $o->status === 'pending',
-                                                    'bg-green-100 text-green-800' => $o->status === 'paid',
-                                                    'bg-red-100 text-red-800' => $o->status === 'cancelled',
-                                                    'bg-gray-100 text-gray-800' => !in_array($o->status, ['pending', 'paid', 'cancelled']),
-                                                ])>
-                                                    {{ $o->status_label }}
-                                                </span>
+                                                <div class="flex flex-col gap-1">
+                                                    <span @class([
+                                                        'inline-flex items-center px-2 py-1 rounded-full text-xs w-fit',
+                                                        'bg-yellow-100 text-yellow-800' => $o->status === 'pending',
+                                                        'bg-green-100 text-green-800' => $o->status === 'paid',
+                                                        'bg-red-100 text-red-800' => $o->status === 'cancelled',
+                                                        'bg-gray-100 text-gray-800' => !in_array($o->status, ['pending', 'paid', 'cancelled']),
+                                                    ])>
+                                                        {{ $o->payment_status_label }}
+                                                    </span>
+                                                    @if ($o->payment_confirmed_at)
+                                                        <span class="text-xs text-gray-500">Confirmado em {{ $o->payment_confirmed_at->format('d/m/Y H:i') }}</span>
+                                                    @elseif ($o->payment && $o->payment->status)
+                                                        <span class="text-xs text-gray-500">Status MP: {{ ucfirst(str_replace('_', ' ', $o->payment->status)) }}</span>
+                                                    @endif
+                                                </div>
                                             </td>
                                             <td class="py-3 pr-4">
                                                 <span class="inline-flex items-center px-2 py-1 rounded-full text-xs {{ $o->fulfillment_badge_class }}">
