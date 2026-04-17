@@ -66,6 +66,19 @@
                         Regra: <code>fulfillment_status = 'separacao'</code>
                     </div>
                 </div>
+
+                <div class="bg-white overflow-hidden shadow-sm rounded-2xl p-5 sm:col-span-2 lg:col-span-3">
+                    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <div class="text-sm text-gray-500">Entrega por raio</div>
+                            <div class="mt-2 text-xl font-bold text-gray-900">Configurar endereço da loja e valor por distância</div>
+                            <div class="mt-1 text-xs text-gray-400">Defina a origem da entrega e as faixas cobradas por km.</div>
+                        </div>
+                        <a href="{{ route('adm.entrega.index') }}" class="inline-flex items-center justify-center rounded-xl bg-orange-500 px-5 py-3 text-sm font-semibold text-white hover:bg-orange-600">
+                            Abrir configuração de entrega
+                        </a>
+                    </div>
+                </div>
             </div>
 
             {{-- Lista: Pedidos em separação --}}

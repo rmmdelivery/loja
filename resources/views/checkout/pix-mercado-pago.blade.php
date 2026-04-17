@@ -16,6 +16,10 @@
         <!-- Resumo do Pedido -->
         <div class="bg-white border border-gray-200 rounded-lg p-6 mb-8">
             <h2 class="text-xl font-semibold mb-4">Resumo do Pedido</h2>
+            @php
+                $deliveryFee = (float) data_get($order->delivery_snapshot, 'delivery_fee', 0);
+                $cartSubtotal = (float) data_get($order->delivery_snapshot, 'cart_subtotal', (float) $order->total - $deliveryFee);
+            @endphp
             
             <div class="space-y-2 mb-6">
                 @foreach($order->items as $item)
@@ -27,6 +31,16 @@
             </div>
 
             <div class="border-t border-gray-200 pt-4">
+                @if($deliveryFee > 0)
+                    <div class="mb-3 flex justify-between text-sm text-gray-600">
+                        <span>Subtotal dos itens</span>
+                        <span>R$ {{ number_format($cartSubtotal, 2, ',', '.') }}</span>
+                    </div>
+                    <div class="mb-3 flex justify-between text-sm text-gray-600">
+                        <span>Entrega</span>
+                        <span>R$ {{ number_format($deliveryFee, 2, ',', '.') }}</span>
+                    </div>
+                @endif
                 <div class="flex justify-between text-lg font-bold">
                     <span>Total:</span>
                     <span class="text-2xl text-green-600">R$ {{ number_format($order->total, 2, ',', '.') }}</span>

@@ -28,6 +28,7 @@ use App\Http\Controllers\Admin\CatalogStructureController;
 use App\Http\Controllers\Admin\GlobalBeverageController;
 use App\Http\Controllers\Admin\BeverageController;
 use App\Http\Controllers\Admin\DailyPromotionController;
+use App\Http\Controllers\Admin\DeliverySettingsController;
 use App\Http\Controllers\Admin\MercadoPagoOAuthController;
 use App\Http\Controllers\Webhooks\MercadoPagoWebhookController;
 use App\Http\Controllers\Gerente\OrderController as ManagerOrderController;
@@ -461,6 +462,17 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
             ->name('promocoes.edit');
         Route::put('/catalogo/promocao-do-dia', [DailyPromotionController::class, 'update'])
             ->name('promocoes.update');
+
+        Route::get('/configuracoes/entrega', [DeliverySettingsController::class, 'index'])
+            ->name('entrega.index');
+        Route::post('/configuracoes/entrega/endereco-loja', [DeliverySettingsController::class, 'upsertStoreAddress'])
+            ->name('entrega.store-address.upsert');
+        Route::post('/configuracoes/entrega/faixas', [DeliverySettingsController::class, 'storeZone'])
+            ->name('entrega.zones.store');
+        Route::patch('/configuracoes/entrega/faixas/{deliveryZone}', [DeliverySettingsController::class, 'updateZone'])
+            ->name('entrega.zones.update');
+        Route::delete('/configuracoes/entrega/faixas/{deliveryZone}', [DeliverySettingsController::class, 'destroyZone'])
+            ->name('entrega.zones.destroy');
     });
 
     /*

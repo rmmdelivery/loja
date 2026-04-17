@@ -18,10 +18,28 @@
 
             <div class="bg-white shadow-sm sm:rounded-lg">
                 <div class="p-4 sm:p-5">
+                    @php
+                        $deliveryFee = (float) data_get($order->delivery_snapshot, 'delivery_fee', 0);
+                        $cartSubtotal = (float) data_get($order->delivery_snapshot, 'cart_subtotal', (float) $order->total - $deliveryFee);
+                    @endphp
+
                     <p class="text-gray-700">
                         Pedido #{{ $order->id }} — Total:
                         <strong>R$ {{ number_format($order->total, 2, ',', '.') }}</strong>
                     </p>
+
+                    @if($deliveryFee > 0)
+                        <div class="mt-3 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700">
+                            <div class="flex justify-between">
+                                <span>Subtotal dos itens</span>
+                                <strong>R$ {{ number_format($cartSubtotal, 2, ',', '.') }}</strong>
+                            </div>
+                            <div class="mt-2 flex justify-between">
+                                <span>Entrega</span>
+                                <strong>R$ {{ number_format($deliveryFee, 2, ',', '.') }}</strong>
+                            </div>
+                        </div>
+                    @endif
 
                     <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 items-start">
                         {{-- Coluna QR --}}

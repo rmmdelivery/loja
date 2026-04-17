@@ -24,11 +24,15 @@ class Address extends Model
         'cidade',
         'estado',
         'cep',
+        'latitude',
+        'longitude',
     ];
 
     protected $casts = [
         'is_preferred' => 'boolean',
         'is_alternative' => 'boolean',
+        'latitude' => 'float',
+        'longitude' => 'float',
     ];
 
     public function user(): BelongsTo

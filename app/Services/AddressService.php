@@ -7,6 +7,11 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class AddressService
 {
+    public function __construct(
+        private readonly GeocodingService $geocodingService
+    ) {
+    }
+
     public function listByUser(int $userId): LengthAwarePaginator
     {
         return Address::query()
@@ -25,19 +30,42 @@ class AddressService
      */
     public function create(array $data): Address
     {
+        $data = $this->appendCoordinates($data);
+
         return Address::create($data);
     }
 
     /**
      * @param array<string, mixed> $data
      */
-    public function update(Address $address, array $data): void
+    public function update(Address $address, array $data): Address
     {
+        $data = $this->appendCoordinates($data);
         $address->update($data);
+
+        return $address->fresh() ?? $address;
     }
 
     public function delete(Address $address): void
     {
         $address->delete();
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function appendCoordinates(array $data): array
+    {
+        $coordinates = $this->geocodingService->geocode([
+            'cep' => (string) ($data['cep'] ?? ''),
+            'logradouro' => (string) ($data['logradouro'] ?? ''),
+            'numero' => (string) ($data['numero'] ?? ''),
+            'bairro' => (string) ($data['bairro'] ?? ''),
+            'cidade' => (string) ($data['cidade'] ?? ''),
+            'estado' => (string) ($data['estado'] ?? ''),
+        ]);
+
+        return array_merge($data, $coordinates);
     }
 }

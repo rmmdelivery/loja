@@ -4,6 +4,77 @@ export function initCheckoutCustomerPage() {
         return;
     }
 
+    const fulfillmentForm = root.querySelector('[data-fulfillment-form]');
+    if (fulfillmentForm) {
+        const modeInputs = fulfillmentForm.querySelectorAll('input[name="fulfillment_mode"]');
+        const pickupMessage = fulfillmentForm.querySelector('[data-pickup-message]');
+        const deliveryAvailableBox = fulfillmentForm.querySelector('[data-delivery-available-box]');
+        const deliveryUnavailableBox = fulfillmentForm.querySelector('[data-delivery-unavailable-box]');
+        const confirmExisting = fulfillmentForm.querySelector('[data-confirm-existing]');
+        const addressBox = fulfillmentForm.querySelector('[data-address-box]');
+        const editAddressAction = fulfillmentForm.querySelector('[data-edit-address-action]');
+        const submitButton = fulfillmentForm.querySelector('[data-submit-button]');
+        const summaryModeLabel = root.querySelector('[data-summary-mode-label]');
+        const summaryModeValue = root.querySelector('[data-summary-mode-value]');
+        const summaryTotal = root.querySelector('[data-summary-total]');
+        const cartSubtotal = Number.parseFloat(fulfillmentForm.dataset.cartSubtotal || '0');
+        const deliveryFee = Number.parseFloat(fulfillmentForm.dataset.deliveryFee || '0');
+
+        const formatCurrency = (value) => `R$ ${Number(value || 0).toFixed(2).replace('.', ',')}`;
+
+        const syncFulfillmentMode = () => {
+            const selectedMode = Array.from(modeInputs).find((input) => input.checked)?.value || 'delivery';
+            const isPickup = selectedMode === 'pickup';
+
+            if (pickupMessage) {
+                pickupMessage.classList.toggle('hidden', !isPickup);
+            }
+
+            if (deliveryAvailableBox) {
+                deliveryAvailableBox.classList.toggle('hidden', isPickup);
+            }
+
+            if (deliveryUnavailableBox) {
+                deliveryUnavailableBox.classList.toggle('hidden', isPickup);
+            }
+
+            if (confirmExisting) {
+                confirmExisting.classList.toggle('hidden', isPickup);
+            }
+
+            if (addressBox) {
+                addressBox.classList.toggle('hidden', isPickup);
+            }
+
+            if (editAddressAction) {
+                editAddressAction.classList.toggle('hidden', isPickup);
+            }
+
+            if (summaryModeLabel) {
+                summaryModeLabel.textContent = isPickup ? 'Retirada' : 'Entrega';
+            }
+
+            if (summaryModeValue) {
+                summaryModeValue.textContent = isPickup ? 'Sem taxa' : formatCurrency(deliveryFee);
+                summaryModeValue.classList.toggle('text-emerald-600', isPickup);
+                summaryModeValue.classList.remove('text-red-600', 'text-gray-500');
+            }
+
+            if (summaryTotal) {
+                summaryTotal.textContent = formatCurrency(isPickup ? cartSubtotal : cartSubtotal + deliveryFee);
+            }
+
+            if (submitButton) {
+                submitButton.textContent = isPickup
+                    ? 'Confirmar retirada e pagar com Pix'
+                    : 'Confirmar destino e pagar com Pix';
+            }
+        };
+
+        modeInputs.forEach((input) => input.addEventListener('change', syncFulfillmentMode));
+        syncFulfillmentMode();
+    }
+
     const addressForm = root.querySelector('[data-checkout-address-form]');
     if (!addressForm) {
         return;

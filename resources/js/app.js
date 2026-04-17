@@ -2,6 +2,7 @@ import './bootstrap';
 import { initCatalogStructurePage } from './actions/catalog-structure';
 import { initCartPage } from './actions/cart';
 import { initCheckoutCustomerPage } from './actions/checkout-customer';
+import { initDeliverySettingsPage } from './actions/delivery-settings';
 import { initDailyPromotionEditPage } from './actions/daily-promotion-edit';
 import { initPixPage } from './actions/pix';
 import { initProductCreatePage } from './actions/product-create';
@@ -28,6 +29,7 @@ function initFrontend() {
 		safeInit(initCatalogStructurePage);
 	safeInit(initCartPage);
 	safeInit(initCheckoutCustomerPage);
+	safeInit(initDeliverySettingsPage);
 		safeInit(initDailyPromotionEditPage);
 	safeInit(initPixPage);
 	safeInit(initProductCreatePage);

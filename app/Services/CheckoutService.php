@@ -24,7 +24,7 @@ class CheckoutService
 
     /**
      * @param array{items?: array<int, array{id:int,qty:int,price:float}>, subtotal?: float|int} $cart
-     * @param array{name?: ?string, email?: ?string, phone?: ?string, delivery_address_id?: ?int, delivery_snapshot?: ?array<string,mixed>} $customer
+        * @param array{name?: ?string, email?: ?string, phone?: ?string, delivery_address_id?: ?int, delivery_snapshot?: ?array<string,mixed>, delivery_quote?: ?array<string,mixed>} $customer
      */
     public function createOrderFromCart(TenantContext $tenantContext, ?User $user, array $cart, array $customer = []): Order
     {
@@ -45,19 +45,31 @@ class CheckoutService
         ], $cartItems));
 
         $snapshot = $this->pricing->quote(new PricingRequest($pricingItems));
+        $deliveryQuote = is_array($customer['delivery_quote'] ?? null) ? $customer['delivery_quote'] : [];
+        $deliveryFee = round(max(0.0, (float) ($deliveryQuote['fee'] ?? 0)), 2);
+        $total = round($snapshot->total + $deliveryFee, 2);
+        $deliverySnapshot = is_array($customer['delivery_snapshot'] ?? null)
+            ? array_merge($customer['delivery_snapshot'], [
+                'delivery_fee' => $deliveryFee,
+                'distance_km' => isset($deliveryQuote['distance_km']) ? round((float) $deliveryQuote['distance_km'], 2) : null,
+                'zone_radius_km' => isset($deliveryQuote['zone_radius_km']) ? round((float) $deliveryQuote['zone_radius_km'], 2) : null,
+                'cart_subtotal' => round($snapshot->subtotal, 2),
+                'order_total' => $total,
+            ])
+            : null;
 
-        return DB::transaction(function () use ($user, $snapshot, $customer, $tenantContext): Order {
+        return DB::transaction(function () use ($user, $snapshot, $customer, $tenantContext, $total, $deliverySnapshot): Order {
             $order = Order::create([
                 'organization_id' => $tenantContext->organizationId(),
                 'unit_id'         => $tenantContext->unitId(),
                 'user_id'         => $user?->id,
                 'status'          => 'pending',
-                'total'           => $snapshot->total,
+                'total'           => $total,
                 'customer_name'   => $customer['name'] ?? $user?->name,
                 'customer_email'  => $customer['email'] ?? $user?->email,
                 'customer_phone'  => $customer['phone'] ?? null,
                 'delivery_address_id' => $customer['delivery_address_id'] ?? null,
-                'delivery_snapshot' => $customer['delivery_snapshot'] ?? null,
+                'delivery_snapshot' => $deliverySnapshot,
                 'pix_txid'        => 'LJ' . Str::upper(Str::random(10)),
             ]);
 

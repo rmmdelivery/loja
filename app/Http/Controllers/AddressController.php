@@ -8,6 +8,7 @@ use App\Models\Address;
 use App\Services\AddressService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 class AddressController extends Controller
 {
@@ -40,23 +41,29 @@ class AddressController extends Controller
         $isAlternative = (bool) ($data['is_alternative'] ?? false);
         $isPreferred = ! $isAlternative && (bool) ($data['is_preferred'] ?? true);
 
-        DB::transaction(function () use ($request, $data, $phoneDigits, $isAlternative, $isPreferred) {
-            if ($isPreferred && $phoneDigits !== '') {
-                Address::query()
-                    ->where('organization_id', $request->user()->organization_id)
-                    ->where('unit_id', $request->user()->unit_id)
-                    ->where('phone_digits', $phoneDigits)
-                    ->update(['is_preferred' => false]);
-            }
+        try {
+            DB::transaction(function () use ($request, $data, $phoneDigits, $isAlternative, $isPreferred) {
+                if ($isPreferred && $phoneDigits !== '') {
+                    Address::query()
+                        ->where('organization_id', $request->user()->organization_id)
+                        ->where('unit_id', $request->user()->unit_id)
+                        ->where('phone_digits', $phoneDigits)
+                        ->update(['is_preferred' => false]);
+                }
 
-            $this->addressService->create(array_merge($data, [
-                'organization_id' => $request->user()->organization_id,
-                'unit_id' => $request->user()->unit_id,
-                'phone_digits' => $phoneDigits,
-                'is_alternative' => $isAlternative,
-                'is_preferred' => $isPreferred,
-            ]));
-        });
+                $this->addressService->create(array_merge($data, [
+                    'organization_id' => $request->user()->organization_id,
+                    'unit_id' => $request->user()->unit_id,
+                    'phone_digits' => $phoneDigits,
+                    'is_alternative' => $isAlternative,
+                    'is_preferred' => $isPreferred,
+                ]));
+            });
+        } catch (RuntimeException $exception) {
+            return back()->withErrors([
+                'cep' => $exception->getMessage(),
+            ])->withInput();
+        }
 
         return redirect()->route('enderecos.index')
             ->with('success', 'Endereço cadastrado com sucesso!');
@@ -78,22 +85,28 @@ class AddressController extends Controller
         $isAlternative = (bool) ($data['is_alternative'] ?? false);
         $isPreferred = ! $isAlternative && (bool) ($data['is_preferred'] ?? true);
 
-        DB::transaction(function () use ($request, $endereco, $data, $phoneDigits, $isAlternative, $isPreferred) {
-            if ($isPreferred && $phoneDigits !== '') {
-                Address::query()
-                    ->where('organization_id', $request->user()->organization_id)
-                    ->where('unit_id', $request->user()->unit_id)
-                    ->where('phone_digits', $phoneDigits)
-                    ->whereKeyNot($endereco->id)
-                    ->update(['is_preferred' => false]);
-            }
+        try {
+            DB::transaction(function () use ($request, $endereco, $data, $phoneDigits, $isAlternative, $isPreferred) {
+                if ($isPreferred && $phoneDigits !== '') {
+                    Address::query()
+                        ->where('organization_id', $request->user()->organization_id)
+                        ->where('unit_id', $request->user()->unit_id)
+                        ->where('phone_digits', $phoneDigits)
+                        ->whereKeyNot($endereco->id)
+                        ->update(['is_preferred' => false]);
+                }
 
-            $this->addressService->update($endereco, array_merge($data, [
-                'phone_digits' => $phoneDigits,
-                'is_alternative' => $isAlternative,
-                'is_preferred' => $isPreferred,
-            ]));
-        });
+                $this->addressService->update($endereco, array_merge($data, [
+                    'phone_digits' => $phoneDigits,
+                    'is_alternative' => $isAlternative,
+                    'is_preferred' => $isPreferred,
+                ]));
+            });
+        } catch (RuntimeException $exception) {
+            return back()->withErrors([
+                'cep' => $exception->getMessage(),
+            ])->withInput();
+        }
 
         return redirect()->route('enderecos.index')->with('success', 'Endereço atualizado!');
     }

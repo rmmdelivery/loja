@@ -4,20 +4,25 @@ namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
 use App\Models\Address;
+use App\Services\AddressService;
 use App\Services\CartService;
 use App\Services\CheckoutService;
+use App\Services\DeliveryAreaService;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use InvalidArgumentException;
+use RuntimeException;
 
 class GuestCheckoutController extends Controller
 {
     public function __construct(
         private readonly CheckoutService $checkoutService,
-        private readonly CartService $cartService
+        private readonly CartService $cartService,
+        private readonly AddressService $addressService,
+        private readonly DeliveryAreaService $deliveryAreaService,
     ) {
     }
 
@@ -27,16 +32,25 @@ class GuestCheckoutController extends Controller
 
         $fullName = trim((string) $request->query('full_name', session('checkout_customer.full_name', '')));
         $phone = (string) $request->query('phone', session('checkout_customer.phone', ''));
+        $fulfillmentMode = (string) $request->query('fulfillment_mode', session('checkout_customer.fulfillment_mode', 'delivery'));
+        if (! in_array($fulfillmentMode, ['delivery', 'pickup'], true)) {
+            $fulfillmentMode = 'delivery';
+        }
         $addressAction = (string) $request->query('address_action', '');
         $phoneDigits = $this->onlyDigits($phone);
         $lookupAttempted = $request->hasAny(['full_name', 'phone']);
         $matchedAddress = null;
         $lookupError = null;
+        $deliveryQuote = null;
 
         if ($lookupAttempted && ! $this->hasSearchableNameFragment($fullName)) {
             $lookupError = 'Informe nome ou sobrenome valido para localizar o cadastro.';
         } elseif ($fullName !== '' && in_array(strlen($phoneDigits), [10, 11], true)) {
             $matchedAddress = $this->findPreferredAddressByCustomer($tenantContext, $phoneDigits, $fullName);
+
+            if ($matchedAddress) {
+                $deliveryQuote = $this->deliveryAreaService->quoteForAddress($tenantContext, $matchedAddress);
+            }
         }
 
         $cart = $this->resolveCheckoutCart();
@@ -49,11 +63,13 @@ class GuestCheckoutController extends Controller
             'cart' => $cart,
             'fullName' => $fullName,
             'phone' => $phone,
+            'fulfillmentMode' => $fulfillmentMode,
             'addressAction' => $addressAction,
             'showAddressForm' => in_array($addressAction, ['register', 'edit'], true),
             'lookupAttempted' => $lookupAttempted,
             'lookupError' => $lookupError,
             'matchedAddress' => $matchedAddress,
+            'deliveryQuote' => $deliveryQuote,
         ]);
     }
 
@@ -79,6 +95,7 @@ class GuestCheckoutController extends Controller
                 },
             ],
             'phone' => ['required', 'string', 'max:20'],
+            'fulfillment_mode' => ['required', 'in:delivery,pickup'],
             'confirm_existing' => ['nullable', 'boolean'],
             'address_action' => ['nullable', 'in:register,edit'],
             'cep' => ['nullable', 'string', 'max:9'],
@@ -91,11 +108,40 @@ class GuestCheckoutController extends Controller
         ]);
 
         $phoneDigits = $this->onlyDigits($validated['phone']);
+        $fulfillmentMode = (string) $validated['fulfillment_mode'];
 
         if (! in_array(strlen($phoneDigits), [10, 11], true)) {
             return back()->withErrors([
                 'phone' => 'Informe o celular com DDD válido.',
             ])->withInput();
+        }
+
+        if ($fulfillmentMode === 'pickup') {
+            $matchedAddress = $this->findPreferredAddressByCustomer($tenantContext, $phoneDigits, $validated['full_name']);
+
+            if (! $matchedAddress) {
+                return back()->withErrors([
+                    'phone' => 'Localize um cadastro valido antes de escolher retirada no balcao.',
+                ])->withInput();
+            }
+
+            return $this->finalizeOrder(
+                $request,
+                $tenantContext,
+                $cart,
+                null,
+                [
+                    'available' => true,
+                    'fee' => 0,
+                    'distance_km' => null,
+                    'zone_radius_km' => null,
+                ],
+                'pickup',
+                [
+                    'full_name' => $validated['full_name'],
+                    'phone' => $validated['phone'],
+                ],
+            );
         }
 
         $address = $this->findPreferredAddressByCustomer($tenantContext, $phoneDigits, $validated['full_name']);
@@ -130,12 +176,41 @@ class GuestCheckoutController extends Controller
                 ])->withInput();
             }
 
-            $address = DB::transaction(function () use ($request, $tenantContext, $validated, $address, $phoneDigits, $addressState) {
-                $resolvedState = strtoupper((string) ($addressState ?: ''));
+            try {
+                $address = DB::transaction(function () use ($request, $tenantContext, $validated, $address, $phoneDigits, $addressState) {
+                    $resolvedState = strtoupper((string) ($addressState ?: ''));
 
-                if ($address) {
-                    $address->fill([
+                    if ($address) {
+                        return $this->addressService->update($address, [
+                            'user_id' => $request->user()?->id,
+                            'full_name' => $validated['full_name'],
+                            'phone' => $validated['phone'],
+                            'phone_digits' => $phoneDigits,
+                            'is_preferred' => true,
+                            'is_alternative' => false,
+                            'cep' => preg_replace('/(\d{5})(\d{3})/', '$1-$2', $this->onlyDigits((string) $validated['cep'])),
+                            'logradouro' => $validated['logradouro'],
+                            'numero' => $validated['numero'],
+                            'complemento' => $validated['complemento'] ?? null,
+                            'bairro' => $validated['bairro'],
+                            'cidade' => $validated['cidade'],
+                            'estado' => $resolvedState,
+                        ]);
+                    }
+
+                    if ($resolvedState === '') {
+                        return null;
+                    }
+
+                    Address::query()
+                        ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+                        ->where('phone_digits', $phoneDigits)
+                        ->update(['is_preferred' => false]);
+
+                    return $this->addressService->create([
                         'user_id' => $request->user()?->id,
+                        'organization_id' => $tenantContext->organizationId(),
+                        'unit_id' => $tenantContext->unitId(),
                         'full_name' => $validated['full_name'],
                         'phone' => $validated['phone'],
                         'phone_digits' => $phoneDigits,
@@ -149,38 +224,12 @@ class GuestCheckoutController extends Controller
                         'cidade' => $validated['cidade'],
                         'estado' => $resolvedState,
                     ]);
-                    $address->save();
-
-                    return $address;
-                }
-
-                if ($resolvedState === '') {
-                    return null;
-                }
-
-                Address::query()
-                    ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
-                    ->where('phone_digits', $phoneDigits)
-                    ->update(['is_preferred' => false]);
-
-                return Address::create([
-                    'user_id' => $request->user()?->id,
-                    'organization_id' => $tenantContext->organizationId(),
-                    'unit_id' => $tenantContext->unitId(),
-                    'full_name' => $validated['full_name'],
-                    'phone' => $validated['phone'],
-                    'phone_digits' => $phoneDigits,
-                    'is_preferred' => true,
-                    'is_alternative' => false,
-                    'cep' => preg_replace('/(\d{5})(\d{3})/', '$1-$2', $this->onlyDigits((string) $validated['cep'])),
-                    'logradouro' => $validated['logradouro'],
-                    'numero' => $validated['numero'],
-                    'complemento' => $validated['complemento'] ?? null,
-                    'bairro' => $validated['bairro'],
-                    'cidade' => $validated['cidade'],
-                    'estado' => $resolvedState,
-                ]);
-            });
+                });
+            } catch (RuntimeException $exception) {
+                return back()->withErrors([
+                    'cep' => $exception->getMessage(),
+                ])->withInput();
+            }
         }
 
         if (! $address) {
@@ -190,38 +239,68 @@ class GuestCheckoutController extends Controller
             ])->withInput();
         }
 
+        $deliveryQuote = $this->deliveryAreaService->quoteForAddress($tenantContext, $address);
+
+        if (! ($deliveryQuote['available'] ?? false)) {
+            return back()->withErrors([
+                'delivery' => (string) ($deliveryQuote['reason'] ?? 'Nao foi possivel calcular a entrega para este endereco.'),
+            ])->withInput();
+        }
+
         if (! in_array($addressAction, ['register', 'edit'], true) && ! $request->boolean('confirm_existing')) {
             return back()->withErrors([
                 'confirm_existing' => 'Confirme que quer usar este cadastro para continuar.',
             ])->withInput();
         }
 
-        return $this->finalizeOrder($request, $tenantContext, $cart, $address);
+        return $this->finalizeOrder($request, $tenantContext, $cart, $address, $deliveryQuote, 'delivery');
     }
 
-    private function finalizeOrder(Request $request, TenantContext $tenantContext, array $cart, Address $address): RedirectResponse
+    private function finalizeOrder(
+        Request $request,
+        TenantContext $tenantContext,
+        array $cart,
+        ?Address $address,
+        array $deliveryQuote,
+        string $fulfillmentMode,
+        array $pickupCustomer = [],
+    ): RedirectResponse
     {
         try {
+            $customerName = $address?->full_name ?? (string) ($pickupCustomer['full_name'] ?? '');
+            $customerPhone = $address?->phone ?? (string) ($pickupCustomer['phone'] ?? '');
+
+            $deliverySnapshot = [
+                'fulfillment_mode' => $fulfillmentMode,
+                'full_name' => $customerName,
+                'phone' => $customerPhone,
+            ];
+
+            if ($address) {
+                $deliverySnapshot = array_merge($deliverySnapshot, [
+                    'logradouro' => $address->logradouro,
+                    'numero' => $address->numero,
+                    'complemento' => $address->complemento,
+                    'bairro' => $address->bairro,
+                    'cidade' => $address->cidade,
+                    'estado' => $address->estado,
+                    'cep' => $address->cep,
+                    'latitude' => $address->latitude,
+                    'longitude' => $address->longitude,
+                ]);
+            }
+
             $order = $this->checkoutService->createOrderFromCart(
                 $tenantContext,
                 $request->user(),
                 $cart,
                 [
-                    'name' => $address->full_name,
+                    'name' => $customerName,
                     'email' => $request->user()?->email,
-                    'phone' => $address->phone,
-                    'delivery_address_id' => $address->id,
-                    'delivery_snapshot' => [
-                        'full_name' => $address->full_name,
-                        'phone' => $address->phone,
-                        'logradouro' => $address->logradouro,
-                        'numero' => $address->numero,
-                        'complemento' => $address->complemento,
-                        'bairro' => $address->bairro,
-                        'cidade' => $address->cidade,
-                        'estado' => $address->estado,
-                        'cep' => $address->cep,
-                    ],
+                    'phone' => $customerPhone,
+                    'delivery_address_id' => $address?->id,
+                    'delivery_quote' => $deliveryQuote,
+                    'delivery_snapshot' => $deliverySnapshot,
                 ]
             );
         } catch (InvalidArgumentException $exception) {
@@ -236,9 +315,10 @@ class GuestCheckoutController extends Controller
         session([
             'guest_allowed_order_ids' => array_values(array_unique($allowed)),
             'checkout_customer' => [
-                'full_name' => $address->full_name,
-                'phone' => $address->phone,
+                'full_name' => $customerName,
+                'phone' => $customerPhone,
                 'email' => $request->user()?->email,
+                'fulfillment_mode' => $fulfillmentMode,
             ],
         ]);
 
