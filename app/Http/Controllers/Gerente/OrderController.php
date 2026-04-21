@@ -1,22 +1,25 @@
-<?php 
+<?php
 
 namespace App\Http\Controllers\Gerente;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Gerente\UpdateOrderStatusRequest;
 use App\Models\Order;
+use App\Models\PlatformSetting;
 use App\Services\ManagerOrderService;
 use App\Support\Tenancy\TenantContext;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class OrderController extends Controller
 {
-    public function __construct(private readonly ManagerOrderService $managerOrderService)
-    {
-    }
+    public function __construct(private readonly ManagerOrderService $managerOrderService) {}
 
     public function index(Request $request, TenantContext $tenantContext)
     {
+        $organizationId = $tenantContext->organizationId();
+        $unitId = $tenantContext->unitId();
+
         $filters = [
             'q' => $request->input('q'),
             'status' => $request->input('status'),
@@ -25,12 +28,14 @@ class OrderController extends Controller
 
         $orders = $this->managerOrderService->list(
             $filters,
-            $tenantContext->organizationId(),
-            $tenantContext->unitId()
+            $organizationId,
+            $unitId
         );
         $q = trim((string) ($filters['q'] ?? ''));
         $status = $filters['status'];
         $fulfillment = $filters['fulfillment'];
+        $reconciliationReport = session('reconciliationReport')
+            ?? $this->getLastReconciliationReport($organizationId, $unitId);
 
         // opções para selects (inclui rota_entrega aqui também)
         $paymentStatuses = [
@@ -49,7 +54,7 @@ class OrderController extends Controller
             'cancelado'    => 'Cancelado',
         ];
 
-        return view('gerente.orders.index', compact('orders','paymentStatuses','fulfillmentStatuses','q','status','fulfillment'));
+        return view('gerente.orders.index', compact('orders', 'paymentStatuses', 'fulfillmentStatuses', 'q', 'status', 'fulfillment', 'reconciliationReport'));
     }
 
     public function update(UpdateOrderStatusRequest $request, Order $order, TenantContext $tenantContext)
@@ -64,23 +69,98 @@ class OrderController extends Controller
         return back()->with('status', "Pedido #{$order->id} atualizado.");
     }
 
-    public function reconcile(TenantContext $tenantContext)
+    public function reconcile(TenantContext $tenantContext): RedirectResponse
     {
+        $organizationId = $tenantContext->organizationId();
+        $unitId = $tenantContext->unitId();
+
         $summary = $this->managerOrderService->reconcilePendingPayments(
-            $tenantContext->organizationId(),
-            $tenantContext->unitId(),
+            $organizationId,
+            $unitId,
             50,
         );
 
+        $message = sprintf(
+            'Reconciliação concluída: %d verificado(s), %d atualizado(s), %d sem alteração, %d com falha.',
+            $summary['total'],
+            $summary['reconciled'],
+            $summary['unchanged'],
+            $summary['failed'],
+        );
+
+        $report = $this->buildReconciliationReport($summary, $message);
+        $this->storeLastReconciliationReport($organizationId, $unitId, $report);
+
         return back()->with(
             'status',
-            sprintf(
-                'Reconciliação concluída: %d verificado(s), %d atualizado(s), %d sem alteração, %d com falha.',
-                $summary['total'],
-                $summary['reconciled'],
-                $summary['unchanged'],
-                $summary['failed'],
-            )
+            $message
+        )->with('reconciliationReport', $report);
+    }
+
+    /**
+     * @param array{total:int,reconciled:int,unchanged:int,failed:int} $summary
+     * @return array{status:string,status_label:string,message:string,reconciled_at:string,total:int,reconciled:int,unchanged:int,failed:int}
+     */
+    private function buildReconciliationReport(array $summary, string $message): array
+    {
+        $status = 'warning';
+        $statusLabel = 'Atenção';
+
+        if ($summary['failed'] > 0) {
+            $status = 'error';
+            $statusLabel = 'Com falhas';
+        } elseif ($summary['total'] === 0) {
+            $status = 'warning';
+            $statusLabel = 'Sem pendências';
+        } elseif ($summary['reconciled'] > 0) {
+            $status = 'success';
+            $statusLabel = 'Funcionando';
+        } elseif ($summary['unchanged'] > 0) {
+            $status = 'success';
+            $statusLabel = 'Sem alterações';
+        }
+
+        return [
+            'status' => $status,
+            'status_label' => $statusLabel,
+            'message' => $message,
+            'reconciled_at' => now()->toIso8601String(),
+            'total' => $summary['total'],
+            'reconciled' => $summary['reconciled'],
+            'unchanged' => $summary['unchanged'],
+            'failed' => $summary['failed'],
+        ];
+    }
+
+    /**
+     * @return array{status:string,status_label:string,message:string,reconciled_at:string,total:int,reconciled:int,unchanged:int,failed:int}|null
+     */
+    private function getLastReconciliationReport(int $organizationId, int $unitId): ?array
+    {
+        $stored = PlatformSetting::getValue($this->getReconciliationReportKey($organizationId, $unitId));
+
+        if (! is_string($stored) || trim($stored) === '') {
+            return null;
+        }
+
+        $decoded = json_decode($stored, true);
+
+        return is_array($decoded) ? $decoded : null;
+    }
+
+    /**
+     * @param array{status:string,status_label:string,message:string,reconciled_at:string,total:int,reconciled:int,unchanged:int,failed:int} $report
+     */
+    private function storeLastReconciliationReport(int $organizationId, int $unitId, array $report): void
+    {
+        PlatformSetting::setValue(
+            $this->getReconciliationReportKey($organizationId, $unitId),
+            json_encode($report, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
         );
+    }
+
+    private function getReconciliationReportKey(int $organizationId, int $unitId): string
+    {
+        return sprintf('orders.reconciliation_report.organization.%d.unit.%d', $organizationId, $unitId);
     }
 }

@@ -6,10 +6,11 @@
                 <h2 class="truncate font-semibold text-lg sm:text-xl text-gray-800 leading-tight">Pedidos da loja</h2>
                 <h6 class="mt-0.5 text-[10px] sm:text-xs text-gray-500">resources/views/gerente/orders/index.blade.php</h6>
             </div>
-            <form method="POST" action="{{ route('gerente.pedidos.reconcile') }}">
+            <form method="POST" action="{{ route('gerente.pedidos.reconcile') }}" onsubmit="const button=this.querySelector('[data-reconcile-button]'); const idle=this.querySelector('[data-reconcile-idle]'); const busy=this.querySelector('[data-reconcile-busy]'); if(button){button.disabled=true; button.classList.add('opacity-70','cursor-wait');} if(idle){idle.classList.add('hidden');} if(busy){busy.classList.remove('hidden');}">
                 @csrf
-                <x-secondary-button class="w-full justify-center text-xs sm:text-sm">
-                    Reconciliar pagamentos
+                <x-secondary-button class="w-full justify-center text-xs sm:text-sm" data-reconcile-button>
+                    <span data-reconcile-idle>Reconciliar pagamentos</span>
+                    <span data-reconcile-busy class="hidden">Reconciliando...</span>
                 </x-secondary-button>
             </form>
         </div>
@@ -22,6 +23,80 @@
                     {{ session('status') }}
                 </div>
             @endif
+
+            @php
+                $report = $reconciliationReport ?? null;
+                $palette = match ($report['status'] ?? null) {
+                    'error' => [
+                        'wrapper' => 'border-red-200 bg-red-50',
+                        'badge' => 'bg-red-100 text-red-700',
+                        'text' => 'text-red-900',
+                        'muted' => 'text-red-700',
+                    ],
+                    'success' => [
+                        'wrapper' => 'border-emerald-200 bg-emerald-50',
+                        'badge' => 'bg-emerald-100 text-emerald-700',
+                        'text' => 'text-emerald-900',
+                        'muted' => 'text-emerald-700',
+                    ],
+                    default => [
+                        'wrapper' => 'border-amber-200 bg-amber-50',
+                        'badge' => 'bg-amber-100 text-amber-700',
+                        'text' => 'text-amber-900',
+                        'muted' => 'text-amber-700',
+                    ],
+                };
+                $lastReconciledAt = !empty($report['reconciled_at']) ? \Illuminate\Support\Carbon::parse($report['reconciled_at']) : null;
+            @endphp
+
+            <div class="mb-4 rounded-lg border px-4 py-4 {{ $palette['wrapper'] }}">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wide {{ $palette['muted'] }}">Status da reconciliação</p>
+                        <h3 class="mt-1 text-base font-semibold {{ $palette['text'] }}">
+                            @if ($report)
+                                Última reconciliação registrada
+                            @else
+                                Nenhuma reconciliação registrada ainda
+                            @endif
+                        </h3>
+                        <p class="mt-2 text-sm {{ $palette['muted'] }}">
+                            @if ($lastReconciledAt)
+                                Última execução em {{ $lastReconciledAt->format('d/m/Y H:i:s') }}.
+                            @else
+                                Assim que alguém usar o botão de reconciliar, o retorno aparece aqui com data, hora e resumo da execução.
+                            @endif
+                        </p>
+                    </div>
+
+                    <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $palette['badge'] }}">
+                        {{ $report['status_label'] ?? 'Aguardando execução' }}
+                    </span>
+                </div>
+
+                @if ($report)
+                    <div class="mt-4 grid gap-3 sm:grid-cols-4">
+                        <div class="rounded-md bg-white/80 px-3 py-2">
+                            <div class="text-[11px] uppercase tracking-wide text-gray-500">Verificados</div>
+                            <div class="mt-1 text-lg font-semibold text-gray-900">{{ $report['total'] }}</div>
+                        </div>
+                        <div class="rounded-md bg-white/80 px-3 py-2">
+                            <div class="text-[11px] uppercase tracking-wide text-gray-500">Atualizados</div>
+                            <div class="mt-1 text-lg font-semibold text-gray-900">{{ $report['reconciled'] }}</div>
+                        </div>
+                        <div class="rounded-md bg-white/80 px-3 py-2">
+                            <div class="text-[11px] uppercase tracking-wide text-gray-500">Sem alteração</div>
+                            <div class="mt-1 text-lg font-semibold text-gray-900">{{ $report['unchanged'] }}</div>
+                        </div>
+                        <div class="rounded-md bg-white/80 px-3 py-2">
+                            <div class="text-[11px] uppercase tracking-wide text-gray-500">Falhas</div>
+                            <div class="mt-1 text-lg font-semibold text-gray-900">{{ $report['failed'] }}</div>
+                        </div>
+                    </div>
+
+                    <p class="mt-4 text-sm text-gray-700">{{ $report['message'] }}</p>
+                @endif
+            </div>
 
             <div class="bg-white shadow-sm sm:rounded-lg">
                 <div class="p-4 sm:p-6">
