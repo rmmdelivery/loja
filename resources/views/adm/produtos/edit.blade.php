@@ -49,17 +49,97 @@
                     @endif
                     {{-- /Mensagens de feedback --}}
 
+                    @php
+                        $oldPizzaSizes = old('sizes', $pizzaSizes ?? []);
+
+                        if (!is_array($oldPizzaSizes)) {
+                            $oldPizzaSizes = [];
+                        }
+
+                        $normalizedPizzaSizes = array_values(array_filter(array_map(static function ($row): ?array {
+                            if (!is_array($row)) {
+                                return null;
+                            }
+
+                            $name = trim((string) ($row['name'] ?? ''));
+                            $sliceCount = trim((string) ($row['slice_count'] ?? ''));
+                            $diameterCm = trim((string) ($row['diameter_cm'] ?? ''));
+                            $flavorsAllowed = trim((string) ($row['flavors_allowed'] ?? ''));
+                            $price = trim((string) ($row['price'] ?? ''));
+
+                            if ($name === '' && $sliceCount === '' && $diameterCm === '' && $flavorsAllowed === '' && $price === '') {
+                                return null;
+                            }
+
+                            return [
+                                'name' => $name,
+                                'slice_count' => $sliceCount,
+                                'diameter_cm' => $diameterCm,
+                                'flavors_allowed' => $flavorsAllowed,
+                                'price' => $price,
+                            ];
+                        }, $oldPizzaSizes)));
+                    @endphp
+
                     <div
                         x-data="{
                             name: @js(old('name', $product->name)),
                             sku:  @js(old('sku',  $product->sku)),
                             price: @js((string) old('price', $product->price)),
                             cost:  @js((string) old('cost_price', $product->cost_price)),
+                            pizzaSizes: @js($normalizedPizzaSizes),
+                            pizzaSizeDraft: {
+                                name: '',
+                                slice_count: '',
+                                diameter_cm: '',
+                                flavors_allowed: '',
+                                price: '',
+                            },
+                            pizzaSizeError: '',
                             get margin() {
                                 const p = parseFloat(this.price) || 0;
                                 const c = parseFloat(this.cost) || 0;
                                 if (p <= 0) return 0;
                                 return Math.max(0, ((p - c) / p) * 100).toFixed(2);
+                            },
+                            addPizzaSize() {
+                                const size = {
+                                    name: this.pizzaSizeDraft.name.trim(),
+                                    slice_count: String(this.pizzaSizeDraft.slice_count || '').trim(),
+                                    diameter_cm: String(this.pizzaSizeDraft.diameter_cm || '').trim(),
+                                    flavors_allowed: String(this.pizzaSizeDraft.flavors_allowed || '').trim(),
+                                    price: String(this.pizzaSizeDraft.price || '').trim(),
+                                };
+
+                                if (Object.values(size).every((value) => value === '')) {
+                                    this.pizzaSizeError = '';
+                                    return;
+                                }
+
+                                if (Object.values(size).some((value) => value === '')) {
+                                    this.pizzaSizeError = 'Preencha nome, fatias, centimetros, sabores e preco antes de adicionar.';
+                                    return;
+                                }
+
+                                this.pizzaSizes.push(size);
+                                this.pizzaSizeDraft = {
+                                    name: '',
+                                    slice_count: '',
+                                    diameter_cm: '',
+                                    flavors_allowed: '',
+                                    price: '',
+                                };
+                                this.pizzaSizeError = '';
+                            },
+                            removePizzaSize(index) {
+                                this.pizzaSizes.splice(index, 1);
+                            },
+                            pizzaSizeSummary(size) {
+                                return [
+                                    size.slice_count ? `${size.slice_count} fatias` : '',
+                                    size.diameter_cm ? `${size.diameter_cm} cm` : '',
+                                    size.flavors_allowed ? `${size.flavors_allowed} sabores` : '',
+                                ].filter(Boolean).join(' • ');
                             }
                         }"
                     >
@@ -203,54 +283,7 @@
                                         <x-input-error :messages="$errors->get('description')" class="mt-2" />
                                     </div>
 
-                                    <div id="pizza_sizes_box" class="md:col-span-2 hidden rounded-lg border border-amber-200 bg-amber-50 p-3">
-                                        <p class="text-sm font-medium text-amber-900">Tamanhos da pizza</p>
-                                        <p class="text-xs text-amber-800 mt-0.5">Preencha apenas os tamanhos que deseja vender.</p>
-
-                                        <div class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                            <div>
-                                                <x-input-label value="Broto (R$)" />
-                                                <x-text-input
-                                                    name="sizes[broto]"
-                                                    type="number"
-                                                    min="0"
-                                                    step="0.01"
-                                                    inputmode="decimal"
-                                                    class="mt-1 block w-full"
-                                                    :value="old('sizes.broto', $sizePrices['broto'] ?? null)"
-                                                />
-                                                <x-input-error :messages="$errors->get('sizes.broto')" class="mt-2" />
-                                            </div>
-
-                                            <div>
-                                                <x-input-label value="Normal (R$)" />
-                                                <x-text-input
-                                                    name="sizes[normal]"
-                                                    type="number"
-                                                    min="0"
-                                                    step="0.01"
-                                                    inputmode="decimal"
-                                                    class="mt-1 block w-full"
-                                                    :value="old('sizes.normal', $sizePrices['normal'] ?? null)"
-                                                />
-                                                <x-input-error :messages="$errors->get('sizes.normal')" class="mt-2" />
-                                            </div>
-
-                                            <div>
-                                                <x-input-label value="Gigante (R$)" />
-                                                <x-text-input
-                                                    name="sizes[gigante]"
-                                                    type="number"
-                                                    min="0"
-                                                    step="0.01"
-                                                    inputmode="decimal"
-                                                    class="mt-1 block w-full"
-                                                    :value="old('sizes.gigante', $sizePrices['gigante'] ?? null)"
-                                                />
-                                                <x-input-error :messages="$errors->get('sizes.gigante')" class="mt-2" />
-                                            </div>
-                                        </div>
-                                    </div>
+                                    @include('adm.produtos.partials.pizza-sizes-fields')
 
                                     {{-- Status (Ativo / Inativo) --}}
                                     <div class="md:col-span-2">

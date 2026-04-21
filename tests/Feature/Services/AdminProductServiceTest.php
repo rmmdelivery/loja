@@ -4,6 +4,7 @@ use App\Models\Organization;
 use App\Models\CatalogClass;
 use App\Models\Product;
 use App\Models\ProductAdditional;
+use App\Models\ProductSize;
 use App\Models\Unit;
 use App\Services\AdminProductService;
 
@@ -142,4 +143,79 @@ it('persists additionals by catalog class during product creation', function () 
 
     expect(ProductAdditional::query()->count())->toBe(2)
         ->and(ProductAdditional::query()->orderBy('sort_order')->pluck('name')->all())->toBe(['Borda', 'Queijo extra']);
+});
+
+it('persists dynamic pizza sizes with configuration metadata', function () {
+    $service = app(AdminProductService::class);
+
+    $organization = Organization::create([
+        'name' => 'Org Pizzas',
+        'slug' => 'org-pizzas',
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $unit = Unit::create([
+        'organization_id' => $organization->id,
+        'name' => 'Centro',
+        'slug' => 'centro',
+        'is_headquarters' => true,
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $catalogClass = CatalogClass::create([
+        'organization_id' => $organization->id,
+        'unit_id' => $unit->id,
+        'name' => 'Pizzas',
+        'slug' => 'pizzas',
+        'sort_order' => 10,
+        'active' => true,
+        'is_system' => false,
+    ]);
+
+    $product = $service->create(
+        [
+            'catalog_class_id' => $catalogClass->id,
+            'name' => 'Moda da Casa',
+            'sku' => 'PIZ-DYN-01',
+            'description' => 'Pizza com tamanhos dinamicos',
+            'price' => 49.90,
+            'cost_price' => 21.00,
+            'active' => 1,
+        ],
+        null,
+        $organization->id,
+        $unit->id,
+        [
+            [
+                'name' => 'Pequena',
+                'slice_count' => 4,
+                'diameter_cm' => 25.0,
+                'flavors_allowed' => 2,
+                'price' => 35.90,
+            ],
+            [
+                'name' => 'Grande',
+                'slice_count' => 8,
+                'diameter_cm' => 35.0,
+                'flavors_allowed' => 3,
+                'price' => 59.90,
+            ],
+        ],
+    );
+
+    $sizes = ProductSize::query()
+        ->where('product_id', $product->id)
+        ->orderBy('sort_order')
+        ->get();
+
+    expect($sizes)->toHaveCount(2)
+        ->and($sizes[0]->name)->toBe('Pequena')
+        ->and($sizes[0]->slice_count)->toBe(4)
+        ->and((float) $sizes[0]->diameter_cm)->toBe(25.0)
+        ->and($sizes[0]->flavors_allowed)->toBe(2)
+        ->and((float) $sizes[0]->price)->toBe(35.9)
+        ->and($sizes[1]->name)->toBe('Grande')
+        ->and($sizes[1]->slug)->toBe('grande');
 });

@@ -267,6 +267,9 @@
                                                 ->map(static fn ($size): array => [
                                                     'id' => (int) $size->id,
                                                     'name' => $size->name,
+                                                    'sliceCount' => $size->slice_count !== null ? (int) $size->slice_count : null,
+                                                    'diameterCm' => $size->diameter_cm !== null ? (float) $size->diameter_cm : null,
+                                                    'flavorsAllowed' => $size->flavors_allowed !== null ? (int) $size->flavors_allowed : null,
                                                     'price' => (float) $size->price,
                                                 ])
                                                 ->values()

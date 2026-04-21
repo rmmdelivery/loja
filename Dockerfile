@@ -36,11 +36,11 @@ FROM public.ecr.aws/docker/library/php:8.2-cli
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        libpng-dev \
-        libjpeg62-turbo-dev \
-        libfreetype6-dev \
-        git \
-        unzip \
+    libpng-dev \
+    libjpeg62-turbo-dev \
+    libfreetype6-dev \
+    git \
+    unzip \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j"$(nproc)" gd pdo_mysql \
     && rm -rf /var/lib/apt/lists/*
@@ -66,13 +66,13 @@ EXPOSE 8080
 # START CORRETO PARA RAILWAY
 ##############################
 CMD ["sh", "-c", "\
-echo 'Iniciando Laravel...'; \
-php artisan config:clear; \
-php artisan cache:clear; \
-php artisan route:clear; \
-php artisan view:clear; \
-echo 'Rodando migrations...'; \
-php artisan migrate --force || true; \
-echo 'Subindo servidor na porta $PORT'; \
-php artisan serve --host=0.0.0.0 --port=$PORT \
-"]
+    echo 'Iniciando Laravel...'; \
+    php artisan config:clear; \
+    php artisan cache:clear; \
+    php artisan route:clear; \
+    php artisan view:clear; \
+    echo 'Rodando migrations...'; \
+    php artisan migrate --force; \
+    echo 'Subindo servidor na porta $PORT'; \
+    php artisan serve --host=0.0.0.0 --port=$PORT \
+    "]

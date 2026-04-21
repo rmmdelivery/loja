@@ -247,8 +247,32 @@ export function initWelcomePage() {
     return {
       id: String(option.id ?? ''),
       name: String(option.name ?? ''),
+      sliceCount: option.sliceCount === null || option.sliceCount === undefined || option.sliceCount === '' ? null : Number(option.sliceCount),
+      diameterCm: option.diameterCm === null || option.diameterCm === undefined || option.diameterCm === '' ? null : Number(option.diameterCm),
+      flavorsAllowed: option.flavorsAllowed === null || option.flavorsAllowed === undefined || option.flavorsAllowed === '' ? null : Number(option.flavorsAllowed),
       price: Number(option.price ?? 0),
     };
+  }
+
+  function getSizeMetadata(option) {
+    if (!option || typeof option !== 'object') {
+      return '';
+    }
+
+    return [
+      option.sliceCount ? `${option.sliceCount} fatias` : '',
+      option.diameterCm ? `${option.diameterCm} cm` : '',
+      option.flavorsAllowed ? `${option.flavorsAllowed} sabores` : '',
+    ].filter(Boolean).join(' • ');
+  }
+
+  function getSizeDisplayName(option) {
+    if (!option || typeof option !== 'object') {
+      return '';
+    }
+
+    const metadata = getSizeMetadata(option);
+    return metadata === '' ? String(option.name || '') : `${option.name} • ${metadata}`;
   }
 
   function readButtonSelection(button) {
@@ -277,10 +301,13 @@ export function initWelcomePage() {
     const normalizedSizes = sizes.length > 0
       ? sizes
       : [{
-          id: 'base',
-          name: 'Tamanho padrao',
-          price: basePrice,
-        }];
+        id: 'base',
+        name: 'Tamanho padrao',
+        sliceCount: null,
+        diameterCm: null,
+        flavorsAllowed: null,
+        price: basePrice,
+      }];
 
     return {
       id: String(parsed.id ?? ''),
@@ -462,6 +489,7 @@ export function initWelcomePage() {
 
   function renderChoiceOption(groupName, option, checked) {
     const price = Number(option.price || 0);
+    const metadata = groupName === 'welcome-product-size' ? getSizeMetadata(option) : '';
     const priceLabel = price > 0 ? `+${Math.round(price) === price ? price : formatCurrency(price).replace('R$', '').trim()}` : option.id === 'none' ? 'padrao' : 'sem custo';
     const priceClass = price > 0 ? 'text-orange-600' : option.id === 'none' ? 'text-gray-400/70 text-[10px]' : 'text-gray-400';
 
@@ -469,7 +497,7 @@ export function initWelcomePage() {
       `<button type="button" data-choice-option data-choice-group="${groupName}" data-choice-value="${escapeHtml(option.id)}" class="flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left transition `,
       checked ? 'border-orange-500 bg-orange-50' : 'border-gray-200 bg-white hover:border-orange-200 hover:bg-orange-50/40',
       `" aria-pressed="${checked ? 'true' : 'false'}">`,
-      `<span class="flex min-w-0 items-center gap-2.5"><span class="inline-flex h-4 w-4 items-center justify-center rounded-full border ${checked ? 'border-orange-500 bg-orange-500' : 'border-gray-300 bg-white'}"><span class="h-1.5 w-1.5 rounded-full bg-white ${checked ? '' : 'hidden'}"></span></span><span class="min-w-0"><span class="block text-sm font-bold leading-tight text-gray-900">${escapeHtml(option.name)}</span></span></span>`,
+      `<span class="flex min-w-0 items-center gap-2.5"><span class="inline-flex h-4 w-4 items-center justify-center rounded-full border ${checked ? 'border-orange-500 bg-orange-500' : 'border-gray-300 bg-white'}"><span class="h-1.5 w-1.5 rounded-full bg-white ${checked ? '' : 'hidden'}"></span></span><span class="min-w-0"><span class="block text-sm font-bold leading-tight text-gray-900">${escapeHtml(option.name)}</span>${metadata === '' ? '' : `<span class="mt-0.5 block text-xs text-gray-500">${escapeHtml(metadata)}</span>`}</span></span>`,
       `<span class="whitespace-nowrap font-extrabold ${priceClass}">${escapeHtml(priceLabel)}</span>`,
       '</button>',
     ].join('');
@@ -503,8 +531,8 @@ export function initWelcomePage() {
     const selectedAdditional = findOptionById(getModalAdditionalOptions(), modalState.additionalId) || getNoneAdditionalOption();
     const total = Number(selectedSize?.price || 0) + Number(selectedAdditional?.price || 0);
     const selectionText = selectedAdditional?.id === 'none'
-      ? `${selectedSize?.name || 'Selecione um tamanho'} • Sem adicional`
-      : `${selectedSize?.name || 'Selecione um tamanho'} • + ${selectedAdditional.name}`;
+      ? `${getSizeDisplayName(selectedSize) || 'Selecione um tamanho'} • Sem adicional`
+      : `${getSizeDisplayName(selectedSize) || 'Selecione um tamanho'} • + ${selectedAdditional.name}`;
 
     modalTotalPrice.textContent = formatCurrency(total);
     modalSelectionSummary.textContent = selectionText;
@@ -513,8 +541,7 @@ export function initWelcomePage() {
   }
 
   function getDefaultSizeId(config) {
-    const giantOption = config.sizes.find((option) => normalizeText(option.name).includes('gigante'));
-    return String((giantOption || config.sizes[0] || {}).id || '');
+    return String((config.sizes[0] || {}).id || '');
   }
 
   function openProductModal(button, mode = 'create') {
@@ -610,7 +637,7 @@ export function initWelcomePage() {
 
     storeButtonSelection(modalState.button, {
       sizeId: String(selectedSize.id),
-      sizeName: selectedSize.name,
+      sizeName: getSizeDisplayName(selectedSize),
       sizePrice: Number(selectedSize.price || 0),
       additionalId: String(selectedAdditional?.id || 'none'),
       additionalName: String(selectedAdditional?.name || 'Sem adicional'),

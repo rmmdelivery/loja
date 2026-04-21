@@ -14,9 +14,7 @@ use Illuminate\Support\Str;
 
 class AdminProductService
 {
-    public function __construct()
-    {
-    }
+    public function __construct() {}
 
     /**
      * @param array{q?: ?string, active?: ?string, class_slug?: ?string} $filters
@@ -51,7 +49,7 @@ class AdminProductService
 
     /**
      * @param array<string, mixed> $data
-     * @param array<string, float> $sizes
+     * @param array<int, array{name:string,slice_count:?int,diameter_cm:?float,flavors_allowed:?int,price:?float}> $sizes
      * @param array<string, mixed> $extras
      * @param array<int, int|string> $extraCatalogClassIds
      */
@@ -63,8 +61,7 @@ class AdminProductService
         array $sizes = [],
         array $extras = [],
         array $extraCatalogClassIds = []
-    ): Product
-    {
+    ): Product {
         $data['active'] = (bool) ($data['active'] ?? false);
         $data['cost_price'] = $this->normalizeMoney($data['cost_price'] ?? 0);
         $data['slug'] = Str::slug((string) $data['name']) . '-' . Str::random(5);
@@ -97,7 +94,7 @@ class AdminProductService
 
     /**
      * @param array<string, mixed> $data
-     * @param array<string, float> $sizes
+     * @param array<int, array{name:string,slice_count:?int,diameter_cm:?float,flavors_allowed:?int,price:?float}> $sizes
      */
     public function update(Product $product, array $data, ?UploadedFile $image, int $organizationId, int $unitId, array $sizes = []): void
     {
@@ -140,7 +137,7 @@ class AdminProductService
     }
 
     /**
-     * @param array<string, float> $sizes
+     * @param array<int, array{name:string,slice_count:?int,diameter_cm:?float,flavors_allowed:?int,price:?float}> $sizes
      */
     private function syncSizes(Product $product, array $sizes): void
     {
@@ -149,34 +146,55 @@ class AdminProductService
             return;
         }
 
-        $definitions = [
-            'broto' => ['name' => 'Broto', 'sort_order' => 10],
-            'normal' => ['name' => 'Normal', 'sort_order' => 20],
-            'gigante' => ['name' => 'Gigante', 'sort_order' => 30],
-        ];
-
         $product->sizes()->delete();
 
-        foreach ($definitions as $code => $definition) {
-            $price = $sizes[$code] ?? null;
+        $usedSlugs = [];
 
-            if ($price === null) {
+        foreach (array_values($sizes) as $index => $size) {
+            $name = trim((string) ($size['name'] ?? ''));
+            $price = $size['price'] ?? null;
+
+            if ($name === '' || $price === null) {
                 continue;
             }
 
+            $slug = $this->uniqueSizeSlug($name, $usedSlugs, $index + 1);
+
             $product->sizes()->create([
-                'name' => $definition['name'],
-                'slug' => $code,
+                'name' => $name,
+                'slug' => $slug,
+                'slice_count' => $size['slice_count'] ?? null,
+                'diameter_cm' => $size['diameter_cm'] ?? null,
+                'flavors_allowed' => $size['flavors_allowed'] ?? null,
                 'price' => $price,
                 'active' => true,
-                'sort_order' => $definition['sort_order'],
+                'sort_order' => ($index + 1) * 10,
             ]);
         }
     }
 
     private function isPizzaClass(Product $product): bool
     {
-        return $this->catalogClassSlug($product) === 'pizzas';
+        return in_array($this->catalogClassSlug($product), ['pizza', 'pizzas'], true);
+    }
+
+    /**
+     * @param array<int, string> $usedSlugs
+     */
+    private function uniqueSizeSlug(string $name, array &$usedSlugs, int $sequence): string
+    {
+        $baseSlug = Str::slug($name);
+        $candidate = $baseSlug !== '' ? $baseSlug : 'tamanho-' . $sequence;
+        $suffix = 2;
+
+        while (in_array($candidate, $usedSlugs, true)) {
+            $candidate = ($baseSlug !== '' ? $baseSlug : 'tamanho-' . $sequence) . '-' . $suffix;
+            $suffix++;
+        }
+
+        $usedSlugs[] = $candidate;
+
+        return $candidate;
     }
 
     private function catalogClassSlug(Product $product): ?string
@@ -234,8 +252,8 @@ class AdminProductService
     private function syncAdditionals(array $extras, array $submittedCatalogClassIds, int $organizationId, int $unitId): void
     {
         $catalogClassIds = collect($submittedCatalogClassIds)
-            ->map(static fn ($value): int => (int) $value)
-            ->filter(static fn (int $value): bool => $value > 0)
+            ->map(static fn($value): int => (int) $value)
+            ->filter(static fn(int $value): bool => $value > 0)
             ->unique()
             ->values();
 
@@ -247,7 +265,7 @@ class AdminProductService
             ->tenant($organizationId, $unitId)
             ->whereIn('id', $catalogClassIds)
             ->pluck('id')
-            ->map(static fn ($value): int => (int) $value)
+            ->map(static fn($value): int => (int) $value)
             ->all();
 
         foreach ($validCatalogClassIds as $catalogClassId) {

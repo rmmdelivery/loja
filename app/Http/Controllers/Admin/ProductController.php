@@ -200,16 +200,24 @@ class ProductController extends Controller
             ->orderBy('name')
             ->get();
 
-        $sizePrices = $produto->sizes()
+        $pizzaSizeRows = $produto->sizes()
             ->where('active', true)
-            ->pluck('price', 'slug')
-            ->map(fn($price) => (string) $price)
-            ->toArray();
+            ->get()
+            ->map(static function ($size): array {
+                return [
+                    'name' => (string) $size->name,
+                    'slice_count' => $size->slice_count === null ? '' : (string) $size->slice_count,
+                    'diameter_cm' => $size->diameter_cm === null ? '' : number_format((float) $size->diameter_cm, 2, '.', ''),
+                    'flavors_allowed' => $size->flavors_allowed === null ? '' : (string) $size->flavors_allowed,
+                    'price' => number_format((float) $size->price, 2, '.', ''),
+                ];
+            })
+            ->all();
 
         return view('adm.produtos.edit', [
             'product' => $produto,
             'classes' => $classes,
-            'sizePrices' => $sizePrices,
+            'pizzaSizes' => $pizzaSizeRows,
         ]);
     }
 
@@ -268,24 +276,56 @@ class ProductController extends Controller
     }
 
     /**
-     * @param array<string, mixed> $rawSizes
-     * @return array<string, float>
+     * @param array<int|string, mixed> $rawSizes
+     * @return array<int, array{name:string,slice_count:?int,diameter_cm:?float,flavors_allowed:?int,price:?float}>
      */
     private function normalizeSizes(array $rawSizes): array
     {
         $normalized = [];
 
-        foreach (['broto', 'normal', 'gigante'] as $code) {
-            $value = $rawSizes[$code] ?? null;
-
-            if ($value === null || $value === '') {
+        foreach (array_values($rawSizes) as $row) {
+            if (!is_array($row)) {
                 continue;
             }
 
-            $normalized[$code] = (float) $value;
+            $name = trim((string) ($row['name'] ?? ''));
+            $sliceCount = $this->nullableInt($row['slice_count'] ?? null);
+            $diameterCm = $this->nullableFloat($row['diameter_cm'] ?? null);
+            $flavorsAllowed = $this->nullableInt($row['flavors_allowed'] ?? null);
+            $price = $this->nullableFloat($row['price'] ?? null);
+
+            if ($name === '' && $sliceCount === null && $diameterCm === null && $flavorsAllowed === null && $price === null) {
+                continue;
+            }
+
+            $normalized[] = [
+                'name' => $name,
+                'slice_count' => $sliceCount,
+                'diameter_cm' => $diameterCm,
+                'flavors_allowed' => $flavorsAllowed,
+                'price' => $price,
+            ];
         }
 
         return $normalized;
+    }
+
+    private function nullableFloat(mixed $value): ?float
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return (float) $value;
+    }
+
+    private function nullableInt(mixed $value): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return (int) $value;
     }
 
     private function isBeverageProduct(Product $product): bool

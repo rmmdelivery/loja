@@ -8,6 +8,7 @@ use App\Http\Requests\Store\UpdateCartItemRequest;
 use App\Models\DailyPromotion;
 use App\Models\ProductAdditional;
 use App\Models\Product;
+use App\Models\ProductSize;
 use App\Models\Beverage;
 use App\Services\CartService;
 use App\Support\Tenancy\TenantContext;
@@ -16,9 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class CartController extends Controller
 {
-    public function __construct(private readonly CartService $cartService)
-    {
-    }
+    public function __construct(private readonly CartService $cartService) {}
 
     public function index()
     {
@@ -35,7 +34,7 @@ class CartController extends Controller
             'beverage' => Beverage::find($produto),
             default => Product::find($produto) ?? Beverage::find($produto),
         };
-        
+
         if (!$item) {
             abort(404, 'Produto ou bebida não encontrada.');
         }
@@ -59,7 +58,7 @@ class CartController extends Controller
 
             return redirect()->route('cart.index')->with('status', 'Produto configurado adicionado ao carrinho.');
         }
-        
+
         $cart = $this->cartService->add($item, (int) $request->validated('qty', 1));
 
         if ($request->expectsJson()) {
@@ -82,8 +81,8 @@ class CartController extends Controller
             ->where('promotion_date', now()->toDateString())
             ->where('active', true)
             ->with([
-                'products' => fn ($q) => $q->tenant($tenantContext->organizationId(), $tenantContext->unitId())->where('active', true),
-                'beverages' => fn ($q) => $q->tenant($tenantContext->organizationId(), $tenantContext->unitId())->where('active', true),
+                'products' => fn($q) => $q->tenant($tenantContext->organizationId(), $tenantContext->unitId())->where('active', true),
+                'beverages' => fn($q) => $q->tenant($tenantContext->organizationId(), $tenantContext->unitId())->where('active', true),
             ])
             ->first();
 
@@ -134,11 +133,11 @@ class CartController extends Controller
 
         // Tenta carregar como Product primeiro, depois como Beverage
         $item = Product::find($produto) ?? Beverage::find($produto);
-        
+
         if (!$item) {
             abort(404, 'Produto ou bebida não encontrada.');
         }
-        
+
         $cart = $this->cartService->update($item, (int) $request->validated('qty'));
 
         if ($request->expectsJson()) {
@@ -173,11 +172,11 @@ class CartController extends Controller
 
         // Tenta carregar como Product primeiro, depois como Beverage
         $item = Product::find($produto) ?? Beverage::find($produto);
-        
+
         if (!$item) {
             abort(404, 'Produto ou bebida não encontrada.');
         }
-        
+
         $this->cartService->remove($item);
 
         if (request()->expectsJson()) {
@@ -213,7 +212,7 @@ class CartController extends Controller
         if ($normalizedAdditionalId === '' || $normalizedAdditionalId === 'none') {
             return [
                 'size_id' => (int) $size->id,
-                'size_name' => $size->name,
+                'size_name' => $this->formatProductSizeLabel($size),
                 'size_price' => (float) $size->price,
                 'additional_id' => 'none',
                 'additional_name' => 'Sem adicional',
@@ -233,11 +232,30 @@ class CartController extends Controller
 
         return [
             'size_id' => (int) $size->id,
-            'size_name' => $size->name,
+            'size_name' => $this->formatProductSizeLabel($size),
             'size_price' => (float) $size->price,
             'additional_id' => (string) $additional->id,
             'additional_name' => $additional->name,
             'additional_price' => (float) $additional->price,
         ];
+    }
+
+    private function formatProductSizeLabel(ProductSize $size): string
+    {
+        $parts = [];
+
+        if ($size->slice_count !== null) {
+            $parts[] = $size->slice_count . ' fatias';
+        }
+
+        if ($size->diameter_cm !== null) {
+            $parts[] = rtrim(rtrim(number_format((float) $size->diameter_cm, 2, '.', ''), '0'), '.') . ' cm';
+        }
+
+        if ($size->flavors_allowed !== null) {
+            $parts[] = $size->flavors_allowed . ' sabores';
+        }
+
+        return count($parts) === 0 ? (string) $size->name : $size->name . ' • ' . implode(' • ', $parts);
     }
 }

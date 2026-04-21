@@ -11,12 +11,18 @@ class ProductSize extends Model
         'product_id',
         'name',
         'slug',
+        'slice_count',
+        'diameter_cm',
+        'flavors_allowed',
         'price',
         'sort_order',
         'active',
     ];
 
     protected $casts = [
+        'slice_count' => 'integer',
+        'diameter_cm' => 'decimal:2',
+        'flavors_allowed' => 'integer',
         'price' => 'decimal:2',
         'sort_order' => 'integer',
         'active' => 'boolean',
