@@ -5,9 +5,6 @@
                 <h2 class="truncate font-semibold text-lg sm:text-xl text-gray-800 leading-tight">
                     Editar produto
                 </h2>
-                <p class="mt-0.5 text-[10px] sm:text-xs text-gray-500">
-                    resources\views\adm\produtos\edit.blade.php celto
-                </p>
             </div>
 
             <div class="w-full sm:w-auto">
