@@ -11,6 +11,7 @@ export function initProductForm(rootSelector) {
     const inputFile = root.querySelector('#product_image_file');
     const preview = root.querySelector('#product_image_preview');
     const placeholder = 'https://picsum.photos/seed/placeholder/640/640';
+    const initialPreviewSrc = (preview?.getAttribute('src') || '').trim();
 
     const normalizeUrl = (value) => {
         const raw = (value || '').trim();
@@ -29,7 +30,19 @@ export function initProductForm(rootSelector) {
             inputUrl.value = normalized;
         }
 
-        preview.src = normalized || placeholder;
+        if (normalized === '') {
+            const hasFileSelected = Boolean(inputFile?.files?.[0]);
+
+            if (!hasFileSelected && initialPreviewSrc !== '' && initialPreviewSrc !== placeholder) {
+                preview.src = initialPreviewSrc;
+                return;
+            }
+
+            preview.src = placeholder;
+            return;
+        }
+
+        preview.src = normalized;
     };
 
     if (inputUrl) {

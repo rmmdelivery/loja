@@ -12,7 +12,13 @@
     <div class="py-4">
         <div class="mx-auto w-full max-w-6xl px-3 sm:px-4 lg:px-6">
             @if (session('status'))
-                <div class="mb-4 rounded-lg bg-green-50 text-green-800 px-4 py-3 border border-green-200">
+                <div
+                    x-data="{ visible: true }"
+                    x-init="setTimeout(() => visible = false, 5000)"
+                    x-show="visible"
+                    x-transition.opacity.duration.300ms
+                    class="mb-4 rounded-lg bg-green-50 text-green-800 px-4 py-3 border border-green-200"
+                >
                     {{ session('status') }}
                 </div>
             @endif
