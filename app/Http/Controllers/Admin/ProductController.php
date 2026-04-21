@@ -9,6 +9,7 @@ use App\Http\Requests\Admin\UpdateProductRequest;
 use App\Models\CatalogClass;
 use App\Models\Product;
 use App\Models\ProductAdditional;
+use App\Models\ProductSize;
 use App\Services\AdminProductService;
 use App\Services\CatalogSetupService;
 use App\Support\Tenancy\TenantContext;
@@ -218,6 +219,7 @@ class ProductController extends Controller
             'product' => $produto,
             'classes' => $classes,
             'pizzaSizes' => $pizzaSizeRows,
+            'availablePizzaSizes' => $this->loadAvailablePizzaSizes($organizationId, $unitId),
         ]);
     }
 
@@ -378,11 +380,53 @@ class ProductController extends Controller
         return [
             'classes' => $classes,
             'storedAdditionals' => $storedAdditionals,
+            'availablePizzaSizes' => $this->loadAvailablePizzaSizes($organizationId, $unitId),
             'submissionReport' => session('adm.products.last_submission_report'),
             'successMessage' => session('adm.products.last_success_message'),
             'errorMessage' => session('adm.products.last_error_message'),
             'debugError' => session('adm.products.last_debug_error'),
         ];
+    }
+
+    /**
+     * @return array<int, array{name: string, slice_count: string, diameter_cm: string, flavors_allowed: string, price: string}>
+     */
+    private function loadAvailablePizzaSizes(int $organizationId, int $unitId): array
+    {
+        return ProductSize::query()
+            ->select('product_sizes.*')
+            ->join('products', 'products.id', '=', 'product_sizes.product_id')
+            ->join('catalog_classes', 'catalog_classes.id', '=', 'products.catalog_class_id')
+            ->where('products.organization_id', $organizationId)
+            ->where('products.unit_id', $unitId)
+            ->where('product_sizes.active', true)
+            ->whereIn('catalog_classes.slug', ['pizza', 'pizzas'])
+            ->orderBy('product_sizes.sort_order')
+            ->orderBy('product_sizes.id')
+            ->get()
+            ->map(static function (ProductSize $size): array {
+                return [
+                    'name' => trim((string) $size->name),
+                    'slice_count' => $size->slice_count === null ? '' : (string) $size->slice_count,
+                    'diameter_cm' => $size->diameter_cm === null ? '' : number_format((float) $size->diameter_cm, 2, '.', ''),
+                    'flavors_allowed' => $size->flavors_allowed === null ? '' : (string) $size->flavors_allowed,
+                    'price' => number_format((float) $size->price, 2, '.', ''),
+                ];
+            })
+            ->filter(static function (array $size): bool {
+                return $size['name'] !== '' && $size['price'] !== '';
+            })
+            ->unique(static function (array $size): string {
+                return implode('|', [
+                    mb_strtolower($size['name']),
+                    $size['slice_count'],
+                    $size['diameter_cm'],
+                    $size['flavors_allowed'],
+                    $size['price'],
+                ]);
+            })
+            ->values()
+            ->all();
     }
 
     private function formatDiagnosticMessage(\Throwable $e): string
