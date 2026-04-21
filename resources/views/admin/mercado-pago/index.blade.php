@@ -34,6 +34,29 @@
                 </div>
             @endif
 
+            @if (auth()->user()?->hasRole('desenvolvedor'))
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Ferramenta de diagnóstico</p>
+                            <h3 class="mt-1 text-lg font-semibold text-slate-900">Reconciliação manual de pagamentos</h3>
+                            <p class="mt-2 max-w-3xl text-sm text-slate-600">Executa a reconciliação real do Mercado Pago para esta organização e abre abaixo um card com o status da execução, saída do comando e últimas linhas do log.</p>
+                        </div>
+
+                        <form method="POST" action="{{ route('admin.mercado-pago.reconcile') }}">
+                            @csrf
+                            <button class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Reconciliar pagamentos</button>
+                        </form>
+                    </div>
+
+                    @if (session('mercado_pago_reconcile_report'))
+                        <div class="mt-5">
+                            <x-mercado-pago-reconcile-report-card :report="session('mercado_pago_reconcile_report')" />
+                        </div>
+                    @endif
+                </div>
+            @endif
+
             @unless ($oauthReady)
                 <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900">
                     <div class="font-semibold">OAuth do Mercado Pago ainda não está pronto nesta instalação.</div>

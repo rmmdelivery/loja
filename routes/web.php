@@ -75,10 +75,11 @@ Route::get('/', function (TenantContext $tenantContext, CartService $cartService
     $produtos = Product::query()
         ->tenant($organizationId, $unitId)
         ->where('active', true)
-        ->with(['sizes' => fn ($query) => $query
-            ->where('active', true)
-            ->orderBy('sort_order')
-            ->orderBy('id')
+        ->with([
+            'sizes' => fn($query) => $query
+                ->where('active', true)
+                ->orderBy('sort_order')
+                ->orderBy('id')
         ])
         ->latest()
         ->take(10000)
@@ -97,15 +98,16 @@ Route::get('/', function (TenantContext $tenantContext, CartService $cartService
         ->orderBy('sort_order')
         ->orderBy('name')
         ->get(['id', 'catalog_class_id', 'name', 'price'])
-        ->groupBy(fn (ProductAdditional $additional): string => (string) $additional->catalog_class_id)
-        ->map(fn ($items) => $items
-            ->map(static fn (ProductAdditional $additional): array => [
-                'id' => (int) $additional->id,
-                'name' => $additional->name,
-                'price' => (float) $additional->price,
-            ])
-            ->values()
-            ->all()
+        ->groupBy(fn(ProductAdditional $additional): string => (string) $additional->catalog_class_id)
+        ->map(
+            fn($items) => $items
+                ->map(static fn(ProductAdditional $additional): array => [
+                    'id' => (int) $additional->id,
+                    'name' => $additional->name,
+                    'price' => (float) $additional->price,
+                ])
+                ->values()
+                ->all()
         )
         ->all();
 
@@ -113,16 +115,19 @@ Route::get('/', function (TenantContext $tenantContext, CartService $cartService
         ->tenant($organizationId, $unitId)
         ->where('active', true)
         ->where('slug', '!=', 'bebidas')
-        ->whereIn('id', Product::query()
-            ->tenant($organizationId, $unitId)
-            ->where('active', true)
-            ->whereNotNull('catalog_class_id')
-            ->select('catalog_class_id')
+        ->whereIn(
+            'id',
+            Product::query()
+                ->tenant($organizationId, $unitId)
+                ->where('active', true)
+                ->whereNotNull('catalog_class_id')
+                ->select('catalog_class_id')
         )
-        ->with(['subclasses' => fn ($query) => $query
-            ->where('active', true)
-            ->orderBy('sort_order')
-            ->orderBy('name')
+        ->with([
+            'subclasses' => fn($query) => $query
+                ->where('active', true)
+                ->orderBy('sort_order')
+                ->orderBy('name')
         ])
         ->orderBy('sort_order')
         ->orderBy('name')
@@ -139,7 +144,7 @@ Route::get('/', function (TenantContext $tenantContext, CartService $cartService
 
         $knownSubclassIds = $categoria->subclasses
             ->pluck('id')
-            ->map(fn ($id) => (int) $id)
+            ->map(fn($id) => (int) $id)
             ->all();
 
         $sections = $categoria->subclasses
@@ -163,7 +168,7 @@ Route::get('/', function (TenantContext $tenantContext, CartService $cartService
             ->filter();
 
         $otherItems = $productsByClass
-            ->filter(fn ($product) => ! in_array((int) ($product->catalog_subclass_id ?? 0), $knownSubclassIds, true))
+            ->filter(fn($product) => ! in_array((int) ($product->catalog_subclass_id ?? 0), $knownSubclassIds, true))
             ->values();
 
         if ($otherItems->isNotEmpty()) {
@@ -195,10 +200,10 @@ Route::get('/', function (TenantContext $tenantContext, CartService $cartService
         ->where('promotion_date', now()->toDateString())
         ->where('active', true)
         ->with([
-            'products' => fn ($query) => $query
+            'products' => fn($query) => $query
                 ->tenant($organizationId, $unitId)
                 ->where('active', true),
-            'beverages' => fn ($query) => $query
+            'beverages' => fn($query) => $query
                 ->tenant($organizationId, $unitId)
                 ->where('active', true),
         ])
@@ -217,15 +222,16 @@ Route::get('/welcome', function (TenantContext $tenantContext, CartService $cart
     $produtos = Product::query()
         ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
         ->where('active', true)
-        ->with(['sizes' => fn ($query) => $query
-            ->where('active', true)
-            ->orderBy('sort_order')
-            ->orderBy('id')
+        ->with([
+            'sizes' => fn($query) => $query
+                ->where('active', true)
+                ->orderBy('sort_order')
+                ->orderBy('id')
         ])
         ->latest()
         ->take(10000)
         ->get();
-    
+
     $bebidas = Beverage::where('active', true)
         ->where('organization_id', $tenantContext->organizationId())
         ->where('unit_id', $tenantContext->unitId())
@@ -239,15 +245,16 @@ Route::get('/welcome', function (TenantContext $tenantContext, CartService $cart
         ->orderBy('sort_order')
         ->orderBy('name')
         ->get(['id', 'catalog_class_id', 'name', 'price'])
-        ->groupBy(fn (ProductAdditional $additional): string => (string) $additional->catalog_class_id)
-        ->map(fn ($items) => $items
-            ->map(static fn (ProductAdditional $additional): array => [
-                'id' => (int) $additional->id,
-                'name' => $additional->name,
-                'price' => (float) $additional->price,
-            ])
-            ->values()
-            ->all()
+        ->groupBy(fn(ProductAdditional $additional): string => (string) $additional->catalog_class_id)
+        ->map(
+            fn($items) => $items
+                ->map(static fn(ProductAdditional $additional): array => [
+                    'id' => (int) $additional->id,
+                    'name' => $additional->name,
+                    'price' => (float) $additional->price,
+                ])
+                ->values()
+                ->all()
         )
         ->all();
 
@@ -255,16 +262,19 @@ Route::get('/welcome', function (TenantContext $tenantContext, CartService $cart
         ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
         ->where('active', true)
         ->where('slug', '!=', 'bebidas')
-        ->whereIn('id', Product::query()
-            ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
-            ->where('active', true)
-            ->whereNotNull('catalog_class_id')
-            ->select('catalog_class_id')
+        ->whereIn(
+            'id',
+            Product::query()
+                ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+                ->where('active', true)
+                ->whereNotNull('catalog_class_id')
+                ->select('catalog_class_id')
         )
-        ->with(['subclasses' => fn ($query) => $query
-            ->where('active', true)
-            ->orderBy('sort_order')
-            ->orderBy('name')
+        ->with([
+            'subclasses' => fn($query) => $query
+                ->where('active', true)
+                ->orderBy('sort_order')
+                ->orderBy('name')
         ])
         ->orderBy('sort_order')
         ->orderBy('name')
@@ -281,7 +291,7 @@ Route::get('/welcome', function (TenantContext $tenantContext, CartService $cart
 
         $knownSubclassIds = $categoria->subclasses
             ->pluck('id')
-            ->map(fn ($id) => (int) $id)
+            ->map(fn($id) => (int) $id)
             ->all();
 
         $sections = $categoria->subclasses
@@ -305,7 +315,7 @@ Route::get('/welcome', function (TenantContext $tenantContext, CartService $cart
             ->filter();
 
         $otherItems = $productsByClass
-            ->filter(fn ($product) => ! in_array((int) ($product->catalog_subclass_id ?? 0), $knownSubclassIds, true))
+            ->filter(fn($product) => ! in_array((int) ($product->catalog_subclass_id ?? 0), $knownSubclassIds, true))
             ->values();
 
         if ($otherItems->isNotEmpty()) {
@@ -337,10 +347,10 @@ Route::get('/welcome', function (TenantContext $tenantContext, CartService $cart
         ->where('promotion_date', now()->toDateString())
         ->where('active', true)
         ->with([
-            'products' => fn ($query) => $query
+            'products' => fn($query) => $query
                 ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
                 ->where('active', true),
-            'beverages' => fn ($query) => $query
+            'beverages' => fn($query) => $query
                 ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
                 ->where('active', true),
         ])
@@ -348,7 +358,7 @@ Route::get('/welcome', function (TenantContext $tenantContext, CartService $cart
 
     $promoProduct = $promotion?->products?->first();
     $promoBeverage = $promotion?->beverages?->first();
-    
+
     return view('welcome', compact('produtos', 'categorias', 'bebidas', 'feedSections', 'productAdditionalsByClass', 'promotion', 'promoProduct', 'promoBeverage', 'welcomeCart'));
 })->name('welcome');
 
@@ -576,8 +586,8 @@ Route::middleware(['tenant.context'])->group(function () {
     Route::post('/checkout/combo/iniciar', [CheckoutController::class, 'startComboCheckout'])->name('checkout.combo-start');
 
     Route::middleware(['auth'])->group(function () {
-    Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
-    Route::post('/checkout/combo-direto', [CheckoutController::class, 'comboDirectCheckout'])->name('checkout.combo-direto');
+        Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+        Route::post('/checkout/combo-direto', [CheckoutController::class, 'comboDirectCheckout'])->name('checkout.combo-direto');
     });
 
     Route::get('/pagamento/pix/{order}', [PaymentController::class, 'show'])->name('pix.show');
@@ -614,6 +624,9 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
 */
 Route::middleware(['auth', 'verified', 'role:adm|gerente|desenvolvedor'])->prefix('admin/mercado-pago')->as('admin.mercado-pago.')->group(function () {
     Route::get('/', [MercadoPagoOAuthController::class, 'index'])->name('index');
+    Route::post('/reconcile', [MercadoPagoOAuthController::class, 'reconcilePayments'])
+        ->middleware('role:desenvolvedor')
+        ->name('reconcile');
     Route::post('/organizacao/politica-recebimento', [MercadoPagoOAuthController::class, 'updateReceivingMode'])->name('organization.receiving-mode');
 
     Route::get('/organizacao/autorizar', [MercadoPagoOAuthController::class, 'redirectOrganizationToOAuth'])->name('organization.authorize');

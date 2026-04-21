@@ -8,19 +8,19 @@ use App\Models\Unit;
 use App\Services\MercadoPagoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class MercadoPagoOAuthController extends Controller
 {
-    public function __construct(private readonly MercadoPagoService $mercadoPagoService)
-    {
-    }
+    public function __construct(private readonly MercadoPagoService $mercadoPagoService) {}
 
     public function index(Request $request)
     {
-        $organization = Organization::with(['units' => fn ($query) => $query->orderByDesc('is_headquarters')->orderBy('name')])
+        $organization = Organization::with(['units' => fn($query) => $query->orderByDesc('is_headquarters')->orderBy('name')])
             ->findOrFail((int) $request->user()->organization_id);
 
         $oauthDiagnostics = $this->mercadoPagoService->getOAuthConfigurationDiagnostics();
@@ -263,6 +263,46 @@ class MercadoPagoOAuthController extends Controller
         return $this->redirectToPanel($request)->with('success', 'Mercado Pago desconectado da organização.');
     }
 
+    public function reconcilePayments(Request $request): RedirectResponse
+    {
+        $organization = Organization::findOrFail((int) $request->user()->organization_id);
+        $limit = 50;
+
+        $exitCode = Artisan::call('mercado-pago:reconcile-payments', [
+            '--organization-id' => $organization->id,
+            '--limit' => $limit,
+        ]);
+
+        $output = trim(Artisan::output());
+        $outputLines = $output === ''
+            ? ['A execução não retornou mensagens no console.']
+            : (preg_split('/\r\n|\r|\n/', $output) ?: ['A execução não retornou mensagens no console.']);
+
+        $status = $exitCode === 0 ? 'success' : 'error';
+        $title = $exitCode === 0
+            ? 'Reconciliação executada com sucesso.'
+            : 'Reconciliação finalizada com falhas.';
+
+        if ($exitCode === 0 && str_contains(mb_strtolower($output), 'nenhum pagamento pendente encontrado')) {
+            $status = 'warning';
+            $title = 'Reconciliação executada sem pagamentos pendentes.';
+        }
+
+        return $this->redirectToPanel($request)->with('mercado_pago_reconcile_report', [
+            'status' => $status,
+            'title' => $title,
+            'summary' => sprintf(
+                'Organização #%d, limite %d, execução em %s.',
+                $organization->id,
+                $limit,
+                now()->format('d/m/Y H:i:s')
+            ),
+            'exit_code' => $exitCode,
+            'output_lines' => $outputLines,
+            'log_lines' => $this->readMercadoPagoLogLines(),
+        ]);
+    }
+
     private function redirectToPanel(Request $request, ?array $stateData = null, ?string $status = null, ?string $message = null): RedirectResponse
     {
         $returnTo = is_array($stateData) ? ($stateData['return_to'] ?? null) : null;
@@ -305,11 +345,11 @@ class MercadoPagoOAuthController extends Controller
 
         $allowedSuffixes = collect(config('tenancy.domains', []))
             ->flatten()
-            ->map(static fn ($domain) => strtolower(trim((string) $domain)))
+            ->map(static fn($domain) => strtolower(trim((string) $domain)))
             ->filter()
             ->values();
 
-        return $allowedSuffixes->contains(fn (string $suffix): bool => $host === $suffix || str_ends_with($host, '.' . $suffix));
+        return $allowedSuffixes->contains(fn(string $suffix): bool => $host === $suffix || str_ends_with($host, '.' . $suffix));
     }
 
     private function extractMercadoPagoUserIdFromTokenResponse(array $data): ?string
@@ -338,5 +378,35 @@ class MercadoPagoOAuthController extends Controller
         }
 
         return $sanitized;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function readMercadoPagoLogLines(int $maxLines = 20): array
+    {
+        $files = glob(storage_path('logs/mercado-pago*.log')) ?: [];
+
+        if ($files === []) {
+            return ['Nenhum log do Mercado Pago encontrado.'];
+        }
+
+        usort($files, static fn(string $left, string $right): int => filemtime($right) <=> filemtime($left));
+
+        $latestFile = $files[0] ?? null;
+
+        if (! is_string($latestFile) || ! File::exists($latestFile)) {
+            return ['Nenhum log do Mercado Pago encontrado.'];
+        }
+
+        $content = trim((string) File::get($latestFile));
+
+        if ($content === '') {
+            return ['O arquivo de log do Mercado Pago está vazio.'];
+        }
+
+        $lines = preg_split('/\r\n|\r|\n/', $content) ?: [];
+
+        return array_values(array_slice($lines, -1 * max(1, $maxLines)));
     }
 }

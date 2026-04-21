@@ -3,6 +3,7 @@
 use App\Models\Organization;
 use App\Models\Unit;
 use App\Models\User;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 
 function createMercadoPagoSettingsTenant(string $slug, string $receivingMode = Organization::MERCADO_PAGO_RECEIVING_MODE_ORGANIZATION): array
@@ -161,4 +162,48 @@ test('tokens do mercado pago sao persistidos de forma protegida no banco', funct
         ->and($freshUnit->mercado_pago_access_token)->toBe('UNIT_SECRET_TOKEN')
         ->and($freshOrganization->getRawOriginal('mercado_pago_access_token'))->not->toBe('ORG_SECRET_TOKEN')
         ->and($freshUnit->getRawOriginal('mercado_pago_access_token'))->not->toBe('UNIT_SECRET_TOKEN');
+});
+
+test('somente desenvolvedor pode disparar reconciliacao manual do mercado pago', function () {
+    /** @var \Tests\TestCase $this */
+    [$organization, $unit] = createMercadoPagoSettingsTenant('mp-reconcile-access');
+
+    $developer = User::factory()->create([
+        'role' => User::ROLE_DESENVOLVEDOR,
+        'organization_id' => $organization->id,
+        'unit_id' => $unit->id,
+    ]);
+    /** @var User $developer */
+
+    $admin = User::factory()->create([
+        'role' => User::ROLE_ADM,
+        'organization_id' => $organization->id,
+        'unit_id' => $unit->id,
+    ]);
+    /** @var User $admin */
+
+    Artisan::shouldReceive('call')
+        ->once()
+        ->with('mercado-pago:reconcile-payments', [
+            '--organization-id' => $organization->id,
+            '--limit' => 50,
+        ])
+        ->andReturn(0);
+
+    Artisan::shouldReceive('output')
+        ->once()
+        ->andReturn("Reconciliação iniciada para 1 pedido(s).\nPedido #10 reconciliado.");
+
+    $this->actingAs($developer)
+        ->post('http://mp-reconcile-access_matriz.edbsystem.lvh.me:8000/admin/mercado-pago/reconcile')
+        ->assertRedirect('http://mp-reconcile-access_matriz.edbsystem.lvh.me:8000/admin/mercado-pago')
+        ->assertSessionHas('mercado_pago_reconcile_report', function (array $report): bool {
+            return $report['status'] === 'success'
+                && $report['exit_code'] === 0
+                && in_array('Pedido #10 reconciliado.', $report['output_lines'], true);
+        });
+
+    $this->actingAs($admin)
+        ->post('http://mp-reconcile-access_matriz.edbsystem.lvh.me:8000/admin/mercado-pago/reconcile')
+        ->assertForbidden();
 });
