@@ -40,19 +40,24 @@
                     ],
                 };
                 $lastReconciledAt = !empty($report['reconciled_at']) ? \Illuminate\Support\Carbon::parse($report['reconciled_at']) : null;
+                $displayStatusLabel = (string) ($report['status_label'] ?? 'Aguardando execução');
+
+                if ($displayStatusLabel === 'Sem pendências') {
+                    $displayStatusLabel = 'Aguardando execução';
+                }
+
+                $isZeroReconciliationReport = is_array($report)
+                    && (int) ($report['total'] ?? 0) === 0
+                    && (int) ($report['reconciled'] ?? 0) === 0
+                    && (int) ($report['unchanged'] ?? 0) === 0
+                    && (int) ($report['failed'] ?? 0) === 0;
             @endphp
 
             <div class="mb-4 rounded-lg border px-4 py-4 {{ $palette['wrapper'] }}">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <p class="text-xs font-semibold uppercase tracking-wide {{ $palette['muted'] }}">Status da reconciliação</p>
-                        <h3 class="mt-1 text-base font-semibold {{ $palette['text'] }}">
-                            @if ($report)
-                                Última reconciliação registrada
-                            @else
-                                Nenhuma reconciliação registrada ainda
-                            @endif
-                        </h3>
+                        <h3 class="mt-1 text-base font-semibold {{ $palette['text'] }}">Reconciliação de pagamentos</h3>
                         <p class="mt-2 text-sm {{ $palette['muted'] }}">
                             @if ($lastReconciledAt)
                                 Última execução em {{ $lastReconciledAt->format('d/m/Y H:i:s') }}.
@@ -64,7 +69,7 @@
 
                     <div class="flex w-full flex-col items-start gap-2 sm:w-auto sm:items-end">
                         <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $palette['badge'] }}">
-                            {{ $report['status_label'] ?? 'Aguardando execução' }}
+                            {{ $displayStatusLabel }}
                         </span>
 
                         <form method="POST" action="{{ route('gerente.pedidos.reconcile') }}" onsubmit="const button=this.querySelector('[data-reconcile-button]'); const idle=this.querySelector('[data-reconcile-idle]'); const busy=this.querySelector('[data-reconcile-busy]'); if(button){button.disabled=true; button.classList.add('opacity-70','cursor-wait');} if(idle){idle.classList.add('hidden');} if(busy){busy.classList.remove('hidden');}">
@@ -77,7 +82,7 @@
                     </div>
                 </div>
 
-                @if ($report)
+                @if ($report && ! $isZeroReconciliationReport)
                     <div class="mt-4 grid gap-3 sm:grid-cols-4">
                         <div class="rounded-md bg-white/80 px-3 py-2">
                             <div class="text-[11px] uppercase tracking-wide text-gray-500">Verificados</div>
