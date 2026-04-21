@@ -11,9 +11,7 @@ use Illuminate\Support\Facades\Schema;
 
 class DashboardMetricsService
 {
-    public function __construct(private readonly DashboardDomain $dashboardDomain)
-    {
-    }
+    public function __construct(private readonly DashboardDomain $dashboardDomain) {}
 
     public function compute(int $organizationId, int $unitId): DashboardData
     {
@@ -39,7 +37,7 @@ class DashboardMetricsService
                 ->where('orders.fulfillment_status', 'separacao')
                 ->orderByDesc('orders.created_at')
                 ->get()
-                ->map(fn ($row) => $this->dashboardDomain->mapPedidoSeparacaoRow($row))
+                ->map(fn($row) => $this->dashboardDomain->mapPedidoSeparacaoRow($row))
                 ->all();
 
             $qtdPedidosSeparacao = count($pedidosSeparacao);
@@ -58,29 +56,48 @@ class DashboardMetricsService
                 ->whereBetween('created_at', [$monthStart, $monthEnd])
                 ->sum('total');
 
-            $qtdProdutosAtivos = (int) DB::table('products')
+            $beveragesHasStock = Schema::hasColumn('beverages', 'stock');
+
+            $qtdBebidasAtivas = (int) DB::table('beverages')
                 ->where('organization_id', $organizationId)
                 ->where('unit_id', $unitId)
                 ->where('active', 1)
                 ->count();
 
-            $qtdProdutosEsgotados = (int) DB::table('products')
+            $qtdBebidasEmAlerta = (int) DB::table('beverages')
                 ->where('organization_id', $organizationId)
                 ->where('unit_id', $unitId)
-                ->where('stock', '<=', 10)
+                ->where(function ($query) use ($beveragesHasStock): void {
+                    $query->where('active', 0);
+
+                    if ($beveragesHasStock) {
+                        $query->orWhere('stock', '<=', 10);
+                    }
+                })
                 ->count();
 
-            $produtosEsgotados = DB::table('products')
-                ->select(['id', 'sku', 'name', 'stock', 'price', 'active'])
+            $beverageColumns = ['id', 'sku', 'name', 'price', 'active'];
+
+            if ($beveragesHasStock) {
+                $beverageColumns[] = 'stock';
+            } else {
+                $beverageColumns[] = DB::raw('NULL as stock');
+            }
+
+            $bebidasEmAlerta = DB::table('beverages')
+                ->select($beverageColumns)
                 ->where('organization_id', $organizationId)
                 ->where('unit_id', $unitId)
-                ->where(function ($query): void {
-                    $query->where('active', 0)
-                        ->orWhere('stock', '<=', 10);
+                ->where(function ($query) use ($beveragesHasStock): void {
+                    $query->where('active', 0);
+
+                    if ($beveragesHasStock) {
+                        $query->orWhere('stock', '<=', 10);
+                    }
                 })
                 ->orderBy('name')
                 ->get()
-                ->map(fn ($row) => $this->dashboardDomain->mapProdutoEsgotadoRow($row))
+                ->map(fn($row) => $this->dashboardDomain->mapBebidaEmAlertaRow($row))
                 ->all();
 
             $totalSacAberto = Schema::hasTable('support_tickets')
@@ -94,12 +111,12 @@ class DashboardMetricsService
             return new DashboardData(
                 receitaDia: $receitaDia,
                 receitaMes: $receitaMes,
-                qtdProdutosAtivos: $qtdProdutosAtivos,
-                qtdProdutosEsgotados: $qtdProdutosEsgotados,
+                qtdBebidasAtivas: $qtdBebidasAtivas,
+                qtdBebidasEmAlerta: $qtdBebidasEmAlerta,
                 totalSacAberto: $totalSacAberto,
                 qtdPedidosSeparacao: $qtdPedidosSeparacao,
                 pedidosSeparacao: $pedidosSeparacao,
-                produtosEsgotados: $produtosEsgotados
+                bebidasEmAlerta: $bebidasEmAlerta
             );
         });
     }

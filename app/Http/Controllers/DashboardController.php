@@ -9,9 +9,7 @@ use App\Support\Tenancy\TenantContext;
 
 class DashboardController extends Controller
 {
-    public function __construct(private readonly DashboardMetricsService $dashboardMetricsService)
-    {
-    }
+    public function __construct(private readonly DashboardMetricsService $dashboardMetricsService) {}
 
     public function index(Request $request, TenantContext $tenantContext): View
     {
@@ -23,12 +21,12 @@ class DashboardController extends Controller
         return view('dashboard', [
             'receitaDia'           => $data->receitaDia,
             'receitaMes'           => $data->receitaMes,
-            'qtdProdutosAtivos'    => $data->qtdProdutosAtivos,       // active = 0
-            'qtdProdutosEsgotados' => $data->qtdProdutosEsgotados,    // stock ≤ 10 (geral)
+            'qtdBebidasAtivas'     => $data->qtdBebidasAtivas,
+            'qtdBebidasEmAlerta'   => $data->qtdBebidasEmAlerta,
             'totalSacAberto'       => $data->totalSacAberto,          // 'open' ou 'aberto'
             'pedidosSeparacao'     => collect($data->pedidosSeparacao),
             'qtdPedidosSeparacao'  => $data->qtdPedidosSeparacao,
-            'produtosEsgotados'    => collect($data->produtosEsgotados), // vitrine: active = 0 e stock ≤ 10
+            'bebidasEmAlerta'      => collect($data->bebidasEmAlerta),
         ]);
     }
 }

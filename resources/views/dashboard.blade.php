@@ -29,22 +29,22 @@
                     <div class="mt-1 text-xs text-gray-400">Somente pedidos pagos</div>
                 </div>
 
-                {{-- Produtos Ativos (active = 0) --}}
+                {{-- Bebidas Ativas --}}
                 <div class="bg-white overflow-hidden shadow-sm rounded-2xl p-5">
-                    <div class="text-sm text-gray-500">Produtos Ativos</div>
+                    <div class="text-sm text-gray-500">Bebidas Ativas</div>
                     <div class="mt-2 text-3xl font-bold">
-                        {{ $qtdProdutosAtivos ?? 0 }}
+                        {{ $qtdBebidasAtivas ?? 0 }}
                     </div>
-                    <div class="mt-1 text-xs text-gray-400">Regra: <code>active = 0</code></div>
+                    <div class="mt-1 text-xs text-gray-400">Regra: <code>active = 1</code></div>
                 </div>
 
-                {{-- Produtos Esgotados (geral, stock ≤ 10) --}}
+                {{-- Bebidas em alerta (inativas ou estoque baixo) --}}
                 <div class="bg-white overflow-hidden shadow-sm rounded-2xl p-5">
-                    <div class="text-sm text-gray-500">Produtos Esgotados</div>
+                    <div class="text-sm text-gray-500">Bebidas em Alerta</div>
                     <div class="mt-2 text-3xl font-bold">
-                        {{ $qtdProdutosEsgotados ?? 0 }}
+                        {{ $qtdBebidasEmAlerta ?? 0 }}
                     </div>
-                    <div class="mt-1 text-xs text-gray-400">Regra: <code>stock &le; 10</code> (independente de <code>active</code>)</div>
+                    <div class="mt-1 text-xs text-gray-400">Regra: <code>active = 0</code> e, quando houver coluna de estoque, <code>stock &le; 10</code>.</div>
                 </div>
 
                 {{-- SAC em Aberto --}}
@@ -118,16 +118,16 @@
                 </div>
             </div>
 
-            {{-- Lista: Produtos esgotados na vitrine (active = 0 OU stock ≤ 10) --}}
+            {{-- Lista: Bebidas em alerta na vitrine --}}
             <div class="bg-white overflow-hidden shadow-sm rounded-2xl">
                 <div class="p-5 border-b">
-                    <h3 class="text-lg font-semibold">Produtos Esgotados na Vitrine</h3>
+                    <h3 class="text-lg font-semibold">Bebidas em Alerta na Vitrine</h3>
 
                 </div>
 
                 <div class="p-5 overflow-x-auto">
-                    @if(empty($produtosEsgotados) || $produtosEsgotados->isEmpty())
-                        <div class="text-sm text-green-700">Nenhum produto para alertar na vitrine. 🎉</div>
+                    @if(empty($bebidasEmAlerta) || $bebidasEmAlerta->isEmpty())
+                        <div class="text-sm text-green-700">Nenhuma bebida para alertar na vitrine. 🎉</div>
                     @else
                         <table class="min-w-full text-sm">
                             <thead>
@@ -141,7 +141,7 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y">
-                                @foreach($produtosEsgotados as $p)
+                                @foreach($bebidasEmAlerta as $p)
                                     <tr>
                                         <td class="py-2 pr-4 font-medium">{{ $p['id'] ?? '—' }}</td>
                                         <td class="py-2 pr-4">{{ $p['sku'] ?? '—' }}</td>

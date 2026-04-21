@@ -24,18 +24,23 @@ class DashboardDomain
 
     /**
      * @param object $row
-     * @return array{id:int,sku:mixed,name:string,stock:int,price:float,active:int,motivo:string}
+     * @return array{id:int,sku:mixed,name:string,stock:?int,price:float,active:int,motivo:string}
      */
-    public function mapProdutoEsgotadoRow(object $row): array
+    public function mapBebidaEmAlertaRow(object $row): array
     {
         $isInactive = (int) ($row->active ?? 0) === 0;
-        $stock = (int) ($row->stock ?? 0);
+        $rawStock = $row->stock ?? null;
+        $stock = is_numeric($rawStock) ? (int) $rawStock : null;
 
-        $motivo = $isInactive && $stock <= 10
-            ? 'inativo & estoque baixo'
-            : ($isInactive
-                ? 'inativo'
-                : ($stock <= 0 ? 'sem estoque' : 'estoque baixo'));
+        if ($stock === null) {
+            $motivo = $isInactive ? 'inativa' : 'estoque não informado';
+        } else {
+            $motivo = $isInactive && $stock <= 10
+                ? 'inativa & estoque baixo'
+                : ($isInactive
+                    ? 'inativa'
+                    : ($stock <= 0 ? 'sem estoque' : 'estoque baixo'));
+        }
 
         return [
             'id' => (int) $row->id,
