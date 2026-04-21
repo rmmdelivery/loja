@@ -6,7 +6,7 @@
                     Editar produto
                 </h2>
                 <p class="mt-0.5 text-[10px] sm:text-xs text-gray-500">
-                    resources\views\adm\produtos\edit.blade.php
+                    resources\views\adm\produtos\edit.blade.php celto
                 </p>
             </div>
 
@@ -73,9 +73,11 @@
                             class="space-y-4"
                         >
                             @csrf @method('PUT')
-                            <div class="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-3">
-                                {{-- Coluna esquerda: campos --}}
-                                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:col-span-2">
+                            <section class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm sm:rounded-lg">
+                                <div class="px-4 py-4 sm:px-5 sm:py-5">
+                                    <div class="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-3">
+                                        {{-- Coluna esquerda: campos --}}
+                                        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:col-span-2">
                                     {{-- Nome --}}
                                     <div class="md:col-span-2">
                                         <x-input-label value="Nome do produto" />
@@ -271,52 +273,54 @@
                                             </label>
                                         </div>
                                         <x-input-error :messages="$errors->get('active')" class="mt-2" />
+                                            </div>
+                                        </div>
+
+                                            {{-- Coluna direita: imagem/preview --}}
+                                            <div class="lg:pl-2">
+                                                <div class="rounded-lg border border-dashed border-gray-300 p-3 lg:sticky lg:top-4">
+                                                    <div class="aspect-square w-full overflow-hidden rounded-lg bg-gray-100">
+                                                        <img
+                                                            id="product_image_preview"
+                                                            src="{{ old('image_url', $product->cover_url) ?: 'https://picsum.photos/seed/placeholder/640/640' }}"
+                                                            alt="Pré-visualização"
+                                                            class="h-full w-full object-cover"
+                                                            loading="lazy"
+                                                        >
+                                                    </div>
+
+                                                    <div class="mt-3">
+                                                        <x-input-label value="Upload de imagem" />
+                                                        <input
+                                                            id="product_image_file"
+                                                            type="file"
+                                                            name="image"
+                                                            accept="image/*"
+                                                            class="mt-1 block w-full text-sm file:mr-3 file:rounded-md file:border file:border-gray-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium hover:file:bg-gray-50"
+                                                        >
+                                                        <x-input-error :messages="$errors->get('image')" class="mt-2" />
+                                                    </div>
+
+                                                    <div class="mt-3">
+                                                        <x-input-label value="ou URL da imagem" />
+                                                        <x-text-input
+                                                            id="product_image_url"
+                                                            name="image_url"
+                                                            :value="old('image_url', $product->image_url)"
+                                                            type="url"
+                                                            class="mt-1 block w-full"
+                                                            placeholder="https://..."
+                                                            autocomplete="off"
+                                                        />
+                                                        <x-input-error :messages="$errors->get('image_url')" class="mt-2" />
+                                                    </div>
+                                                </div>
+                                        </div>
                                     </div>
                                 </div>
+                                </section>
 
-                                {{-- Coluna direita: imagem/preview --}}
-                                <div class="lg:pl-2">
-                                    <div class="rounded-lg border border-dashed border-gray-300 p-3 lg:sticky lg:top-4">
-                                        <div class="aspect-square w-full overflow-hidden rounded-lg bg-gray-100">
-                                            <img
-                                                id="product_image_preview"
-                                                src="{{ old('image_url', $product->cover_url) ?: 'https://picsum.photos/seed/placeholder/640/640' }}"
-                                                alt="Pré-visualização"
-                                                class="h-full w-full object-cover"
-                                                loading="lazy"
-                                            >
-                                        </div>
-
-                                        <div class="mt-3">
-                                            <x-input-label value="Upload de imagem" />
-                                            <input
-                                                id="product_image_file"
-                                                type="file"
-                                                name="image"
-                                                accept="image/*"
-                                                class="mt-1 block w-full text-sm file:mr-3 file:rounded-md file:border file:border-gray-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium hover:file:bg-gray-50"
-                                            >
-                                            <x-input-error :messages="$errors->get('image')" class="mt-2" />
-                                        </div>
-
-                                        <div class="mt-3">
-                                            <x-input-label value="ou URL da imagem" />
-                                            <x-text-input
-                                                id="product_image_url"
-                                                name="image_url"
-                                                :value="old('image_url', $product->image_url)"
-                                                type="url"
-                                                class="mt-1 block w-full"
-                                                placeholder="https://..."
-                                                autocomplete="off"
-                                            />
-                                            <x-input-error :messages="$errors->get('image_url')" class="mt-2" />
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="flex flex-col gap-2 xs:flex-row xs:items-center">
+                                <div class="relative z-10 flex flex-col gap-2 border-t border-transparent bg-white pt-2 xs:flex-row xs:items-center">
                                 <x-primary-button class="w-full justify-center xs:w-auto">Salvar alterações</x-primary-button>
                                 <a href="{{ route('adm.produtos.index', absolute: false) }}"
                                    class="inline-flex w-full justify-center rounded-md border px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 xs:w-auto">
