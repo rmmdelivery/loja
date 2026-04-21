@@ -6,13 +6,6 @@
                 <h2 class="truncate font-semibold text-lg sm:text-xl text-gray-800 leading-tight">Pedidos da loja</h2>
                 <h6 class="mt-0.5 text-[10px] sm:text-xs text-gray-500">resources/views/gerente/orders/index.blade.php</h6>
             </div>
-            <form method="POST" action="{{ route('gerente.pedidos.reconcile') }}" onsubmit="const button=this.querySelector('[data-reconcile-button]'); const idle=this.querySelector('[data-reconcile-idle]'); const busy=this.querySelector('[data-reconcile-busy]'); if(button){button.disabled=true; button.classList.add('opacity-70','cursor-wait');} if(idle){idle.classList.add('hidden');} if(busy){busy.classList.remove('hidden');}">
-                @csrf
-                <x-secondary-button class="w-full justify-center text-xs sm:text-sm" data-reconcile-button>
-                    <span data-reconcile-idle>Reconciliar pagamentos</span>
-                    <span data-reconcile-busy class="hidden">Reconciliando...</span>
-                </x-secondary-button>
-            </form>
         </div>
     </x-slot>
 
@@ -69,9 +62,19 @@
                         </p>
                     </div>
 
-                    <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $palette['badge'] }}">
-                        {{ $report['status_label'] ?? 'Aguardando execução' }}
-                    </span>
+                    <div class="flex w-full flex-col items-start gap-2 sm:w-auto sm:items-end">
+                        <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $palette['badge'] }}">
+                            {{ $report['status_label'] ?? 'Aguardando execução' }}
+                        </span>
+
+                        <form method="POST" action="{{ route('gerente.pedidos.reconcile') }}" onsubmit="const button=this.querySelector('[data-reconcile-button]'); const idle=this.querySelector('[data-reconcile-idle]'); const busy=this.querySelector('[data-reconcile-busy]'); if(button){button.disabled=true; button.classList.add('opacity-70','cursor-wait');} if(idle){idle.classList.add('hidden');} if(busy){busy.classList.remove('hidden');}">
+                            @csrf
+                            <x-secondary-button type="submit" class="w-full justify-center text-xs sm:w-auto sm:text-sm" data-reconcile-button>
+                                <span data-reconcile-idle>Reconciliar pagamentos</span>
+                                <span data-reconcile-busy class="hidden">Reconciliando...</span>
+                            </x-secondary-button>
+                        </form>
+                    </div>
                 </div>
 
                 @if ($report)

@@ -27,7 +27,7 @@ class ManagerUserService
             })
             ->when(
                 in_array($role, [User::ROLE_CLIENTE, User::ROLE_ADM, User::ROLE_GERENTE], true),
-                fn ($query) => $query->where('role', $role)
+                fn($query) => $query->where('role', $role)
             )
             ->orderByDesc('id')
             ->paginate(12)
@@ -66,11 +66,19 @@ class ManagerUserService
      */
     public function createInternalAdmin(User $actor, array $data, int $organizationId, int $unitId): User
     {
+        $cpfCnpj = trim((string) ($data['cpf_cnpj'] ?? ''));
+
+        if ($cpfCnpj === '') {
+            $cpfCnpj = preg_replace('/\D+/', '', (string) microtime(true)) ?: (string) now()->timestamp;
+        }
+
+        $rawPassword = (string) ($data['password'] ?? $cpfCnpj);
+
         $user = User::query()->create([
             'name' => $data['name'],
             'email' => $data['email'],
-            'cpf_cnpj' => $data['cpf_cnpj'],
-            'password' => Hash::make($data['cpf_cnpj']),
+            'cpf_cnpj' => $cpfCnpj,
+            'password' => Hash::make($rawPassword),
             'must_change_password' => true,
             'role' => User::ROLE_ADM,
             'organization_id' => $organizationId,

@@ -4,13 +4,13 @@ namespace App\Services;
 
 use App\Models\Address;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use RuntimeException;
 
 class AddressService
 {
     public function __construct(
         private readonly GeocodingService $geocodingService
-    ) {
-    }
+    ) {}
 
     public function listByUser(int $userId): LengthAwarePaginator
     {
@@ -57,14 +57,18 @@ class AddressService
      */
     private function appendCoordinates(array $data): array
     {
-        $coordinates = $this->geocodingService->geocode([
-            'cep' => (string) ($data['cep'] ?? ''),
-            'logradouro' => (string) ($data['logradouro'] ?? ''),
-            'numero' => (string) ($data['numero'] ?? ''),
-            'bairro' => (string) ($data['bairro'] ?? ''),
-            'cidade' => (string) ($data['cidade'] ?? ''),
-            'estado' => (string) ($data['estado'] ?? ''),
-        ]);
+        try {
+            $coordinates = $this->geocodingService->geocode([
+                'cep' => (string) ($data['cep'] ?? ''),
+                'logradouro' => (string) ($data['logradouro'] ?? ''),
+                'numero' => (string) ($data['numero'] ?? ''),
+                'bairro' => (string) ($data['bairro'] ?? ''),
+                'cidade' => (string) ($data['cidade'] ?? ''),
+                'estado' => (string) ($data['estado'] ?? ''),
+            ]);
+        } catch (RuntimeException) {
+            return $data;
+        }
 
         return array_merge($data, $coordinates);
     }

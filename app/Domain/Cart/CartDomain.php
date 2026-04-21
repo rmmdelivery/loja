@@ -5,8 +5,8 @@ namespace App\Domain\Cart;
 final class CartDomain
 {
     /**
-        * @param array<int|string, array{id:int|string,name:string,price:float,image:?string,qty:int,type?:string}> $items
-        * @return array{items: array<int|string, array{id:int|string,name:string,price:float,image:?string,qty:int,type?:string}>, subtotal: float, count: int}
+     * @param array<int|string, array{id:int|string,name:string,price:float,image:?string,qty:int,type?:string}> $items
+     * @return array{items: array<int|string, array{id:int|string,name:string,price:float,image:?string,qty:int,type?:string}>, subtotal: float, count: int}
      */
     public function recalculate(array $items): array
     {
@@ -40,6 +40,12 @@ final class CartDomain
 
     public function applyStockLimit(int $qty, ?int $stock): int
     {
-        return max(0, $qty);
+        $normalizedQty = max(0, $qty);
+
+        if ($stock === null) {
+            return $normalizedQty;
+        }
+
+        return min($normalizedQty, max(0, $stock));
     }
 }

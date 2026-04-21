@@ -112,6 +112,14 @@ class AuthenticatedSessionController extends Controller
         $canonicalHost = strtolower("{$organizationSlug}_{$unitSlug}.{$baseDomain}");
         $currentHost = strtolower((string) $request->getHost());
 
+        // Se o login ocorreu em host de outra unidade da mesma organização,
+        // preserva o host atual para evitar troca forçada para matriz.
+        $currentHostTenant = $this->extractTenantFromHost($currentHost);
+
+        if (($currentHostTenant['organization_slug'] ?? null) === $organizationSlug) {
+            return $safeTarget;
+        }
+
         if ($currentHost === $canonicalHost) {
             return $safeTarget;
         }
@@ -128,5 +136,45 @@ class AuthenticatedSessionController extends Controller
         }
 
         return "{$scheme}://{$canonicalHost}{$portSuffix}{$path}";
+    }
+
+    /**
+     * @return array{organization_slug:?string,unit_slug:?string}
+     */
+    private function extractTenantFromHost(string $host): array
+    {
+        $normalizedHost = strtolower(trim($host));
+
+        $baseDomains = collect(config('tenancy.domains', []))
+            ->flatten()
+            ->map(static fn($domain) => strtolower(trim((string) $domain)))
+            ->filter()
+            ->values()
+            ->all();
+
+        $subdomain = null;
+
+        foreach ($baseDomains as $baseDomain) {
+            $suffix = '.' . $baseDomain;
+
+            if (str_ends_with($normalizedHost, $suffix)) {
+                $subdomain = substr($normalizedHost, 0, -strlen($suffix));
+                break;
+            }
+        }
+
+        if (! is_string($subdomain) || ! str_contains($subdomain, '_')) {
+            return [
+                'organization_slug' => null,
+                'unit_slug' => null,
+            ];
+        }
+
+        [$organizationSlug, $unitSlug] = explode('_', $subdomain, 2);
+
+        return [
+            'organization_slug' => $organizationSlug !== '' ? $organizationSlug : null,
+            'unit_slug' => $unitSlug !== '' ? $unitSlug : null,
+        ];
     }
 }

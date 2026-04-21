@@ -13,7 +13,6 @@ use App\Services\AdminProductService;
 use App\Services\CatalogSetupService;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -23,9 +22,7 @@ class ProductController extends Controller
     public function __construct(
         private readonly AdminProductService $adminProductService,
         private readonly CatalogSetupService $catalogSetupService,
-    )
-    {
-    }
+    ) {}
 
     public function index(Request $request, TenantContext $tenantContext): View
     {
@@ -52,7 +49,7 @@ class ProductController extends Controller
         $data = $request->safe()->except(['sizes', 'extras', 'extra_category_ids']);
         $sizes = $this->normalizeSizes($request->input('sizes', []));
         $extras = (array) $request->input('extras', []);
-        $extraCategoryIds = array_values(array_map(static fn ($value): int => (int) $value, (array) $request->input('extra_category_ids', [])));
+        $extraCategoryIds = array_values(array_map(static fn($value): int => (int) $value, (array) $request->input('extra_category_ids', [])));
 
         try {
             $product = $this->adminProductService->create(
@@ -121,7 +118,7 @@ class ProductController extends Controller
     public function storeAdditionals(StoreProductAdditionalRequest $request, TenantContext $tenantContext): \Symfony\Component\HttpFoundation\Response
     {
         $extras = (array) $request->input('extras', []);
-        $extraCategoryIds = array_values(array_map(static fn ($value): int => (int) $value, (array) $request->input('extra_category_ids', [])));
+        $extraCategoryIds = array_values(array_map(static fn($value): int => (int) $value, (array) $request->input('extra_category_ids', [])));
 
         try {
             $this->adminProductService->storeAdditionals(
@@ -134,7 +131,7 @@ class ProductController extends Controller
             $submissionReport = $this->buildSubmissionReport($request, $tenantContext, 'sucesso', [
                 'additionals' => [
                     'catalog_class_ids' => $extraCategoryIds,
-                    'total_rows' => collect($extras)->sum(static fn ($rows) => is_array($rows) ? count($rows) : 0),
+                    'total_rows' => collect($extras)->sum(static fn($rows) => is_array($rows) ? count($rows) : 0),
                 ],
             ]);
 
@@ -197,7 +194,7 @@ class ProductController extends Controller
                 $query->where('slug', '!=', 'bebidas');
             })
             ->with([
-                'subclasses' => fn ($query) => $query->where('active', true)->orderBy('sort_order')->orderBy('name'),
+                'subclasses' => fn($query) => $query->where('active', true)->orderBy('sort_order')->orderBy('name'),
             ])
             ->orderBy('sort_order')
             ->orderBy('name')
@@ -206,7 +203,7 @@ class ProductController extends Controller
         $sizePrices = $produto->sizes()
             ->where('active', true)
             ->pluck('price', 'slug')
-            ->map(fn ($price) => (string) $price)
+            ->map(fn($price) => (string) $price)
             ->toArray();
 
         return view('adm.produtos.edit', [
@@ -314,7 +311,7 @@ class ProductController extends Controller
             ->where('active', true)
             ->where('slug', '!=', 'bebidas')
             ->with([
-                'subclasses' => fn ($query) => $query->where('active', true)->orderBy('sort_order')->orderBy('name'),
+                'subclasses' => fn($query) => $query->where('active', true)->orderBy('sort_order')->orderBy('name'),
             ])
             ->orderBy('sort_order')
             ->orderBy('name')
@@ -327,7 +324,7 @@ class ProductController extends Controller
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get(['catalog_class_id', 'name', 'price'])
-            ->groupBy(fn (ProductAdditional $additional): string => (string) $additional->catalog_class_id)
+            ->groupBy(fn(ProductAdditional $additional): string => (string) $additional->catalog_class_id)
             ->map(static function ($items): array {
                 return $items->map(static function (ProductAdditional $additional): array {
                     return [
@@ -374,7 +371,7 @@ class ProductController extends Controller
         ];
 
         try {
-            DB::connection()->getPdo();
+            Product::query()->getConnection()->getPdo();
             $databaseStatus['reachable'] = true;
         } catch (\Throwable $databaseException) {
             $databaseStatus['ping_error'] = $databaseException->getMessage();

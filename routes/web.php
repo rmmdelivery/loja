@@ -184,6 +184,20 @@ Route::get('/', function (TenantContext $tenantContext, CartService $cartService
         return $sections->values();
     })->values();
 
+    $uncategorizedProducts = $produtos
+        ->whereNull('catalog_class_id')
+        ->values();
+
+    if ($uncategorizedProducts->isNotEmpty()) {
+        $feedSections->prepend([
+            'category_id' => 'sem-categoria',
+            'category_name' => 'Destaques',
+            'subclass_name' => 'Produtos',
+            'kind' => 'product',
+            'items' => $uncategorizedProducts,
+        ]);
+    }
+
     if ($bebidas->isNotEmpty()) {
         $feedSections->push([
             'category_id' => 'bebidas',
@@ -330,6 +344,20 @@ Route::get('/welcome', function (TenantContext $tenantContext, CartService $cart
 
         return $sections->values();
     })->values();
+
+    $uncategorizedProducts = $produtos
+        ->whereNull('catalog_class_id')
+        ->values();
+
+    if ($uncategorizedProducts->isNotEmpty()) {
+        $feedSections->prepend([
+            'category_id' => 'sem-categoria',
+            'category_name' => 'Destaques',
+            'subclass_name' => 'Produtos',
+            'kind' => 'product',
+            'items' => $uncategorizedProducts,
+        ]);
+    }
 
     if ($bebidas->isNotEmpty()) {
         $feedSections->push([

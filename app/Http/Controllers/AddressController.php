@@ -7,14 +7,11 @@ use App\Http\Requests\Address\UpdateAddressRequest;
 use App\Models\Address;
 use App\Services\AddressService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 class AddressController extends Controller
 {
-    public function __construct(private readonly AddressService $addressService)
-    {
-    }
+    public function __construct(private readonly AddressService $addressService) {}
 
     public function index(Request $request)
     {
@@ -42,7 +39,7 @@ class AddressController extends Controller
         $isPreferred = ! $isAlternative && (bool) ($data['is_preferred'] ?? true);
 
         try {
-            DB::transaction(function () use ($request, $data, $phoneDigits, $isAlternative, $isPreferred) {
+            Address::query()->getConnection()->transaction(function () use ($request, $data, $phoneDigits, $isAlternative, $isPreferred) {
                 if ($isPreferred && $phoneDigits !== '') {
                     Address::query()
                         ->where('organization_id', $request->user()->organization_id)
@@ -86,7 +83,7 @@ class AddressController extends Controller
         $isPreferred = ! $isAlternative && (bool) ($data['is_preferred'] ?? true);
 
         try {
-            DB::transaction(function () use ($request, $endereco, $data, $phoneDigits, $isAlternative, $isPreferred) {
+            Address::query()->getConnection()->transaction(function () use ($request, $endereco, $data, $phoneDigits, $isAlternative, $isPreferred) {
                 if ($isPreferred && $phoneDigits !== '') {
                     Address::query()
                         ->where('organization_id', $request->user()->organization_id)
