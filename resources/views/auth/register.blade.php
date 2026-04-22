@@ -33,7 +33,7 @@
         <!-- Organization Slug -->
         <div class="mt-4">
             <x-input-label for="organization_slug" :value="__('Slug de Acesso')" />
-            <x-text-input id="organization_slug" class="block mt-1 w-full" type="text" name="organization_slug" :value="old('organization_slug')" required autocomplete="off" />
+            <x-text-input id="organization_slug" class="block mt-1 w-full" type="text" name="organization_slug" :value="old('organization_slug')" required autocomplete="off" autocapitalize="none" spellcheck="false" />
             <p class="text-xs text-gray-500 mt-1">{{ __('Apenas letras, números e hífens. Será usado na URL principal da loja e da matriz: slug.ebdsystem.com.br') }}</p>
             <x-input-error :messages="$errors->get('organization_slug')" class="mt-2" />
         </div>
@@ -75,6 +75,7 @@
     <script>
         (() => {
             const field = document.getElementById('cpf_cnpj');
+            const slugField = document.getElementById('organization_slug');
             if (!field) return;
 
             const onlyDigits = (value) => value.replace(/\D+/g, '');
@@ -117,6 +118,10 @@
                     event.preventDefault();
                     field.reportValidity();
                 }
+            });
+
+            slugField?.addEventListener('input', () => {
+                slugField.value = slugField.value.toLowerCase();
             });
         })();
     </script>

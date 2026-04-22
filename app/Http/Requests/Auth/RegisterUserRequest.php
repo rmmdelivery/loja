@@ -7,6 +7,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Rules\CpfCnpj;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
 
@@ -49,9 +50,11 @@ class RegisterUserRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $digits = preg_replace('/\D+/', '', (string) $this->input('cpf_cnpj'));
+        $organizationSlug = Str::lower(trim((string) $this->input('organization_slug')));
 
         $this->merge([
             'cpf_cnpj' => $digits,
+            'organization_slug' => $organizationSlug,
         ]);
     }
 }
