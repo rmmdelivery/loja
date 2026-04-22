@@ -262,7 +262,6 @@ export function initWelcomePage() {
     return [
       option.sliceCount ? `${option.sliceCount} fatias` : '',
       option.diameterCm ? `${option.diameterCm} cm` : '',
-      option.flavorsAllowed ? `${option.flavorsAllowed} sabores` : '',
     ].filter(Boolean).join(' • ');
   }
 

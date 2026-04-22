@@ -179,6 +179,12 @@
                     },
                     extras: @js($normalizedExtras),
                     pizzaSizes: @js($normalizedPizzaSizes),
+                    init() {
+                        this.pizzaSizes = this.pizzaSizes.map((size) => ({
+                            ...size,
+                            locked: String(size.price || '').trim() !== '',
+                        }));
+                    },
                     get isPizzaSelected() {
                         const slug = this.classSlugById[this.catalogClassId] ?? '';
                         return slug === 'pizza' || slug === 'pizzas';
@@ -210,8 +216,14 @@
                     removeExtra(category, index) {
                         this.extras[category].splice(index, 1);
                     },
-                    removePizzaSize(index) {
-                        this.pizzaSizes.splice(index, 1);
+                    unlockPizzaSize(index) {
+                        const current = this.pizzaSizes[index];
+
+                        if (!current) {
+                            return;
+                        }
+
+                        this.pizzaSizes[index].locked = false;
                     },
                     categoryLabel(category) {
                         return this.categoryOptions.find((option) => option.value === category)?.label ?? category;
@@ -252,7 +264,7 @@
                             <div class="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-3">
                                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:col-span-2">
                                     <div class="md:col-span-2">
-                                        <x-input-label value="Nome do produto" />
+                                        <x-input-label for="product_name" value="Nome do produto" />
                                         <x-text-input
                                             id="product_name"
                                             name="name"
@@ -267,7 +279,7 @@
                                     </div>
 
                                     <div>
-                                        <x-input-label value="SKU" />
+                                        <x-input-label for="product_sku" value="SKU" />
                                         <x-text-input
                                             id="product_sku"
                                             name="sku"
@@ -283,7 +295,7 @@
 
                                     <div>
                                         <div class="flex items-center justify-between gap-3">
-                                            <x-input-label value="Classe" />
+                                            <x-input-label for="catalog_class_id" value="Classe" />
                                             <a href="{{ route('adm.catalogo.estrutura.index', absolute: false) }}#nova-classe"
                                                class="inline-flex items-center rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">
                                                 Cadastrar classe
@@ -312,7 +324,7 @@
 
                                     <div>
                                         <div class="flex items-center justify-between gap-3">
-                                            <x-input-label value="Subclasse" />
+                                            <x-input-label for="catalog_subclass_id" value="Subclasse" />
                                             <a href="{{ route('adm.catalogo.estrutura.index', absolute: false) }}#nova-subclasse"
                                                class="inline-flex items-center rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">
                                                 Cadastrar subclasse
@@ -340,7 +352,7 @@
                                     </div>
 
                                     <div>
-                                        <x-input-label value="Preço de venda (R$)" />
+                                        <x-input-label for="product_price" value="Preço de venda (R$)" />
                                         <x-text-input
                                             id="product_price"
                                             name="price"
@@ -357,7 +369,7 @@
                                     </div>
 
                                     <div>
-                                        <x-input-label value="Custo (R$) — não aparece na vitrine" />
+                                        <x-input-label for="product_cost_price" value="Custo (R$) — não aparece na vitrine" />
                                         <x-text-input
                                             id="product_cost_price"
                                             name="cost_price"
@@ -380,7 +392,7 @@
                                     </div>
 
                                     <div class="md:col-span-2">
-                                        <x-input-label value="Descrição" />
+                                        <x-input-label for="product_description" value="Descrição" />
                                         <textarea
                                             id="product_description"
                                             name="description"
@@ -402,31 +414,38 @@
 
                                             <x-input-error :messages="$errors->get('sizes')" class="mt-2" />
 
-                                            <ol class="mt-3 space-y-2 text-sm text-gray-700">
+                                            <ol class="mt-3 grid grid-cols-1 gap-2 text-sm text-gray-700 md:grid-cols-2 xl:grid-cols-3">
                                                 <template x-if="pizzaSizes.length === 0">
-                                                    <li class="rounded-md border border-dashed border-amber-200 px-3 py-2 text-amber-800">
+                                                    <li class="rounded-md border border-dashed border-amber-200 px-3 py-2 text-amber-800 md:col-span-2 xl:col-span-3">
                                                         Nenhum tamanho cadastrado ainda.
                                                     </li>
                                                 </template>
 
                                                 <template x-for="(size, index) in pizzaSizes" :key="`pizza-size-${index}`">
-                                                    <li class="grid gap-3 rounded-md border border-amber-100 bg-white px-3 py-3 sm:grid-cols-[minmax(0,1fr)_180px_auto] sm:items-center">
-                                                        <div class="min-w-0">
-                                                            <p class="font-semibold text-gray-900" x-text="size.name || 'Sem nome'"></p>
+                                                    <li class="rounded-md border border-amber-100 bg-white px-3 py-3">
+                                                        <div class="flex items-start justify-between gap-2">
+                                                            <div class="min-w-0 flex-1">
+                                                                <p class="font-semibold text-gray-900" x-text="size.name || 'Sem nome'"></p>
+                                                            </div>
+
+                                                            <div class="w-24 shrink-0">
+                                                                <x-input-label x-bind:for="`pizza-size-price-${index}`" value="Valor em reais" class="sr-only" />
+                                                                <x-text-input x-bind:id="`pizza-size-price-${index}`" type="number" min="0" max="100" step="0.01" inputmode="decimal" class="block w-full" x-model="size.price" x-bind:readonly="size.locked" x-bind:class="size.locked ? 'bg-gray-50 text-gray-600' : ''" placeholder="100,00" />
+                                                            </div>
                                                         </div>
 
-                                                        <div>
-                                                            <x-input-label value="Reais (R$)" />
-                                                            <x-text-input type="number" min="0" step="0.01" inputmode="decimal" class="mt-1 block w-full" x-model="size.price" placeholder="0.00" />
+                                                        <div class="mt-2 text-right">
+                                                            <span
+                                                                role="button"
+                                                                tabindex="0"
+                                                                class="inline-flex cursor-pointer items-center text-xs font-semibold text-amber-900 underline underline-offset-2"
+                                                                @click="unlockPizzaSize(index)"
+                                                                @keydown.enter.prevent="unlockPizzaSize(index)"
+                                                                @keydown.space.prevent="unlockPizzaSize(index)"
+                                                            >
+                                                                Editar
+                                                            </span>
                                                         </div>
-
-                                                        <button
-                                                            type="button"
-                                                            class="inline-flex h-9 items-center justify-center rounded-md border border-gray-300 px-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                                                            @click="removePizzaSize(index)"
-                                                        >
-                                                            Remover
-                                                        </button>
                                                     </li>
                                                 </template>
                                             </ol>
@@ -466,7 +485,7 @@
                                         </div>
 
                                         <div class="mt-3">
-                                            <x-input-label value="Upload de imagem" />
+                                            <x-input-label for="product_image_file" value="Upload de imagem" />
                                             <input
                                                 id="product_image_file"
                                                 type="file"
@@ -478,7 +497,7 @@
                                         </div>
 
                                         <div class="mt-3">
-                                            <x-input-label value="ou URL da imagem" />
+                                            <x-input-label for="product_image_url" value="ou URL da imagem" />
                                             <x-text-input
                                                 id="product_image_url"
                                                 name="image_url"
@@ -538,8 +557,9 @@
                             <div class="space-y-4">
                                 <div class="grid grid-cols-1 gap-3 xl:grid-cols-[220px_minmax(0,1fr)] xl:items-center">
                                     <div>
-                                        <x-input-label value="Selecione" />
+                                        <x-input-label for="extra_category_select" value="Selecione" />
                                         <select
+                                            id="extra_category_select"
                                             x-model="extraCategory"
                                             class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0"
                                             x-bind:disabled="categoryOptions.length === 0"
@@ -552,10 +572,11 @@
                                     </div>
 
                                     <div>
-                                        <x-input-label value="Adicionar item" />
+                                        <x-input-label for="extra_name_input" value="Adicionar item" />
                                         <div class="mt-1 flex flex-wrap items-center gap-2 xl:flex-nowrap">
                                             <span class="shrink-0 text-sm text-gray-600">Nome do adicional:</span>
                                             <x-text-input
+                                                id="extra_name_input"
                                                 type="text"
                                                 maxlength="20"
                                                 class="block min-w-0 flex-1"
@@ -565,6 +586,7 @@
 
                                             <span class="shrink-0 text-sm text-gray-600">Valor:</span>
                                             <x-text-input
+                                                id="extra_price_input"
                                                 type="number"
                                                 min="0"
                                                 max="999"

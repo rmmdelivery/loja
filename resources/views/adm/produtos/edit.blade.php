@@ -85,6 +85,34 @@
                                 'price' => $price,
                             ];
                         }, $oldPizzaSizes)));
+
+                        $normalizedGlobalPizzaSizes = collect($globalPizzaSizes ?? [])
+                            ->filter(static fn($row): bool => is_array($row))
+                            ->map(static function (array $row): array {
+                                return [
+                                    'name' => trim((string) ($row['name'] ?? '')),
+                                    'slice_count' => trim((string) ($row['slice_count'] ?? '')),
+                                    'diameter_cm' => trim((string) ($row['diameter_cm'] ?? '')),
+                                    'flavors_allowed' => trim((string) ($row['flavors_allowed'] ?? '')),
+                                    'price' => trim((string) ($row['price'] ?? '')),
+                                ];
+                            })
+                            ->filter(static function (array $row): bool {
+                                return $row['name'] !== ''
+                                    && $row['slice_count'] !== ''
+                                    && $row['diameter_cm'] !== ''
+                                    && $row['flavors_allowed'] !== '';
+                            })
+                            ->values()
+                            ->all();
+
+                        if ($normalizedPizzaSizes === []) {
+                            $normalizedPizzaSizes = $normalizedGlobalPizzaSizes;
+                        }
+
+                        $classSlugById = collect($classes ?? [])
+                            ->mapWithKeys(static fn($class): array => [(string) $class->id => (string) $class->slug])
+                            ->all();
                     @endphp
 
                     <div
@@ -93,59 +121,33 @@
                             sku:  @js(old('sku',  $product->sku)),
                             price: @js((string) old('price', $product->price)),
                             cost:  @js((string) old('cost_price', $product->cost_price)),
+                            catalogClassId: @js((string) old('catalog_class_id', $product->catalog_class_id)),
+                            classSlugById: @js($classSlugById),
                             pizzaSizes: @js($normalizedPizzaSizes),
-                            pizzaSizeDraft: {
-                                name: '',
-                                slice_count: '',
-                                diameter_cm: '',
-                                flavors_allowed: '',
-                                price: '',
+                            init() {
+                                this.pizzaSizes = this.pizzaSizes.map((size) => ({
+                                    ...size,
+                                    locked: String(size.price || '').trim() !== '',
+                                }));
                             },
-                            pizzaSizeError: '',
+                            get isPizzaSelected() {
+                                const slug = this.classSlugById[this.catalogClassId] ?? '';
+                                return slug === 'pizza' || slug === 'pizzas';
+                            },
                             get margin() {
                                 const p = parseFloat(this.price) || 0;
                                 const c = parseFloat(this.cost) || 0;
                                 if (p <= 0) return 0;
                                 return Math.max(0, ((p - c) / p) * 100).toFixed(2);
                             },
-                            addPizzaSize() {
-                                const size = {
-                                    name: this.pizzaSizeDraft.name.trim(),
-                                    slice_count: String(this.pizzaSizeDraft.slice_count || '').trim(),
-                                    diameter_cm: String(this.pizzaSizeDraft.diameter_cm || '').trim(),
-                                    flavors_allowed: String(this.pizzaSizeDraft.flavors_allowed || '').trim(),
-                                    price: String(this.pizzaSizeDraft.price || '').trim(),
-                                };
+                            unlockPizzaSize(index) {
+                                const current = this.pizzaSizes[index];
 
-                                if (Object.values(size).every((value) => value === '')) {
-                                    this.pizzaSizeError = '';
+                                if (!current) {
                                     return;
                                 }
 
-                                if (Object.values(size).some((value) => value === '')) {
-                                    this.pizzaSizeError = 'Preencha nome, fatias, centimetros, sabores e preco antes de adicionar.';
-                                    return;
-                                }
-
-                                this.pizzaSizes.push(size);
-                                this.pizzaSizeDraft = {
-                                    name: '',
-                                    slice_count: '',
-                                    diameter_cm: '',
-                                    flavors_allowed: '',
-                                    price: '',
-                                };
-                                this.pizzaSizeError = '';
-                            },
-                            removePizzaSize(index) {
-                                this.pizzaSizes.splice(index, 1);
-                            },
-                            pizzaSizeSummary(size) {
-                                return [
-                                    size.slice_count ? `${size.slice_count} fatias` : '',
-                                    size.diameter_cm ? `${size.diameter_cm} cm` : '',
-                                    size.flavors_allowed ? `${size.flavors_allowed} sabores` : '',
-                                ].filter(Boolean).join(' • ');
+                                this.pizzaSizes[index].locked = false;
                             }
                         }"
                     >
@@ -163,8 +165,9 @@
                                         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:col-span-2">
                                     {{-- Nome --}}
                                     <div class="md:col-span-2">
-                                        <x-input-label value="Nome do produto" />
+                                        <x-input-label for="edit_product_name" value="Nome do produto" />
                                         <x-text-input
+                                            id="edit_product_name"
                                             name="name"
                                             x-model="name"
                                             :value="old('name', $product->name)"
@@ -178,8 +181,9 @@
 
                                     {{-- SKU --}}
                                     <div>
-                                        <x-input-label value="SKU (opcional)" />
+                                        <x-input-label for="edit_product_sku" value="SKU (opcional)" />
                                         <x-text-input
+                                            id="edit_product_sku"
                                             name="sku"
                                             x-model="sku"
                                             :value="old('sku', $product->sku)"
@@ -193,10 +197,11 @@
                                     </div>
 
                                     <div>
-                                        <x-input-label value="Classe" />
+                                        <x-input-label for="catalog_class_id" value="Classe" />
                                         <select
                                             id="catalog_class_id"
                                             name="catalog_class_id"
+                                            x-model="catalogClassId"
                                             class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0"
                                             required
                                         >
@@ -215,7 +220,7 @@
                                     </div>
 
                                     <div>
-                                        <x-input-label value="Subclasse" />
+                                        <x-input-label for="catalog_subclass_id" value="Subclasse" />
                                         <select
                                             id="catalog_subclass_id"
                                             name="catalog_subclass_id"
@@ -239,8 +244,9 @@
 
                                     {{-- Preço --}}
                                     <div>
-                                        <x-input-label value="Preço de venda (R$)" />
+                                        <x-input-label for="edit_product_price" value="Preço de venda (R$)" />
                                         <x-text-input
+                                            id="edit_product_price"
                                             name="price"
                                             x-model="price"
                                             :value="old('price', $product->price)"
@@ -256,8 +262,9 @@
 
                                     {{-- Custo --}}
                                     <div>
-                                        <x-input-label value="Custo (R$) — não aparece na vitrine" />
+                                        <x-input-label for="edit_product_cost_price" value="Custo (R$) — não aparece na vitrine" />
                                         <x-text-input
+                                            id="edit_product_cost_price"
                                             name="cost_price"
                                             x-model="cost"
                                             :value="old('cost_price', $product->cost_price)"
@@ -280,8 +287,9 @@
 
                                     {{-- Descrição --}}
                                     <div class="md:col-span-2">
-                                        <x-input-label value="Descrição" />
+                                        <x-input-label for="edit_product_description" value="Descrição" />
                                         <textarea
+                                            id="edit_product_description"
                                             name="description"
                                             rows="5"
                                             class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0"
@@ -289,7 +297,64 @@
                                         <x-input-error :messages="$errors->get('description')" class="mt-2" />
                                     </div>
 
-                                    <x-admin.pizza-size-manager />
+                                    <div class="md:col-span-2" x-show="isPizzaSelected" x-transition.opacity.duration.150ms>
+                                        <div id="pizza_sizes_box" class="rounded-lg border border-amber-200 bg-amber-50 p-3">
+                                            <div class="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
+                                                <div>
+                                                    <p class="text-sm font-medium text-amber-900">Tamanhos da pizza</p>
+                                                </div>
+                                                <span class="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-medium text-amber-900" x-text="`${pizzaSizes.length} tamanho(s)`"></span>
+                                            </div>
+
+                                            <x-input-error :messages="$errors->get('sizes')" class="mt-2" />
+
+                                            <ol class="mt-3 grid grid-cols-1 gap-2 text-sm text-gray-700 md:grid-cols-2 xl:grid-cols-3">
+                                                <template x-if="pizzaSizes.length === 0">
+                                                    <li class="rounded-md border border-dashed border-amber-200 px-3 py-2 text-amber-800 md:col-span-2 xl:col-span-3">
+                                                        Nenhum tamanho cadastrado ainda.
+                                                    </li>
+                                                </template>
+
+                                                <template x-for="(size, index) in pizzaSizes" :key="`pizza-size-${index}`">
+                                                    <li class="rounded-md border border-amber-100 bg-white px-3 py-3">
+                                                        <div class="flex items-start justify-between gap-2">
+                                                            <div class="min-w-0 flex-1">
+                                                                <p class="font-semibold text-gray-900" x-text="size.name || 'Sem nome'"></p>
+                                                            </div>
+
+                                                            <div class="w-24 shrink-0">
+                                                                <x-input-label x-bind:for="`edit-pizza-size-price-${index}`" value="Valor em reais" class="sr-only" />
+                                                                <x-text-input x-bind:id="`edit-pizza-size-price-${index}`" type="number" min="0" max="100" step="0.01" inputmode="decimal" class="block w-full" x-model="size.price" x-bind:readonly="size.locked" x-bind:class="size.locked ? 'bg-gray-50 text-gray-600' : ''" placeholder="100,00" />
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="mt-2 text-right">
+                                                            <span
+                                                                role="button"
+                                                                tabindex="0"
+                                                                class="inline-flex cursor-pointer items-center text-xs font-semibold text-amber-900 underline underline-offset-2"
+                                                                @click="unlockPizzaSize(index)"
+                                                                @keydown.enter.prevent="unlockPizzaSize(index)"
+                                                                @keydown.space.prevent="unlockPizzaSize(index)"
+                                                            >
+                                                                Editar
+                                                            </span>
+                                                        </div>
+                                                    </li>
+                                                </template>
+                                            </ol>
+
+                                            <template x-for="(size, index) in pizzaSizes" :key="`pizza-size-hidden-${index}`">
+                                                <div>
+                                                    <input type="hidden" :name="`sizes[${index}][name]`" :value="size.name">
+                                                    <input type="hidden" :name="`sizes[${index}][slice_count]`" :value="size.slice_count">
+                                                    <input type="hidden" :name="`sizes[${index}][diameter_cm]`" :value="size.diameter_cm">
+                                                    <input type="hidden" :name="`sizes[${index}][flavors_allowed]`" :value="size.flavors_allowed">
+                                                    <input type="hidden" :name="`sizes[${index}][price]`" :value="size.price">
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
 
                                     {{-- Status (Ativo / Inativo) --}}
                                     <div class="md:col-span-2">
@@ -326,7 +391,7 @@
                                                     </div>
 
                                                     <div class="mt-3">
-                                                        <x-input-label value="Upload de imagem" />
+                                                        <x-input-label for="product_image_file" value="Upload de imagem" />
                                                         <input
                                                             id="product_image_file"
                                                             type="file"
@@ -338,7 +403,7 @@
                                                     </div>
 
                                                     <div class="mt-3">
-                                                        <x-input-label value="ou URL da imagem" />
+                                                        <x-input-label for="product_image_url" value="ou URL da imagem" />
                                                         <x-text-input
                                                             id="product_image_url"
                                                             name="image_url"

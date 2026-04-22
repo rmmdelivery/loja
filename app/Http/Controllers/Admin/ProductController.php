@@ -215,10 +215,30 @@ class ProductController extends Controller
             })
             ->all();
 
+        $globalPizzaSizes = PizzaSizeTemplate::query()
+            ->where('organization_id', $organizationId)
+            ->where('unit_id', $unitId)
+            ->where('active', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->map(static function (PizzaSizeTemplate $size): array {
+                return [
+                    'name' => trim((string) $size->name),
+                    'slice_count' => $size->slice_count === null ? '' : (string) $size->slice_count,
+                    'diameter_cm' => $size->diameter_cm === null ? '' : number_format((float) $size->diameter_cm, 2, '.', ''),
+                    'flavors_allowed' => $size->flavors_allowed === null ? '' : (string) $size->flavors_allowed,
+                    'price' => '',
+                ];
+            })
+            ->values()
+            ->all();
+
         return view('adm.produtos.edit', [
             'product' => $produto,
             'classes' => $classes,
             'pizzaSizes' => $pizzaSizeRows,
+            'globalPizzaSizes' => $globalPizzaSizes,
         ]);
     }
 
