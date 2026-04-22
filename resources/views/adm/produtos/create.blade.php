@@ -399,8 +399,6 @@
                                         <x-input-error :messages="$errors->get('description')" class="mt-2" />
                                     </div>
 
-                                    <x-admin.pizza-size-manager />
-
                                     <div class="md:col-span-2">
                                         <label class="flex items-center gap-2">
                                             <input type="hidden" name="active" value="0">
