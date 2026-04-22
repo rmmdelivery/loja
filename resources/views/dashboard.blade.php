@@ -1,159 +1,206 @@
-{{-- resources/views/dashboard.blade.php --}}
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-900 leading-tight">
-            Dashboard
-        </h2>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+                <h2 class="text-base sm:text-lg font-bold text-gray-900 tracking-tight">KDS • Cozinha</h2>
+                <p class="text-xs text-gray-500">Operação em tempo real</p>
+            </div>
+
+            <a href="{{ route('adm.entrega.index') }}"
+               class="w-full sm:w-auto text-center inline-flex justify-center items-center rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600 transition">
+                Configuração de entrega
+            </a>
+        </div>
     </x-slot>
 
-    <div class="py-6">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+    <div class="py-3 sm:py-4" x-data="kds" x-cloak>
+        <script>
+            document.addEventListener('alpine:init', () => {
+                Alpine.data('kds', () => ({
+                    orders: {{ Js::from($kdsOrders) }},
+                    statusFilter: {{ Js::from($statusFilter ?? 'paid') }},
+                    pollUrl: '{{ route("dashboard.kds") }}',
+                    clock: '',
+                    _tick: 0,
 
-            {{-- Cards resumidos --}}
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {{-- Receita do dia (pagos) --}}
-                <div class="bg-white overflow-hidden shadow-sm rounded-2xl p-5">
-                    <div class="text-sm text-gray-500">Receita do Dia</div>
-                    <div class="mt-2 text-3xl font-bold">
-                        R$ {{ number_format(($receitaDia ?? 0), 2, ',', '.') }}
-                    </div>
-                    <div class="mt-1 text-xs text-gray-400">Somente pedidos pagos</div>
-                </div>
+                    init() {
+                        const tick = () => {
+                            const now = new Date();
+                            this.clock = now.toTimeString().slice(0, 5);
+                            this._tick++;
+                        };
 
-                {{-- Receita do mês (pagos) --}}
-                <div class="bg-white overflow-hidden shadow-sm rounded-2xl p-5">
-                    <div class="text-sm text-gray-500">Receita do Mês</div>
-                    <div class="mt-2 text-3xl font-bold">
-                        R$ {{ number_format(($receitaMes ?? 0), 2, ',', '.') }}
-                    </div>
-                    <div class="mt-1 text-xs text-gray-400">Somente pedidos pagos</div>
-                </div>
+                        tick();
+                        setInterval(tick, 1000);
+                        setInterval(() => this.poll(false), 30000);
+                    },
 
-                {{-- Bebidas Ativas --}}
-                <div class="bg-white overflow-hidden shadow-sm rounded-2xl p-5">
-                    <div class="text-sm text-gray-500">Bebidas Ativas</div>
-                    <div class="mt-2 text-3xl font-bold">
-                        {{ $qtdBebidasAtivas ?? 0 }}
-                    </div>
-                    <div class="mt-1 text-xs text-gray-400">Regra: <code>active = 1</code></div>
-                </div>
+                    elapsedSec(order) {
+                        void this._tick;
+                        const ref = order.arrived_at ? new Date(order.arrived_at) : new Date(order.created_at);
+                        return Math.max(0, Math.floor((Date.now() - ref.getTime()) / 1000));
+                    },
 
-                {{-- Bebidas em alerta (inativas ou estoque baixo) --}}
-                <div class="bg-white overflow-hidden shadow-sm rounded-2xl p-5">
-                    <div class="text-sm text-gray-500">Bebidas em Alerta</div>
-                    <div class="mt-2 text-3xl font-bold">
-                        {{ $qtdBebidasEmAlerta ?? 0 }}
-                    </div>
-                    <div class="mt-1 text-xs text-gray-400">Regra: <code>active = 0</code> e, quando houver coluna de estoque, <code>stock &le; 10</code>.</div>
-                </div>
+                    elapsed(order) {
+                        const s = this.elapsedSec(order);
+                        const m = String(Math.floor(s / 60)).padStart(2, '0');
+                        const r = String(s % 60).padStart(2, '0');
+                        return `${m}:${r}`;
+                    },
 
-                {{-- Pedidos em Separação (contador) --}}
-                <div class="bg-white overflow-hidden shadow-sm rounded-2xl p-5">
-                    <div class="text-sm text-gray-500">Pedidos em Separação</div>
-                    <div class="mt-2 text-3xl font-bold">
-                        {{ $qtdPedidosSeparacao ?? (isset($pedidosSeparacao) ? $pedidosSeparacao->count() : 0) }}
-                    </div>
-                    <div class="mt-1 text-xs text-gray-400">
-                        Regra: <code>fulfillment_status = 'separacao'</code>
-                    </div>
-                </div>
+                    urgency(order) {
+                        const min = this.elapsedSec(order) / 60;
+                        if (min >= 10) return 'critical';
+                        if (min >= 5) return 'warning';
+                        return 'normal';
+                    },
 
-                <div class="bg-white overflow-hidden shadow-sm rounded-2xl p-5 sm:col-span-2 lg:col-span-3">
-                    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <div class="text-sm text-gray-500">Entrega por raio</div>
-                            <div class="mt-2 text-xl font-bold text-gray-900">Configurar endereço da loja e valor por distância</div>
-                            <div class="mt-1 text-xs text-gray-400">Defina a origem da entrega e as faixas cobradas por km.</div>
+                    cardClasses(order) {
+                        const u = this.urgency(order);
+                        if (u === 'critical') return 'border-red-600 bg-red-950/40';
+                        if (u === 'warning') return 'border-yellow-500 bg-yellow-950/20';
+                        return 'border-gray-700 bg-gray-900';
+                    },
+
+                    idClasses(order) {
+                        const u = this.urgency(order);
+                        if (u === 'critical') return 'text-red-400';
+                        if (u === 'warning') return 'text-yellow-300';
+                        return 'text-green-400';
+                    },
+
+                    timerClasses(order) {
+                        const u = this.urgency(order);
+                        if (u === 'critical') return 'text-red-400';
+                        if (u === 'warning') return 'text-yellow-300';
+                        return 'text-green-400';
+                    },
+
+                    fmtTime(iso) {
+                        if (!iso) return '-';
+                        return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                    },
+
+                    async poll(updateUrl) {
+                        try {
+                            const url = new URL(this.pollUrl, window.location.origin);
+                            url.searchParams.set('status', this.statusFilter);
+
+                            const res = await fetch(url.toString(), {
+                                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+                            });
+
+                            if (res.ok) {
+                                this.orders = await res.json();
+
+                                if (updateUrl) {
+                                    const pageUrl = new URL(window.location.href);
+                                    pageUrl.searchParams.set('status', this.statusFilter);
+                                    window.history.replaceState({}, '', pageUrl.toString());
+                                }
+                            }
+                        } catch (_) {}
+                    },
+                }));
+            });
+        </script>
+
+        <div class="mx-auto max-w-7xl px-2 sm:px-4">
+            <div class="rounded-xl sm:rounded-2xl border border-gray-800 bg-black text-white shadow-xl">
+
+                <!-- HEADER -->
+                <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-800 bg-gray-950">
+
+                    <div class="flex items-center justify-between w-full sm:w-auto">
+                        <div class="flex items-center gap-2">
+                            <span class="text-orange-400 text-lg sm:text-xl">🔥</span>
+                            <span class="font-bold uppercase text-xs sm:text-sm tracking-wide">Cozinha</span>
                         </div>
-                        <a href="{{ route('adm.entrega.index') }}" class="inline-flex items-center justify-center rounded-xl bg-orange-500 px-5 py-3 text-sm font-semibold text-white hover:bg-orange-600">
-                            Abrir configuração de entrega
-                        </a>
+
+                        <!-- relógio no mobile -->
+                        <div class="sm:hidden text-xl font-mono font-bold" x-text="clock"></div>
                     </div>
+
+                    <!-- relógio desktop -->
+                    <div class="hidden sm:block text-3xl font-mono font-extrabold tracking-wider" x-text="clock"></div>
+
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                        <select x-model="statusFilter"
+                                @change="poll(true)"
+                                class="w-full sm:w-auto bg-gray-800 border border-gray-700 rounded-md px-2 py-2 sm:py-1 text-xs sm:text-sm text-white">
+                            <option value="paid">Pago</option>
+                            <option value="pending">Pendente</option>
+                        </select>
+                    </div>
+                </header>
+
+                <!-- INFO -->
+                <div class="px-4 sm:px-6 py-2 text-xs text-gray-400 border-b border-gray-800 bg-gray-950">
+                    Pedidos:
+                    <span class="text-white font-bold" x-text="orders.length"></span>
                 </div>
+
+                <!-- GRID -->
+                <main class="p-3 sm:p-5">
+                    <template x-if="orders.length === 0">
+                        <div class="flex items-center justify-center h-40 sm:h-64 text-gray-600 text-sm">
+                            Nenhum pedido encontrado
+                        </div>
+                    </template>
+
+                    <div class="grid gap-3 sm:gap-5"
+                         style="grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));">
+
+                        <template x-for="order in orders" :key="order.id">
+                            <article class="rounded-lg sm:rounded-xl border-2 flex flex-col overflow-hidden"
+                                     :class="cardClasses(order)">
+
+                                <!-- topo -->
+                                <div class="px-3 sm:px-4 py-2 sm:py-3 flex justify-between items-start">
+                                    <div>
+                                        <div class="text-xl sm:text-2xl font-black"
+                                             :class="idClasses(order)"
+                                             x-text="'#' + order.id"></div>
+
+                                        <div class="text-xs sm:text-sm text-gray-300 mt-1 font-medium"
+                                             x-text="order.customer_name"></div>
+                                    </div>
+
+                                    <div class="text-[10px] sm:text-xs text-gray-500"
+                                         x-text="fmtTime(order.arrived_at)"></div>
+                                </div>
+
+                                <div class="h-px bg-gray-800"></div>
+
+                                <!-- itens -->
+                                <ul class="px-3 sm:px-4 py-2 sm:py-3 space-y-1 text-xs sm:text-sm flex-1">
+                                    <template x-for="(item, idx) in order.items" :key="idx">
+                                        <li class="flex gap-2">
+                                            <span class="text-gray-400 font-mono w-7 text-right"
+                                                  x-text="item.qty + 'x'"></span>
+                                            <span class="text-white font-semibold"
+                                                  x-text="item.name"></span>
+                                        </li>
+                                    </template>
+                                </ul>
+
+                                <div class="h-px bg-gray-800"></div>
+
+                                <!-- tempo -->
+                                <div class="px-3 sm:px-4 py-2 sm:py-3 flex items-center justify-between">
+                                    <span class="text-[10px] sm:text-xs text-gray-500">Tempo</span>
+
+                                    <span class="text-base sm:text-lg font-mono font-extrabold"
+                                          :class="timerClasses(order)"
+                                          x-text="elapsed(order)"></span>
+                                </div>
+
+                            </article>
+                        </template>
+
+                    </div>
+                </main>
             </div>
-
-            {{-- Lista: Pedidos em separação --}}
-            <div class="bg-white overflow-hidden shadow-sm rounded-2xl">
-                <div class="p-5 border-b">
-                    <h3 class="text-lg font-semibold">Pedidos em Separação</h3>
-                    <p class="text-sm text-gray-500">Listando pedidos com <code>fulfillment_status = 'separacao'</code>.</p>
-                </div>
-
-                <div class="p-5 overflow-x-auto">
-                    @if(empty($pedidosSeparacao) || $pedidosSeparacao->isEmpty())
-                        <div class="text-sm text-gray-500">Nenhum pedido em separação no momento.</div>
-                    @else
-                        <table class="min-w-full text-sm">
-                            <thead>
-                                <tr class="text-left text-gray-600 border-b">
-                                    <th class="py-2 pr-4">#</th>
-                                    <th class="py-2 pr-4">Cliente</th>
-                                    <th class="py-2 pr-4">E-mail</th>
-                                    <th class="py-2 pr-4">Total</th>
-                                    <th class="py-2 pr-4">Criado em</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y">
-                                @foreach($pedidosSeparacao as $pedido)
-                                    <tr>
-                                        <td class="py-2 pr-4 font-medium">#{{ $pedido['id'] ?? '—' }}</td>
-                                        <td class="py-2 pr-4">{{ $pedido['customer_name'] ?? '—' }}</td>
-                                        <td class="py-2 pr-4">{{ $pedido['customer_email'] ?? '—' }}</td>
-                                        <td class="py-2 pr-4">R$ {{ number_format((float)($pedido['total'] ?? 0), 2, ',', '.') }}</td>
-                                        <td class="py-2 pr-4">{{ !empty($pedido['created_at']) ? \Illuminate\Support\Carbon::parse($pedido['created_at'])->format('d/m/Y H:i') : '—' }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    @endif
-                </div>
-            </div>
-
-            {{-- Lista: Bebidas em alerta na vitrine --}}
-            <div class="bg-white overflow-hidden shadow-sm rounded-2xl">
-                <div class="p-5 border-b">
-                    <h3 class="text-lg font-semibold">Bebidas em Alerta na Vitrine</h3>
-
-                </div>
-
-                <div class="p-5 overflow-x-auto">
-                    @if(empty($bebidasEmAlerta) || $bebidasEmAlerta->isEmpty())
-                        <div class="text-sm text-green-700">Nenhuma bebida para alertar na vitrine. 🎉</div>
-                    @else
-                        <table class="min-w-full text-sm">
-                            <thead>
-                                <tr class="text-left text-gray-600 border-b">
-                                    <th class="py-2 pr-4">#</th>
-                                    <th class="py-2 pr-4">SKU</th>
-                                    <th class="py-2 pr-4">Nome</th>
-                                    <th class="py-2 pr-4">Estoque</th>
-                                    <th class="py-2 pr-4">Ativo?</th>
-                                    <th class="py-2 pr-4">Motivo</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y">
-                                @foreach($bebidasEmAlerta as $p)
-                                    <tr>
-                                        <td class="py-2 pr-4 font-medium">{{ $p['id'] ?? '—' }}</td>
-                                        <td class="py-2 pr-4">{{ $p['sku'] ?? '—' }}</td>
-                                        <td class="py-2 pr-4">{{ $p['name'] ?? '—' }}</td>
-                                        <td class="py-2 pr-4">{{ $p['stock'] ?? '—' }}</td>
-                                        <td class="py-2 pr-4">
-                                            @if(!is_null($p['active'] ?? null))
-                                                {{ (int)($p['active'] ?? 0) === 1 ? 'Sim' : 'Não' }}
-                                            @else
-                                                —
-                                            @endif
-                                        </td>
-                                        <td class="py-2 pr-4">{{ $p['motivo'] ?? '—' }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    @endif
-                </div>
-            </div>
-
         </div>
     </div>
 </x-app-layout>

@@ -405,6 +405,7 @@ require __DIR__ . '/auth.php';
 */
 Route::middleware(['auth', 'verified', 'tenant.context', 'role:adm|gerente'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/kds', [DashboardController::class, 'kds'])->name('dashboard.kds');
 });
 
 /*
