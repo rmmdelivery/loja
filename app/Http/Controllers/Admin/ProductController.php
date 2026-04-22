@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\StoreProductAdditionalRequest;
 use App\Http\Requests\Admin\StoreProductRequest;
 use App\Http\Requests\Admin\UpdateProductRequest;
 use App\Models\CatalogClass;
+use App\Models\PizzaSizeTemplate;
 use App\Models\Product;
 use App\Models\ProductAdditional;
 use App\Services\AdminProductService;
@@ -336,7 +337,7 @@ class ProductController extends Controller
     }
 
     /**
-     * @return array{classes: \Illuminate\Database\Eloquent\Collection<int, CatalogClass>, storedAdditionals: array<string, array<int, array{name: string, price: string}>>}
+     * @return array{classes: \Illuminate\Database\Eloquent\Collection<int, CatalogClass>, storedAdditionals: array<string, array<int, array{name: string, price: string}>>, globalPizzaSizes: array<int, array{name: string, slice_count: string, diameter_cm: string, flavors_allowed: string}>}
      */
     private function productCreateViewData(TenantContext $tenantContext): array
     {
@@ -375,9 +376,28 @@ class ProductController extends Controller
             })
             ->all();
 
+        $globalPizzaSizes = PizzaSizeTemplate::query()
+            ->where('organization_id', $organizationId)
+            ->where('unit_id', $unitId)
+            ->where('active', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->map(static function (PizzaSizeTemplate $size): array {
+                return [
+                    'name' => trim((string) $size->name),
+                    'slice_count' => $size->slice_count === null ? '' : (string) $size->slice_count,
+                    'diameter_cm' => $size->diameter_cm === null ? '' : number_format((float) $size->diameter_cm, 2, '.', ''),
+                    'flavors_allowed' => $size->flavors_allowed === null ? '' : (string) $size->flavors_allowed,
+                ];
+            })
+            ->values()
+            ->all();
+
         return [
             'classes' => $classes,
             'storedAdditionals' => $storedAdditionals,
+            'globalPizzaSizes' => $globalPizzaSizes,
             'submissionReport' => session('adm.products.last_submission_report'),
             'successMessage' => session('adm.products.last_success_message'),
             'errorMessage' => session('adm.products.last_error_message'),

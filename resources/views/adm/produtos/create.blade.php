@@ -119,9 +119,8 @@
                     $sliceCount = trim((string) ($row['slice_count'] ?? ''));
                     $diameterCm = trim((string) ($row['diameter_cm'] ?? ''));
                     $flavorsAllowed = trim((string) ($row['flavors_allowed'] ?? ''));
-                    $price = trim((string) ($row['price'] ?? ''));
 
-                    if ($name === '' && $sliceCount === '' && $diameterCm === '' && $flavorsAllowed === '' && $price === '') {
+                    if ($name === '' && $sliceCount === '' && $diameterCm === '' && $flavorsAllowed === '') {
                         return null;
                     }
 
@@ -130,9 +129,37 @@
                         'slice_count' => $sliceCount,
                         'diameter_cm' => $diameterCm,
                         'flavors_allowed' => $flavorsAllowed,
-                        'price' => $price,
+                        'price' => trim((string) ($row['price'] ?? '')),
                     ];
                 }, $oldPizzaSizes)));
+
+                $normalizedGlobalPizzaSizes = collect($globalPizzaSizes ?? [])
+                    ->filter(static fn($row): bool => is_array($row))
+                    ->map(static function (array $row): array {
+                        return [
+                            'name' => trim((string) ($row['name'] ?? '')),
+                            'slice_count' => trim((string) ($row['slice_count'] ?? '')),
+                            'diameter_cm' => trim((string) ($row['diameter_cm'] ?? '')),
+                            'flavors_allowed' => trim((string) ($row['flavors_allowed'] ?? '')),
+                            'price' => '',
+                        ];
+                    })
+                    ->filter(static function (array $row): bool {
+                        return $row['name'] !== ''
+                            && $row['slice_count'] !== ''
+                            && $row['diameter_cm'] !== ''
+                            && $row['flavors_allowed'] !== '';
+                    })
+                    ->values()
+                    ->all();
+
+                if ($normalizedPizzaSizes === []) {
+                    $normalizedPizzaSizes = $normalizedGlobalPizzaSizes;
+                }
+
+                $classSlugById = collect($classes ?? [])
+                    ->mapWithKeys(static fn($class): array => [(string) $class->id => (string) $class->slug])
+                    ->all();
             @endphp
 
             <div
@@ -141,22 +168,21 @@
                     name: '',
                     price: 0,
                     cost: 0,
+                    catalogClassId: @js((string) old('catalog_class_id', request('catalog_class_id'))),
+                    classSlugById: @js($classSlugById),
                     categoryOptions: @js($extraCategoryOptions),
                     extraCategory: @js($defaultExtraCategory),
+                    globalPizzaSizes: @js($normalizedGlobalPizzaSizes),
                     extraDraft: {
                         name: '',
                         price: '',
                     },
                     extras: @js($normalizedExtras),
                     pizzaSizes: @js($normalizedPizzaSizes),
-                    pizzaSizeDraft: {
-                        name: '',
-                        slice_count: '',
-                        diameter_cm: '',
-                        flavors_allowed: '',
-                        price: '',
+                    get isPizzaSelected() {
+                        const slug = this.classSlugById[this.catalogClassId] ?? '';
+                        return slug === 'pizza' || slug === 'pizzas';
                     },
-                    pizzaSizeError: '',
                     get margin() {
                         const p = parseFloat(this.price) || 0;
                         const c = parseFloat(this.cost) || 0;
@@ -184,44 +210,8 @@
                     removeExtra(category, index) {
                         this.extras[category].splice(index, 1);
                     },
-                    addPizzaSize() {
-                        const size = {
-                            name: this.pizzaSizeDraft.name.trim(),
-                            slice_count: String(this.pizzaSizeDraft.slice_count || '').trim(),
-                            diameter_cm: String(this.pizzaSizeDraft.diameter_cm || '').trim(),
-                            flavors_allowed: String(this.pizzaSizeDraft.flavors_allowed || '').trim(),
-                            price: String(this.pizzaSizeDraft.price || '').trim(),
-                        };
-
-                        if (Object.values(size).every((value) => value === '')) {
-                            this.pizzaSizeError = '';
-                            return;
-                        }
-
-                        if (Object.values(size).some((value) => value === '')) {
-                            this.pizzaSizeError = 'Preencha nome, fatias, centimetros, sabores e preco antes de adicionar.';
-                            return;
-                        }
-
-                        this.pizzaSizes.push(size);
-                        this.pizzaSizeDraft = {
-                            name: '',
-                            slice_count: '',
-                            diameter_cm: '',
-                            flavors_allowed: '',
-                            price: '',
-                        };
-                        this.pizzaSizeError = '';
-                    },
                     removePizzaSize(index) {
                         this.pizzaSizes.splice(index, 1);
-                    },
-                    pizzaSizeSummary(size) {
-                        return [
-                            size.slice_count ? `${size.slice_count} fatias` : '',
-                            size.diameter_cm ? `${size.diameter_cm} cm` : '',
-                            size.flavors_allowed ? `${size.flavors_allowed} sabores` : '',
-                        ].filter(Boolean).join(' • ');
                     },
                     categoryLabel(category) {
                         return this.categoryOptions.find((option) => option.value === category)?.label ?? category;
@@ -302,6 +292,7 @@
                                         <select
                                             id="catalog_class_id"
                                             name="catalog_class_id"
+                                            x-model="catalogClassId"
                                             class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0"
                                             required
                                         >
@@ -397,6 +388,59 @@
                                             class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0"
                                         >{{ old('description', request('description')) }}</textarea>
                                         <x-input-error :messages="$errors->get('description')" class="mt-2" />
+                                    </div>
+
+                                    <div class="md:col-span-2" x-show="isPizzaSelected" x-transition.opacity.duration.150ms>
+                                        <div id="pizza_sizes_box" class="rounded-lg border border-amber-200 bg-amber-50 p-3">
+                                            <div class="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
+                                                <div>
+                                                    <p class="text-sm font-medium text-amber-900">Tamanhos da pizza</p>
+                                                    <p class="mt-0.5 text-xs text-amber-800">Campos globais da unidade para Nome, Fatias, Centimetros e Sabores.</p>
+                                                </div>
+                                                <span class="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-medium text-amber-900" x-text="`${pizzaSizes.length} tamanho(s)`"></span>
+                                            </div>
+
+                                            <x-input-error :messages="$errors->get('sizes')" class="mt-2" />
+
+                                            <ol class="mt-3 space-y-2 text-sm text-gray-700">
+                                                <template x-if="pizzaSizes.length === 0">
+                                                    <li class="rounded-md border border-dashed border-amber-200 px-3 py-2 text-amber-800">
+                                                        Nenhum tamanho cadastrado ainda.
+                                                    </li>
+                                                </template>
+
+                                                <template x-for="(size, index) in pizzaSizes" :key="`pizza-size-${index}`">
+                                                    <li class="grid gap-3 rounded-md border border-amber-100 bg-white px-3 py-3 sm:grid-cols-[minmax(0,1fr)_180px_auto] sm:items-center">
+                                                        <div class="min-w-0">
+                                                            <p class="font-semibold text-gray-900" x-text="size.name || 'Sem nome'"></p>
+                                                        </div>
+
+                                                        <div>
+                                                            <x-input-label value="Reais (R$)" />
+                                                            <x-text-input type="number" min="0" step="0.01" inputmode="decimal" class="mt-1 block w-full" x-model="size.price" placeholder="0.00" />
+                                                        </div>
+
+                                                        <button
+                                                            type="button"
+                                                            class="inline-flex h-9 items-center justify-center rounded-md border border-gray-300 px-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                                                            @click="removePizzaSize(index)"
+                                                        >
+                                                            Remover
+                                                        </button>
+                                                    </li>
+                                                </template>
+                                            </ol>
+
+                                            <template x-for="(size, index) in pizzaSizes" :key="`pizza-size-hidden-${index}`">
+                                                <div>
+                                                    <input type="hidden" :name="`sizes[${index}][name]`" :value="size.name">
+                                                    <input type="hidden" :name="`sizes[${index}][slice_count]`" :value="size.slice_count">
+                                                    <input type="hidden" :name="`sizes[${index}][diameter_cm]`" :value="size.diameter_cm">
+                                                    <input type="hidden" :name="`sizes[${index}][flavors_allowed]`" :value="size.flavors_allowed">
+                                                    <input type="hidden" :name="`sizes[${index}][price]`" :value="size.price">
+                                                </div>
+                                            </template>
+                                        </div>
                                     </div>
 
                                     <div class="md:col-span-2">

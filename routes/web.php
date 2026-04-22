@@ -490,6 +490,8 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
             ->name('produtos.additionals.store');
         Route::get('/produtos/tamanhos-pizza', [PizzaSizeLibraryController::class, 'index'])
             ->name('produtos.pizza-sizes.index');
+        Route::post('/produtos/tamanhos-pizza', [PizzaSizeLibraryController::class, 'store'])
+            ->name('produtos.pizza-sizes.store');
 
         Route::resource('produtos', AdminProductController::class)
             ->except(['store'])

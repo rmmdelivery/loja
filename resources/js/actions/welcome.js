@@ -490,7 +490,7 @@ export function initWelcomePage() {
   function renderChoiceOption(groupName, option, checked) {
     const price = Number(option.price || 0);
     const metadata = groupName === 'welcome-product-size' ? getSizeMetadata(option) : '';
-    const priceLabel = price > 0 ? `+${Math.round(price) === price ? price : formatCurrency(price).replace('R$', '').trim()}` : option.id === 'none' ? 'padrao' : 'sem custo';
+    const priceLabel = price > 0 ? formatCurrency(price) : option.id === 'none' ? 'padrao' : 'sem custo';
     const priceClass = price > 0 ? 'text-orange-600' : option.id === 'none' ? 'text-gray-400/70 text-[10px]' : 'text-gray-400';
 
     return [

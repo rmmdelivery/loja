@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProductSize extends Model
 {
+    protected $table = 'product_price';
+
     protected $fillable = [
         'product_id',
         'name',
