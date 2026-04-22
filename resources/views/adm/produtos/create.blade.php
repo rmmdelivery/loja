@@ -13,6 +13,10 @@
             <div class="w-full xs:w-auto">
                 @if(Route::has('adm.produtos.index'))
                     <div class="flex flex-col xs:flex-row gap-2">
+                        <a href="{{ route('adm.produtos.pizza-sizes.index', absolute: false) }}"
+                           class="w-full xs:w-auto inline-flex items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900 hover:bg-amber-100">
+                            Tamanhos de pizza
+                        </a>
                         <a href="{{ route('adm.produtos.index', absolute: false) }}"
                            class="w-full xs:w-auto inline-flex items-center justify-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-gray-50">
                             Voltar ao catálogo

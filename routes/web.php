@@ -30,6 +30,7 @@ use App\Http\Controllers\Admin\BeverageController;
 use App\Http\Controllers\Admin\DailyPromotionController;
 use App\Http\Controllers\Admin\DeliverySettingsController;
 use App\Http\Controllers\Admin\MercadoPagoOAuthController;
+use App\Http\Controllers\Admin\PizzaSizeLibraryController;
 use App\Http\Controllers\Admin\SaasOrganizationController;
 use App\Http\Controllers\Webhooks\MercadoPagoWebhookController;
 use App\Http\Controllers\Gerente\OrderController as ManagerOrderController;
@@ -487,6 +488,8 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
             ->name('produtos.store');
         Route::post('/produtos/adicionais', [AdminProductController::class, 'storeAdditionals'])
             ->name('produtos.additionals.store');
+        Route::get('/produtos/tamanhos-pizza', [PizzaSizeLibraryController::class, 'index'])
+            ->name('produtos.pizza-sizes.index');
 
         Route::resource('produtos', AdminProductController::class)
             ->except(['store'])
