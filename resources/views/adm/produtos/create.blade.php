@@ -145,8 +145,6 @@
                     },
                     extras: @js($normalizedExtras),
                     pizzaSizes: @js($normalizedPizzaSizes),
-                    availablePizzaSizes: @js($availablePizzaSizes ?? []),
-                    selectedPizzaSizeTemplate: '',
                     pizzaSizeDraft: {
                         name: '',
                         slice_count: '',
@@ -209,43 +207,6 @@
                             flavors_allowed: '',
                             price: '',
                         };
-                        this.pizzaSizeError = '';
-                    },
-                    addPizzaSizeFromLibrary() {
-                        if (this.selectedPizzaSizeTemplate === '') {
-                            return;
-                        }
-
-                        const template = this.availablePizzaSizes[Number(this.selectedPizzaSizeTemplate)];
-
-                        if (!template) {
-                            this.pizzaSizeError = 'Tamanho selecionado nao encontrado.';
-                            return;
-                        }
-
-                        const size = {
-                            name: String(template.name || '').trim(),
-                            slice_count: String(template.slice_count || '').trim(),
-                            diameter_cm: String(template.diameter_cm || '').trim(),
-                            flavors_allowed: String(template.flavors_allowed || '').trim(),
-                            price: String(template.price || '').trim(),
-                        };
-
-                        const exists = this.pizzaSizes.some((row) =>
-                            row.name === size.name
-                            && String(row.slice_count || '') === size.slice_count
-                            && String(row.diameter_cm || '') === size.diameter_cm
-                            && String(row.flavors_allowed || '') === size.flavors_allowed
-                            && String(row.price || '') === size.price
-                        );
-
-                        if (exists) {
-                            this.pizzaSizeError = 'Esse tamanho ja foi adicionado neste produto.';
-                            return;
-                        }
-
-                        this.pizzaSizes.push(size);
-                        this.selectedPizzaSizeTemplate = '';
                         this.pizzaSizeError = '';
                     },
                     removePizzaSize(index) {
