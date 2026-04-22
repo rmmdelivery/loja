@@ -659,6 +659,9 @@ Route::middleware(['auth', 'verified', 'role:adm|gerente|desenvolvedor'])->prefi
 Route::get('/admin/mercado-pago/callback', [MercadoPagoOAuthController::class, 'callback'])
     ->name('admin.mercado-pago.callback');
 
+// Aliases para compatibilidade com URLs antigas/alternativas registradas no Mercado Pago
+Route::get('/oauth/mercado-pago/callback', [MercadoPagoOAuthController::class, 'callback']);
+Route::get('/oauth/mercadopago/callback', [MercadoPagoOAuthController::class, 'callback']);
 /*
 |--------------------------------------------------------------------------
 | Webhooks (públicos - sem autenticação)

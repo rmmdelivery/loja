@@ -328,7 +328,37 @@ class MercadoPagoOAuthController extends Controller
 
     private function resolvePanelUrl(Request $request): string
     {
+        $user = $request->user();
+
+        if ($user) {
+            $unitSlug = (string) Unit::query()
+                ->where('organization_id', $user->organization_id)
+                ->whereKey($user->unit_id)
+                ->value('slug');
+
+            if ($unitSlug !== '') {
+                return $this->buildTenantPanelUrl($unitSlug);
+            }
+        }
+
         return rtrim($request->getSchemeAndHttpHost(), '/') . '/admin/mercado-pago';
+    }
+
+    private function buildTenantPanelUrl(string $unitSlug): string
+    {
+        $isProduction = app()->environment('production');
+        $baseDomain = $isProduction
+            ? (string) config('tenancy.domains.production', 'ebdsystems.com')
+            : (string) config('tenancy.domains.development', 'ebdsystems.lvh.me');
+        $scheme = $isProduction
+            ? (string) config('tenancy.schemes.production', 'https')
+            : (string) config('tenancy.schemes.development', 'http');
+        $port = $isProduction
+            ? config('tenancy.ports.production')
+            : config('tenancy.ports.development');
+        $portSuffix = ! empty($port) ? ":{$port}" : '';
+
+        return "{$scheme}://{$unitSlug}.{$baseDomain}{$portSuffix}/admin/mercado-pago";
     }
 
     private function isAllowedPanelUrl(string $url): bool
