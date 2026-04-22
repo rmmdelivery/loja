@@ -43,21 +43,18 @@ class BindTenantContext
         if ($subdomain && strpos($subdomain, '_') !== false) {
             [$orgSlug, $unitSlug] = explode('_', $subdomain, 2);
         } else {
-            $orgSlug = $subdomain;
-            $unitSlug = null;
+            $orgSlug = null;
+            $unitSlug = $subdomain;
         }
 
-        // Se usuário logado acessar host sem org_unit, redireciona para host canônico com slug.
-        if ($user && (! $subdomain || strpos((string) $subdomain, '_') === false)) {
-            $organizationSlug = (string) Organization::query()
-                ->whereKey($user->organization_id)
-                ->value('slug');
+        // Se usuário logado acessar host sem slug de unidade ou fora do host canônico, redireciona para o host da unidade.
+        if ($user) {
             $unitSlug = (string) Unit::query()
                 ->where('organization_id', $user->organization_id)
                 ->whereKey($user->unit_id)
                 ->value('slug');
 
-            if ($organizationSlug !== '' && $unitSlug !== '') {
+            if ($unitSlug !== '' && $subdomain !== $unitSlug) {
                 $isProduction = app()->environment('production');
                 $baseDomain = $isProduction
                     ? (string) config('tenancy.domains.production', 'ebdsystems.com')
@@ -69,45 +66,39 @@ class BindTenantContext
                     ? config('tenancy.ports.production')
                     : config('tenancy.ports.development');
                 $portSuffix = ! empty($port) ? ":{$port}" : '';
-                $canonicalHost = "{$organizationSlug}_{$unitSlug}.{$baseDomain}";
+                $canonicalHost = "{$unitSlug}.{$baseDomain}";
                 $canonicalUrl = "{$scheme}://{$canonicalHost}{$portSuffix}{$request->getRequestUri()}";
 
                 return redirect()->away($canonicalUrl);
             }
-
-            app()->instance(TenantContext::class, new TenantContext(
-                (int) $user->organization_id,
-                (int) $user->unit_id,
-                $userId
-            ));
-
-            return $next($request);
         }
 
-        if (! $orgSlug) {
+        if (! $unitSlug && ! $orgSlug) {
             app()->instance(TenantContext::class, $this->resolveFallbackTenant($userId));
 
             return $next($request);
         }
 
-        $org = Organization::query()->active()->bySlug($orgSlug)->first();
+        if ($orgSlug) {
+            $org = Organization::query()->active()->bySlug($orgSlug)->first();
 
-        if (! $org) {
-            abort(404, 'Organization não encontrada.');
-        }
+            if (! $org) {
+                abort(404, 'Organization não encontrada.');
+            }
 
-        if ($unitSlug) {
-            $unit = $org->units()->active()->bySlug($unitSlug)->first();
+            $unit = $org->units()->active()->bySlug((string) $unitSlug)->first();
         } else {
-            $unit = $org->units()->active()->headquarters()->first()
-                ?? $org->units()->active()->first();
+            $unit = Unit::query()
+                ->active()
+                ->bySlug((string) $unitSlug)
+                ->first();
         }
 
         if (! $unit) {
             abort(404, 'Unit não encontrada.');
         }
 
-        app()->instance(TenantContext::class, new TenantContext($org->id, $unit->id, $userId));
+        app()->instance(TenantContext::class, new TenantContext((int) $unit->organization_id, (int) $unit->id, $userId));
 
         return $next($request);
     }
@@ -122,7 +113,7 @@ class BindTenantContext
 
         return collect($domains)
             ->flatten()
-            ->map(static fn ($domain) => strtolower(trim((string) $domain)))
+            ->map(static fn($domain) => strtolower(trim((string) $domain)))
             ->filter()
             ->unique()
             ->values()
@@ -163,4 +154,3 @@ class BindTenantContext
         return new TenantContext($org->id, $unit->id, $userId);
     }
 }
-

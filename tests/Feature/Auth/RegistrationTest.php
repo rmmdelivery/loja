@@ -20,19 +20,19 @@ test('new users can register', function () {
     ]);
 
     $this->assertGuest();
-    
+
     // Verificar que a organização foi criada com o slug correto
     $this->assertDatabaseHas('organizations', [
         'slug' => 'test-org',
         'name' => 'Test Organization',
     ]);
-    
+
     // Verificar que o usuário foi criado com a organização
     $user = \App\Models\User::query()->where('email', 'test@example.com')->first();
     expect($user)->not->toBeNull();
     $this->assertNotNull($user->organization_id);
     $this->assertNotNull($user->unit_id);
-    
+
     // Em ambiente local, o login usa domínio único de desenvolvimento com porta configurada.
-    $response->assertRedirect('http://test-org_matriz.edbsystem.lvh.me/login');
+    $response->assertRedirect('http://test-org.edbsystem.lvh.me/login');
 });

@@ -32,9 +32,9 @@
 
         <!-- Organization Slug -->
         <div class="mt-4">
-            <x-input-label for="organization_slug" :value="__('Slug da Organização')" />
+            <x-input-label for="organization_slug" :value="__('Slug de Acesso')" />
             <x-text-input id="organization_slug" class="block mt-1 w-full" type="text" name="organization_slug" :value="old('organization_slug')" required autocomplete="off" />
-            <p class="text-xs text-gray-500 mt-1">{{ __('Apenas letras, números e hífens. Será usado na URL: slug.ebdsystem.com.br') }}</p>
+            <p class="text-xs text-gray-500 mt-1">{{ __('Apenas letras, números e hífens. Será usado na URL principal da loja e da matriz: slug.ebdsystem.com.br') }}</p>
             <x-input-error :messages="$errors->get('organization_slug')" class="mt-2" />
         </div>
 

@@ -51,7 +51,7 @@ it('calculates the promotion reference price from the selected product and bever
         'active' => true,
     ]);
 
-    $response = $this->actingAs($user)->put('http://pizza-center_matriz.edbsystem.lvh.me:8000/adm/catalogo/promocao-do-dia', [
+    $response = $this->actingAs($user)->put('http://pizza-center.edbsystem.lvh.me:8000/adm/catalogo/promocao-do-dia', [
         'title' => 'Promocao do dia',
         'description' => 'Combo principal',
         'combo_price' => '39.90',

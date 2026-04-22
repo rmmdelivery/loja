@@ -50,8 +50,10 @@ class LoginRequest extends FormRequest
         if ($tenantCredentials !== null) {
             $tenantUser = $this->resolveUserByIdentifier();
 
-            if (! $tenantUser
-                || (int) $tenantUser->organization_id !== (int) $tenantCredentials['organization_id']) {
+            if (
+                ! $tenantUser
+                || (int) $tenantUser->organization_id !== (int) $tenantCredentials['organization_id']
+            ) {
                 RateLimiter::hit($this->throttleKey());
 
                 throw ValidationException::withMessages([
@@ -128,7 +130,7 @@ class LoginRequest extends FormRequest
     {
         $identifier = (string) $this->input('email', '');
 
-        return Str::transliterate(Str::lower($identifier).'|'.$this->ip().'|'.$this->getHost());
+        return Str::transliterate(Str::lower($identifier) . '|' . $this->ip() . '|' . $this->getHost());
     }
 
     private function resolveUserByIdentifier(): ?User
@@ -148,7 +150,8 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Resolve organization/unit from host in format: org_slug_unit_slug.domain.
+     * Resolve organization/unit from host using the unit slug as canonical subdomain.
+     * Legacy hosts in the org_slug_unit_slug.domain format remain readable.
      *
      * @return array{organization_id:int, unit_id:int}|null
      */
@@ -157,29 +160,41 @@ class LoginRequest extends FormRequest
         $host = $this->extractHostFromRequest();
         $subdomain = explode('.', $host)[0] ?? '';
 
-        if (! str_contains($subdomain, '_')) {
+        if ($subdomain === '') {
             return null;
         }
 
-        [$orgSlug, $unitSlug] = explode('_', $subdomain, 2);
+        if (str_contains($subdomain, '_')) {
+            [$orgSlug, $unitSlug] = explode('_', $subdomain, 2);
 
-        $org = Organization::query()
-            ->active()
-            ->bySlug($orgSlug)
-            ->first();
+            $org = Organization::query()
+                ->active()
+                ->bySlug($orgSlug)
+                ->first();
 
-        // Se o subdomínio do host estiver velho/inválido, não bloquear o login aqui.
-        // O redirect pós-login levará o usuário para o tenant canônico atual.
-        if (! $org) {
-            return null;
+            if (! $org) {
+                return null;
+            }
+
+            $unit = $org->units()
+                ->active()
+                ->bySlug($unitSlug)
+                ->first();
+        } else {
+            $unit = \App\Models\Unit::query()
+                ->active()
+                ->bySlug($subdomain)
+                ->first();
+
+            if ($unit) {
+                $org = Organization::query()
+                    ->active()
+                    ->whereKey($unit->organization_id)
+                    ->first();
+            }
         }
 
-        $unit = $org->units()
-            ->active()
-            ->bySlug($unitSlug)
-            ->first();
-
-        if (! $unit) {
+        if (! $unit || ! $org) {
             return null;
         }
 

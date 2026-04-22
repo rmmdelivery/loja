@@ -22,8 +22,10 @@
 
         $subdomain = explode('.', request()->getHost())[0] ?? '';
 
-        if (str_contains($subdomain, '_')) {
-            [, $unitSlug] = explode('_', $subdomain, 2);
+        if ($subdomain !== '') {
+            $unitSlug = str_contains($subdomain, '_')
+                ? explode('_', $subdomain, 2)[1]
+                : $subdomain;
 
             $displayUnitName = $managedUnitsBySlug->get($unitSlug)?->name;
 

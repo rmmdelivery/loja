@@ -31,9 +31,9 @@
                     <h3 class="text-base font-semibold text-gray-900">Cadastrar Filial</h3>
                     <p class="mt-1 text-sm text-gray-500">A filial será criada na organização atual.</p>
                     <p class="mt-1 text-xs text-gray-500">
-                        Prefixo fixo da organização: <strong>{{ $organizationSlug }}_</strong>
+                        Cada filial usa um slug próprio e único.
                         <br>
-                        Exemplo de acesso da filial: {{ $tenantScheme }}://{{ $organizationSlug }}_<em>slug-da-filial</em>.{{ $tenantBaseDomain }}{{ $tenantPortSuffix }}/gerente/filiais
+                        Exemplo de acesso da filial: {{ $tenantScheme }}://<em>slug-da-filial</em>.{{ $tenantBaseDomain }}{{ $tenantPortSuffix }}/gerente/filiais
                     </p>
 
                     <form method="POST" action="{{ route('gerente.filiais.store') }}" class="mt-4 grid gap-3 sm:grid-cols-3">
@@ -63,7 +63,7 @@
                             >
                             <p class="text-xs text-gray-500 mt-1">Use apenas letras minúsculas, números e hífens.</p>
                             <p class="text-xs text-gray-500 mt-1">
-                                URL final: {{ $tenantScheme }}://{{ $organizationSlug }}_<em>slug-da-filial</em>.{{ $tenantBaseDomain }}{{ $tenantPortSuffix }}/gerente/filiais
+                                URL final: {{ $tenantScheme }}://<em>slug-da-filial</em>.{{ $tenantBaseDomain }}{{ $tenantPortSuffix }}/gerente/filiais
                             </p>
                         </div>
 
@@ -93,7 +93,7 @@
                                     <td class="px-4 py-3 text-gray-900">{{ $unit->name }}</td>
                                     <td class="px-4 py-3 text-gray-700">{{ $unit->slug }}</td>
                                     <td class="px-4 py-3 text-gray-700 break-all">
-                                        {{ $tenantScheme }}://{{ $organizationSlug }}_{{ $unit->slug }}.{{ $tenantBaseDomain }}{{ $tenantPortSuffix }}
+                                        {{ $tenantScheme }}://{{ $unit->slug }}.{{ $tenantBaseDomain }}{{ $tenantPortSuffix }}
                                     </td>
                                     <td class="px-4 py-3">
                                         <span @class([

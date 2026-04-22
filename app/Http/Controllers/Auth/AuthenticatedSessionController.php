@@ -86,15 +86,12 @@ class AuthenticatedSessionController extends Controller
             return $safeTarget;
         }
 
-        $organizationSlug = (string) Organization::query()
-            ->whereKey($user->organization_id)
-            ->value('slug');
         $unitSlug = (string) Unit::query()
             ->where('organization_id', $user->organization_id)
             ->whereKey($user->unit_id)
             ->value('slug');
 
-        if ($organizationSlug === '' || $unitSlug === '') {
+        if ($unitSlug === '') {
             return $safeTarget;
         }
 
@@ -109,14 +106,14 @@ class AuthenticatedSessionController extends Controller
             ? config('tenancy.ports.production')
             : config('tenancy.ports.development');
         $portSuffix = ! empty($port) ? ":{$port}" : '';
-        $canonicalHost = strtolower("{$organizationSlug}_{$unitSlug}.{$baseDomain}");
+        $canonicalHost = strtolower("{$unitSlug}.{$baseDomain}");
         $currentHost = strtolower((string) $request->getHost());
 
         // Se o login ocorreu em host de outra unidade da mesma organização,
         // preserva o host atual para evitar troca forçada para matriz.
         $currentHostTenant = $this->extractTenantFromHost($currentHost);
 
-        if (($currentHostTenant['organization_slug'] ?? null) === $organizationSlug) {
+        if (($currentHostTenant['unit_slug'] ?? null) === $unitSlug) {
             return $safeTarget;
         }
 
@@ -163,17 +160,22 @@ class AuthenticatedSessionController extends Controller
             }
         }
 
-        if (! is_string($subdomain) || ! str_contains($subdomain, '_')) {
+        if (! is_string($subdomain) || trim($subdomain) === '') {
             return [
                 'organization_slug' => null,
                 'unit_slug' => null,
             ];
         }
 
-        [$organizationSlug, $unitSlug] = explode('_', $subdomain, 2);
+        if (str_contains($subdomain, '_')) {
+            [$organizationSlug, $unitSlug] = explode('_', $subdomain, 2);
+        } else {
+            $organizationSlug = null;
+            $unitSlug = $subdomain;
+        }
 
         return [
-            'organization_slug' => $organizationSlug !== '' ? $organizationSlug : null,
+            'organization_slug' => is_string($organizationSlug) && $organizationSlug !== '' ? $organizationSlug : null,
             'unit_slug' => $unitSlug !== '' ? $unitSlug : null,
         ];
     }

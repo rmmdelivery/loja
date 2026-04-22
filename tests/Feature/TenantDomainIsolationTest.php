@@ -15,7 +15,7 @@ it('does not leak tenant catalog on the apex domain', function () {
     $unit = Unit::create([
         'organization_id' => $organization->id,
         'name' => 'Matriz',
-        'slug' => 'matriz',
+        'slug' => 'ro',
         'is_headquarters' => true,
         'active' => true,
     ]);
@@ -34,7 +34,7 @@ it('does not leak tenant catalog on the apex domain', function () {
 
     $baseDomain = config('tenancy.domains.development', 'edbsystem.lvh.me');
 
-    get('http://ro_matriz.' . $baseDomain . '/')
+    get('http://ro.' . $baseDomain . '/')
         ->assertOk()
         ->assertSee('Pizza Segura');
 

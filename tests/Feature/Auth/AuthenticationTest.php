@@ -88,7 +88,7 @@ test('users can authenticate within tenant host using slug + email + password', 
     $unit = Unit::create([
         'organization_id' => $org->id,
         'name' => 'Matriz',
-        'slug' => 'matriz',
+        'slug' => 'pizza',
         'is_headquarters' => true,
         'active' => true,
         'performed_by_user_id' => null,
@@ -101,7 +101,7 @@ test('users can authenticate within tenant host using slug + email + password', 
     ]);
 
     $response = $this
-        ->post('http://pizza_matriz.edbsystem.lvh.me:8000/login', [
+        ->post('http://pizza.edbsystem.lvh.me:8000/login', [
             'email' => $user->email,
             'password' => 'password',
         ]);
@@ -122,7 +122,7 @@ test('users can not authenticate in a different tenant host', function () {
     $unitA = Unit::create([
         'organization_id' => $orgA->id,
         'name' => 'Matriz',
-        'slug' => 'matriz',
+        'slug' => 'pizza-a',
         'is_headquarters' => true,
         'active' => true,
         'performed_by_user_id' => null,
@@ -138,7 +138,7 @@ test('users can not authenticate in a different tenant host', function () {
     Unit::create([
         'organization_id' => $orgB->id,
         'name' => 'Matriz',
-        'slug' => 'matriz',
+        'slug' => 'pizza-b',
         'is_headquarters' => true,
         'active' => true,
         'performed_by_user_id' => null,
@@ -151,7 +151,7 @@ test('users can not authenticate in a different tenant host', function () {
     ]);
 
     $response = $this
-        ->post('http://pizza-b_matriz.edbsystem.lvh.me:8000/login', [
+        ->post('http://pizza-b.edbsystem.lvh.me:8000/login', [
             'email' => $user->email,
             'password' => 'password',
         ]);
@@ -172,7 +172,7 @@ test('manager from headquarters can authenticate in branch host of same organiza
     $headquarters = Unit::create([
         'organization_id' => $org->id,
         'name' => 'Matriz',
-        'slug' => 'matriz',
+        'slug' => 'pizza-c',
         'is_headquarters' => true,
         'active' => true,
         'performed_by_user_id' => null,
@@ -195,13 +195,13 @@ test('manager from headquarters can authenticate in branch host of same organiza
     ]);
 
     $response = $this
-        ->post('http://pizza-c_tatuquara.edbsystem.lvh.me:8000/login', [
+        ->post('http://tatuquara.edbsystem.lvh.me:8000/login', [
             'email' => $manager->email,
             'password' => 'password',
         ]);
 
     $this->assertAuthenticatedAs($manager);
-    $response->assertRedirect('/dashboard');
+    $response->assertRedirect('http://pizza-c.edbsystem.lvh.me/dashboard');
 });
 
 test('admin from headquarters can authenticate in branch host of same organization', function () {
@@ -216,7 +216,7 @@ test('admin from headquarters can authenticate in branch host of same organizati
     $headquarters = Unit::create([
         'organization_id' => $org->id,
         'name' => 'Matriz',
-        'slug' => 'matriz',
+        'slug' => 'pizza-d',
         'is_headquarters' => true,
         'active' => true,
         'performed_by_user_id' => null,
@@ -239,11 +239,11 @@ test('admin from headquarters can authenticate in branch host of same organizati
     ]);
 
     $response = $this
-        ->post('http://pizza-d_pompeia.edbsystem.lvh.me:8000/login', [
+        ->post('http://pompeia.edbsystem.lvh.me:8000/login', [
             'email' => $admin->email,
             'password' => 'password',
         ]);
 
     $this->assertAuthenticatedAs($admin);
-    $response->assertRedirect('/dashboard');
+    $response->assertRedirect('http://pizza-d.edbsystem.lvh.me/dashboard');
 });

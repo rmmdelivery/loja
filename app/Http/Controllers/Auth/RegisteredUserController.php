@@ -11,9 +11,7 @@ use Illuminate\View\View;
 
 class RegisteredUserController extends Controller
 {
-    public function __construct(private readonly UserRegistrationWithOrganizationService $registrationService)
-    {
-    }
+    public function __construct(private readonly UserRegistrationWithOrganizationService $registrationService) {}
 
     /**
      * Display the registration view.
@@ -51,7 +49,7 @@ class RegisteredUserController extends Controller
         if (! $isProduction) {
             $port = config('tenancy.ports.development');
             $portSuffix = ! empty($port) ? ":{$port}" : '';
-            $tenantHost = "{$validated['organization_slug']}_matriz.{$baseDomain}";
+            $tenantHost = "{$validated['organization_slug']}.{$baseDomain}";
             $tenantUrl = "{$scheme}://{$tenantHost}{$portSuffix}/login";
 
             return redirect()->away($tenantUrl)
@@ -59,7 +57,7 @@ class RegisteredUserController extends Controller
         }
 
         $port = config('tenancy.ports.production');
-        $tenantHost = "{$validated['organization_slug']}_matriz.{$baseDomain}";
+        $tenantHost = "{$validated['organization_slug']}.{$baseDomain}";
 
         $tenantUrl = "{$scheme}://{$tenantHost}";
         if (! empty($port)) {

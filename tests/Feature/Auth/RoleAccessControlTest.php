@@ -16,7 +16,7 @@ function createTenantForRoleTests(string $slug): array
     $unit = Unit::create([
         'organization_id' => $org->id,
         'name' => 'Matriz',
-        'slug' => 'matriz',
+        'slug' => $slug,
         'is_headquarters' => true,
         'active' => true,
         'performed_by_user_id' => null,
@@ -37,11 +37,11 @@ test('admin cannot access users management and reports', function () {
     /** @var \App\Models\User $admin */
 
     $this->actingAs($admin)
-        ->get('http://role-admin-blocked_matriz.edbsystem.lvh.me:8000/gerente/usuarios')
+        ->get('http://role-admin-blocked.edbsystem.lvh.me:8000/gerente/usuarios')
         ->assertForbidden();
 
     $this->actingAs($admin)
-        ->get('http://role-admin-blocked_matriz.edbsystem.lvh.me:8000/gerente/relatorios')
+        ->get('http://role-admin-blocked.edbsystem.lvh.me:8000/gerente/relatorios')
         ->assertForbidden();
 });
 
@@ -57,6 +57,6 @@ test('admin can access remaining manager operations such as orders', function ()
     /** @var \App\Models\User $admin */
 
     $this->actingAs($admin)
-        ->get('http://role-admin-allowed_matriz.edbsystem.lvh.me:8000/gerente/pedidos')
+        ->get('http://role-admin-allowed.edbsystem.lvh.me:8000/gerente/pedidos')
         ->assertOk();
 });

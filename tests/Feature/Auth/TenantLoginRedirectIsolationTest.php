@@ -3,20 +3,21 @@
 use App\Models\Organization;
 use App\Models\Unit;
 use App\Models\User;
+use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 
 it('ignores stale intended url from another tenant host after login', function () {
     /** @var \Tests\TestCase $this */
     $org = Organization::create([
         'name' => 'Nova Loja',
-        'slug' => 'nova-loja',
+        'slug' => 'grupo-nova-loja',
         'active' => true,
     ]);
 
     $unit = Unit::create([
         'organization_id' => $org->id,
         'name' => 'Matriz',
-        'slug' => 'matriz',
+        'slug' => 'nova-loja',
         'is_headquarters' => true,
         'active' => true,
     ]);
@@ -31,7 +32,7 @@ it('ignores stale intended url from another tenant host after login', function (
 
     $response = $this
         ->withSession(['url.intended' => 'https://slug-antiga.ebdsystems.com/dashboard'])
-        ->post('http://nova-loja_matriz.edbsystem.lvh.me/login', [
+        ->post('http://nova-loja.edbsystem.lvh.me/login', [
             'email' => $user->email,
             'password' => 'password',
         ]);
@@ -44,14 +45,14 @@ it('allows login from a stale tenant host and redirects to the current tenant sl
     /** @var \Tests\TestCase $this */
     $org = Organization::create([
         'name' => 'Loja Atual',
-        'slug' => 'loja-atual',
+        'slug' => 'grupo-loja-atual',
         'active' => true,
     ]);
 
     $unit = Unit::create([
         'organization_id' => $org->id,
         'name' => 'Matriz',
-        'slug' => 'matriz',
+        'slug' => 'donpomodoro',
         'is_headquarters' => true,
         'active' => true,
     ]);
@@ -64,25 +65,25 @@ it('allows login from a stale tenant host and redirects to the current tenant sl
         'unit_id' => $unit->id,
     ]);
 
-    $response = $this->post('http://slug-antiga_matriz.edbsystem.lvh.me/login', [
+    $response = $this->post('http://slug-antiga.edbsystem.lvh.me/login', [
         'email' => $user->email,
         'password' => 'password',
     ]);
 
     $this->assertAuthenticatedAs($user);
-    $response->assertRedirect('http://loja-atual_matriz.edbsystem.lvh.me/dashboard');
+    $response->assertRedirect('http://donpomodoro.edbsystem.lvh.me/dashboard');
 });
 
 it('isolates the session cookie name per tenant host when sharing is disabled', function () {
     config()->set('session.domain', null);
 
-    $firstResponse = $this->get('http://loja-a_matriz.edbsystem.lvh.me/login');
-    $secondResponse = $this->get('http://loja-b_matriz.edbsystem.lvh.me/login');
+    $firstResponse = get('http://loja-a.edbsystem.lvh.me/login');
+    $secondResponse = get('http://loja-b.edbsystem.lvh.me/login');
 
     $firstCookie = collect($firstResponse->headers->getCookies())
-        ->first(fn ($cookie) => str_contains($cookie->getName(), 'session'));
+        ->first(fn($cookie) => str_contains($cookie->getName(), 'session'));
     $secondCookie = collect($secondResponse->headers->getCookies())
-        ->first(fn ($cookie) => str_contains($cookie->getName(), 'session'));
+        ->first(fn($cookie) => str_contains($cookie->getName(), 'session'));
 
     expect($firstCookie)->not->toBeNull();
     expect($secondCookie)->not->toBeNull();

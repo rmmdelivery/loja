@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Models\Organization;
+use App\Models\Unit;
 use App\Models\User;
 use App\Rules\CpfCnpj;
 use Illuminate\Foundation\Http\FormRequest;
@@ -30,6 +31,7 @@ class RegisterUserRequest extends FormRequest
                 'regex:/^[a-z0-9\-]+$/',
                 'max:50',
                 Rule::unique(Organization::class, 'slug'),
+                Rule::unique(Unit::class, 'slug'),
             ],
         ];
     }

@@ -18,7 +18,7 @@ it('serves product image only within the matching tenant host', function () {
     $unit = Unit::create([
         'organization_id' => $organization->id,
         'name' => 'Matriz',
-        'slug' => 'matriz',
+        'slug' => 'mypizza',
         'is_headquarters' => true,
         'active' => true,
     ]);
@@ -32,7 +32,7 @@ it('serves product image only within the matching tenant host', function () {
     $otherUnit = Unit::create([
         'organization_id' => $otherOrganization->id,
         'name' => 'Filial',
-        'slug' => 'filial',
+        'slug' => 'outrapizza',
         'is_headquarters' => true,
         'active' => true,
     ]);
@@ -52,9 +52,9 @@ it('serves product image only within the matching tenant host', function () {
 
     Storage::disk('public')->put($product->image_path, 'fake-image-content');
 
-    get('http://mypizza_matriz.ebdsystems.lvh.me/media/produtos/' . $product->id . '/imagem')
+    get('http://mypizza.ebdsystems.lvh.me/media/produtos/' . $product->id . '/imagem')
         ->assertOk();
 
-    get('http://outrapizza_filial.ebdsystems.lvh.me/media/produtos/' . $product->id . '/imagem')
+    get('http://outrapizza.ebdsystems.lvh.me/media/produtos/' . $product->id . '/imagem')
         ->assertNotFound();
 });

@@ -10,16 +10,11 @@ use Illuminate\Http\Request;
 
 class UnitController extends Controller
 {
-    public function __construct(private readonly ManagerUnitService $managerUnitService)
-    {
-    }
+    public function __construct(private readonly ManagerUnitService $managerUnitService) {}
 
     public function index(Request $request)
     {
         $units = $this->managerUnitService->listBranches($request->user());
-        $organizationSlug = (string) Organization::query()
-            ->whereKey($request->user()->organization_id)
-            ->value('slug');
 
         $isProduction = app()->environment('production');
         $baseDomain = $isProduction
@@ -39,7 +34,6 @@ class UnitController extends Controller
 
         return view('gerente.filiais.index', [
             'units' => $units,
-            'organizationSlug' => $organizationSlug,
             'tenantScheme' => $scheme,
             'tenantBaseDomain' => $baseDomain,
             'tenantPortSuffix' => $portSuffix,
@@ -53,10 +47,6 @@ class UnitController extends Controller
             $request->validated()
         );
 
-        $organizationSlug = (string) Organization::query()
-            ->whereKey($request->user()->organization_id)
-            ->value('slug');
-
         $isProduction = app()->environment('production');
         $baseDomain = $isProduction
             ? (string) config('tenancy.domains.production', 'ebdsystem.com.br')
@@ -68,7 +58,7 @@ class UnitController extends Controller
             ? config('tenancy.ports.production')
             : config('tenancy.ports.development');
         $portSuffix = ! empty($port) ? ":{$port}" : '';
-        $branchAccessUrl = "{$scheme}://{$organizationSlug}_{$unit->slug}.{$baseDomain}{$portSuffix}/gerente/filiais";
+        $branchAccessUrl = "{$scheme}://{$unit->slug}.{$baseDomain}{$portSuffix}/gerente/filiais";
 
         if ($request->wantsJson()) {
             return response()->json([

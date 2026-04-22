@@ -59,9 +59,9 @@ test('pagina de pedidos mostra ultimo status da reconciliacao', function () {
     app()->instance(ManagerOrderService::class, $service);
 
     $this->actingAs($admin)
-        ->get('http://order-reconcile-report_matriz.edbsystem.lvh.me:8000/gerente/pedidos')
+        ->get('http://order-reconcile-report.edbsystem.lvh.me:8000/gerente/pedidos')
         ->assertOk()
-        ->assertSeeText('Última reconciliação registrada')
+        ->assertSeeText('Status da reconciliação')
         ->assertSeeText('21/04/2026 14:30:00')
         ->assertSeeText('Funcionando')
         ->assertSeeText('Reconciliação concluída: 3 verificado(s), 1 atualizado(s), 2 sem alteração, 0 com falha.');
@@ -92,9 +92,9 @@ test('reconciliar pedidos grava relatorio da ultima execucao', function () {
     app()->instance(ManagerOrderService::class, $service);
 
     $this->actingAs($admin)
-        ->from('http://order-reconcile-submit_matriz.edbsystem.lvh.me:8000/gerente/pedidos')
-        ->post('http://order-reconcile-submit_matriz.edbsystem.lvh.me:8000/gerente/pedidos/reconciliar')
-        ->assertRedirect('http://order-reconcile-submit_matriz.edbsystem.lvh.me:8000/gerente/pedidos')
+        ->from('http://order-reconcile-submit.edbsystem.lvh.me:8000/gerente/pedidos')
+        ->post('http://order-reconcile-submit.edbsystem.lvh.me:8000/gerente/pedidos/reconciliar')
+        ->assertRedirect('http://order-reconcile-submit.edbsystem.lvh.me:8000/gerente/pedidos')
         ->assertSessionHas('reconciliationReport', function (array $report): bool {
             return $report['status'] === 'success'
                 && $report['status_label'] === 'Funcionando'

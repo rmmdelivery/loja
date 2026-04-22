@@ -14,8 +14,6 @@ class StoreUnitRequest extends FormRequest
 
     public function rules(): array
     {
-        $organizationId = (int) ($this->user()?->organization_id ?? 0);
-
         return [
             'unit_name' => ['required', 'string', 'max:255'],
             'unit_slug' => [
@@ -23,7 +21,7 @@ class StoreUnitRequest extends FormRequest
                 'string',
                 'max:100',
                 'regex:/^[a-z0-9-]+$/',
-                Rule::unique('units', 'slug')->where(fn ($query) => $query->where('organization_id', $organizationId)),
+                Rule::unique('units', 'slug'),
             ],
         ];
     }
@@ -32,6 +30,7 @@ class StoreUnitRequest extends FormRequest
     {
         return [
             'unit_slug.regex' => 'O slug da filial deve conter apenas letras minúsculas, números e hífens.',
+            'unit_slug.unique' => 'Este slug de filial já está em uso.',
         ];
     }
 }

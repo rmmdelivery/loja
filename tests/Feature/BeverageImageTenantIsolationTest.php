@@ -18,7 +18,7 @@ it('serves beverage image only within the matching tenant host', function () {
     $unit = Unit::create([
         'organization_id' => $organization->id,
         'name' => 'Matriz',
-        'slug' => 'matriz',
+        'slug' => 'minhapizza',
         'is_headquarters' => true,
         'active' => true,
     ]);
@@ -32,7 +32,7 @@ it('serves beverage image only within the matching tenant host', function () {
     $otherUnit = Unit::create([
         'organization_id' => $otherOrganization->id,
         'name' => 'Filial',
-        'slug' => 'filial',
+        'slug' => 'outrapizza',
         'is_headquarters' => true,
         'active' => true,
     ]);
@@ -50,9 +50,9 @@ it('serves beverage image only within the matching tenant host', function () {
 
     Storage::disk('public')->put($beverage->image_path, 'fake-beverage-image');
 
-    get('http://minhapizza_matriz.edbsystem.lvh.me/media/bebidas/' . $beverage->id . '/imagem')
+    get('http://minhapizza.edbsystem.lvh.me/media/bebidas/' . $beverage->id . '/imagem')
         ->assertOk();
 
-    get('http://outrapizza_filial.edbsystem.lvh.me/media/bebidas/' . $beverage->id . '/imagem')
+    get('http://outrapizza.edbsystem.lvh.me/media/bebidas/' . $beverage->id . '/imagem')
         ->assertNotFound();
 });

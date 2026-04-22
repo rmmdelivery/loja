@@ -19,7 +19,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->foreign('organization_id')->references('id')->on('organizations')->onDelete('cascade');
-            $table->unique(['organization_id', 'slug']);
+            $table->unique('slug');
             $table->index(['organization_id', 'active']);
             $table->index('is_headquarters');
         });
