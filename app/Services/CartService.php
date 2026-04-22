@@ -11,9 +11,7 @@ class CartService
 {
     private const CART_TTL_MINUTES = 5;
 
-    public function __construct(private readonly CartDomain $domain)
-    {
-    }
+    public function __construct(private readonly CartDomain $domain) {}
 
     /**
      * @return array{items: array<int, array{id:int,name:string,price:float,image:?string,qty:int}>, subtotal: float, count: int}
@@ -53,8 +51,9 @@ class CartService
         $items = $cart['items'];
 
         // Suporta tanto Product quanto Beverage
-        $stock = $item->stock ?? 999; // Bebidas não têm stock, assumir ilimitado
-        
+        // stock null ou 0 = sem controle de estoque (ilimitado)
+        $stock = $item->stock ?: 999;
+
         $lineKey = $this->lineKeyFor($item);
         $lineType = $this->lineTypeFor($item);
 
@@ -113,7 +112,8 @@ class CartService
         ];
 
         $line['price'] = $unitPrice;
-        $line['qty'] = $this->domain->applyStockLimit((int) $line['qty'] + $qty, $product->stock ?? 999);
+        // stock null ou 0 = sem controle de estoque (ilimitado)
+        $line['qty'] = $this->domain->applyStockLimit((int) $line['qty'] + $qty, $product->stock ?: 999);
         $line['size_id'] = (int) ($selection['size_id'] ?? 0);
         $line['size_name'] = (string) ($selection['size_name'] ?? '');
         $line['size_price'] = (float) ($selection['size_price'] ?? 0);

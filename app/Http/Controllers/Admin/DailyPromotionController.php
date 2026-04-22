@@ -99,7 +99,17 @@ class DailyPromotionController extends Controller
             ->where('active', true)
             ->findOrFail((int) $data['beverage_id']);
 
-        $comboComparePrice = (float) $product->price + (float) $beverage->price;
+        // Preço de referência do produto: maior valor ativo em product_price para este produto.
+        // Caso não haja registros de preço, usa o preço base do produto.
+        $maxProductPrice = $product->sizes()
+            ->where('active', true)
+            ->max('price');
+
+        $referenceProductPrice = $maxProductPrice !== null
+            ? (float) $maxProductPrice
+            : (float) $product->price;
+
+        $comboComparePrice = $referenceProductPrice + (float) $beverage->price;
 
         $promotion = DailyPromotion::query()->updateOrCreate(
             [
