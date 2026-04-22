@@ -22,7 +22,6 @@ class Product extends Model
         'slug',
         'description',
         'price',
-        'cost_price',
         'stock',
         'image_url',
         'image_path',
@@ -33,7 +32,6 @@ class Product extends Model
     protected $casts = [
         'active'      => 'boolean',
         'price'       => 'decimal:2',
-        'cost_price'  => 'decimal:2',
         'stock'       => 'integer',
     ];
 
@@ -41,7 +39,6 @@ class Product extends Model
     protected $appends = [
         'cover_url',
         'display_price',
-        // 'margin_percent', // habilite se quiser expor via JSON
     ];
 
     public function catalogClass(): BelongsTo
@@ -71,7 +68,7 @@ class Product extends Model
         }
 
         return $query->where('organization_id', $organizationId)
-                     ->where('unit_id', $unitId);
+            ->where('unit_id', $unitId);
     }
 
     /**
@@ -99,22 +96,7 @@ class Product extends Model
             return $imageUrl;
         }
 
-        return 'https://picsum.photos/seed/p'.$this->id.'/640/480';
-    }
-
-    /**
-     * Margem estimada em %, apenas para áreas internas.
-     */
-    public function getMarginPercentAttribute(): ?float
-    {
-        $price = (float) $this->price;
-        $cost  = (float) $this->cost_price;
-
-        if ($price <= 0) {
-            return null;
-        }
-
-        return round((($price - $cost) / $price) * 100, 2);
+        return 'https://picsum.photos/seed/p' . $this->id . '/640/480';
     }
 
     public function getDisplayPriceAttribute(): float

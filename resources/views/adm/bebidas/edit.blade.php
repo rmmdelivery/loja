@@ -130,21 +130,6 @@
                                 <x-input-error :messages="$errors->get('price')" class="mt-2" />
                             </div>
 
-                            {{-- Custo --}}
-                            <div>
-                                <x-input-label value="Custo (R$) — não aparece na vitrine" />
-                                <x-text-input
-                                    name="cost_price"
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    inputmode="decimal"
-                                    class="mt-1 block w-full"
-                                    :value="old('cost_price', $bebida->cost_price)"
-                                />
-                                <x-input-error :messages="$errors->get('cost_price')" class="mt-2" />
-                            </div>
-
                             {{-- Descrição --}}
                             <div class="md:col-span-2">
                                 <x-input-label value="Descrição" />
@@ -222,7 +207,7 @@
                     {{-- Formulário de delete separado --}}
                     <div class="mt-6 border-t pt-6">
                         <p class="text-sm font-medium text-gray-700 mb-3">Zona de perigo</p>
-                        <form method="POST" action="{{ route('adm.bebidas.destroy', $bebida) }}" 
+                        <form method="POST" action="{{ route('adm.bebidas.destroy', $bebida) }}"
                               onsubmit="return confirm('Tem certeza que deseja REMOVER esta bebida? Esta ação não pode ser desfeita.');">
                             @csrf @method('DELETE')
                             <button type="submit" class="inline-flex items-center justify-center rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700">

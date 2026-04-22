@@ -12,6 +12,7 @@ class ProductSize extends Model
     protected $fillable = [
         'product_id',
         'name',
+        'type',
         'slug',
         'slice_count',
         'diameter_cm',

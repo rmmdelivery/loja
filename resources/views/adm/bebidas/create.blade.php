@@ -124,21 +124,6 @@
                                 <x-input-error :messages="$errors->get('price')" class="mt-2" />
                             </div>
 
-                            {{-- Custo --}}
-                            <div>
-                                <x-input-label value="Custo (R$) — não aparece na vitrine" />
-                                <x-text-input
-                                    name="cost_price"
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    inputmode="decimal"
-                                    class="mt-1 block w-full"
-                                    :value="old('cost_price')"
-                                />
-                                <x-input-error :messages="$errors->get('cost_price')" class="mt-2" />
-                            </div>
-
                             {{-- Descrição --}}
                             <div class="md:col-span-2">
                                 <x-input-label value="Descrição" />

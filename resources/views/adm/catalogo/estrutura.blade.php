@@ -85,7 +85,9 @@
                     @endif
                 </div>
 
-                <div class="divide-y divide-gray-200" data-class-sort-list>
+                <div class="divide-y divide-gray-200"
+                     data-class-sort-list
+                     data-reorder-url="{{ $canReorderClasses ? route('adm.catalogo.estrutura.classes.reorder') : '' }}">
                     @foreach ($classes as $class)
                         <div class="px-4 py-4"
                              data-class-sort-item

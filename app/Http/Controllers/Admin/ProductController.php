@@ -215,30 +215,34 @@ class ProductController extends Controller
             })
             ->all();
 
-        $globalPizzaSizes = PizzaSizeTemplate::query()
+        $sizeTemplatesByClass = PizzaSizeTemplate::query()
             ->where('organization_id', $organizationId)
             ->where('unit_id', $unitId)
             ->where('active', true)
+            ->whereNotNull('catalog_class_id')
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get()
-            ->map(static function (PizzaSizeTemplate $size): array {
-                return [
-                    'name' => trim((string) $size->name),
-                    'slice_count' => $size->slice_count === null ? '' : (string) $size->slice_count,
-                    'diameter_cm' => $size->diameter_cm === null ? '' : number_format((float) $size->diameter_cm, 2, '.', ''),
-                    'flavors_allowed' => $size->flavors_allowed === null ? '' : (string) $size->flavors_allowed,
-                    'price' => '',
-                ];
+            ->groupBy(static fn(PizzaSizeTemplate $size): string => (string) $size->catalog_class_id)
+            ->map(static function ($items): array {
+                return $items->map(static function (PizzaSizeTemplate $size): array {
+                    return [
+                        'name' => trim((string) $size->name),
+                        'type' => (string) ($size->type ?? ''),
+                        'slice_count' => $size->slice_count === null ? '' : (string) $size->slice_count,
+                        'diameter_cm' => $size->diameter_cm === null ? '' : number_format((float) $size->diameter_cm, 2, '.', ''),
+                        'flavors_allowed' => $size->flavors_allowed === null ? '' : (string) $size->flavors_allowed,
+                        'price' => '',
+                    ];
+                })->values()->all();
             })
-            ->values()
             ->all();
 
         return view('adm.produtos.edit', [
             'product' => $produto,
             'classes' => $classes,
             'pizzaSizes' => $pizzaSizeRows,
-            'globalPizzaSizes' => $globalPizzaSizes,
+            'sizeTemplatesByClass' => $sizeTemplatesByClass,
         ]);
     }
 
@@ -357,7 +361,7 @@ class ProductController extends Controller
     }
 
     /**
-     * @return array{classes: \Illuminate\Database\Eloquent\Collection<int, CatalogClass>, storedAdditionals: array<string, array<int, array{name: string, price: string}>>, globalPizzaSizes: array<int, array{name: string, slice_count: string, diameter_cm: string, flavors_allowed: string}>}
+     * @return array{classes: \Illuminate\Database\Eloquent\Collection<int, CatalogClass>, storedAdditionals: array<string, array<int, array{name: string, price: string}>>, sizeTemplatesByClass: array<string, array<int, array{name: string, slice_count: string, diameter_cm: string, flavors_allowed: string}>>}
      */
     private function productCreateViewData(TenantContext $tenantContext): array
     {
@@ -396,28 +400,32 @@ class ProductController extends Controller
             })
             ->all();
 
-        $globalPizzaSizes = PizzaSizeTemplate::query()
+        $sizeTemplatesByClass = PizzaSizeTemplate::query()
             ->where('organization_id', $organizationId)
             ->where('unit_id', $unitId)
             ->where('active', true)
+            ->whereNotNull('catalog_class_id')
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get()
-            ->map(static function (PizzaSizeTemplate $size): array {
-                return [
-                    'name' => trim((string) $size->name),
-                    'slice_count' => $size->slice_count === null ? '' : (string) $size->slice_count,
-                    'diameter_cm' => $size->diameter_cm === null ? '' : number_format((float) $size->diameter_cm, 2, '.', ''),
-                    'flavors_allowed' => $size->flavors_allowed === null ? '' : (string) $size->flavors_allowed,
-                ];
+            ->groupBy(static fn(PizzaSizeTemplate $size): string => (string) $size->catalog_class_id)
+            ->map(static function ($items): array {
+                return $items->map(static function (PizzaSizeTemplate $size): array {
+                    return [
+                        'name' => trim((string) $size->name),
+                        'type' => (string) ($size->type ?? ''),
+                        'slice_count' => $size->slice_count === null ? '' : (string) $size->slice_count,
+                        'diameter_cm' => $size->diameter_cm === null ? '' : number_format((float) $size->diameter_cm, 2, '.', ''),
+                        'flavors_allowed' => $size->flavors_allowed === null ? '' : (string) $size->flavors_allowed,
+                    ];
+                })->values()->all();
             })
-            ->values()
             ->all();
 
         return [
             'classes' => $classes,
             'storedAdditionals' => $storedAdditionals,
-            'globalPizzaSizes' => $globalPizzaSizes,
+            'sizeTemplatesByClass' => $sizeTemplatesByClass,
             'submissionReport' => session('adm.products.last_submission_report'),
             'successMessage' => session('adm.products.last_success_message'),
             'errorMessage' => session('adm.products.last_error_message'),

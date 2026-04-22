@@ -89,7 +89,7 @@ export function initProductForm(rootSelector) {
             }
         });
 
-        pizzaSizesBox.classList.toggle('hidden', !['pizza', 'pizzas'].includes(selectedSlug));
+        pizzaSizesBox.classList.toggle('hidden', selectedSlug === '' || selectedSlug === 'bebidas');
     };
 
     if (classSelect) {

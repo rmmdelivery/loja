@@ -16,10 +16,6 @@
                        class="w-full sm:w-auto inline-flex items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-100">
                         Promocao do dia
                     </a>
-                    <a href="{{ route('adm.produtos.pizza-sizes.index', absolute: false) }}"
-                       class="w-full sm:w-auto inline-flex items-center justify-center rounded-md border border-amber-300 bg-white px-3 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-50">
-                        Tamanhos de pizza
-                    </a>
                     @if(auth()->user()?->hasRole('desenvolvedor'))
                         <a href="{{ route('adm.catalogo-global.bebidas.create') }}"
                            class="w-full sm:w-auto inline-flex items-center justify-center rounded-md bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700">

@@ -63,6 +63,7 @@ class AdminProductService
         array $extraCatalogClassIds = []
     ): Product {
         $data['active'] = (bool) ($data['active'] ?? false);
+        $data['price'] = $this->normalizeMoney($data['price'] ?? 0);
         $data['cost_price'] = $this->normalizeMoney($data['cost_price'] ?? 0);
         $data['slug'] = Str::slug((string) $data['name']) . '-' . Str::random(5);
         $data['organization_id'] = $organizationId;
@@ -108,6 +109,10 @@ class AdminProductService
             $data['active'] = (bool) $data['active'];
         }
 
+        if (array_key_exists('price', $data)) {
+            $data['price'] = $this->normalizeMoney($data['price']);
+        }
+
         if (array_key_exists('cost_price', $data)) {
             $data['cost_price'] = $this->normalizeMoney($data['cost_price']);
         }
@@ -141,7 +146,7 @@ class AdminProductService
      */
     private function syncSizes(Product $product, array $sizes): void
     {
-        if (!$this->isPizzaClass($product)) {
+        if (!$this->isSizeManagedClass($product)) {
             $product->sizes()->delete();
             return;
         }
@@ -162,6 +167,7 @@ class AdminProductService
 
             $product->sizes()->create([
                 'name' => $name,
+                'type' => $size['type'] ?? null,
                 'slug' => $slug,
                 'slice_count' => $size['slice_count'] ?? null,
                 'diameter_cm' => $size['diameter_cm'] ?? null,
@@ -173,9 +179,11 @@ class AdminProductService
         }
     }
 
-    private function isPizzaClass(Product $product): bool
+    private function isSizeManagedClass(Product $product): bool
     {
-        return in_array($this->catalogClassSlug($product), ['pizza', 'pizzas'], true);
+        $slug = $this->catalogClassSlug($product);
+
+        return $slug !== null && $slug !== 'bebidas';
     }
 
     /**
