@@ -426,6 +426,17 @@ export function initWelcomePage() {
     }
   }
 
+  function applyOptimisticCountDelta(delta) {
+    const nextCount = Math.max(0, Number(currentCartState?.count || 0) + Number(delta || 0));
+
+    setCurrentCartState({
+      ...(currentCartState || {}),
+      count: nextCount,
+    });
+
+    syncCartCount();
+  }
+
   function renderButton(button) {
     if (!button) {
       return;
@@ -480,6 +491,16 @@ export function initWelcomePage() {
     syncCartCount();
     syncSelectionSummary(button);
     syncPriceDisplay(button);
+  }
+
+  function setButtonPending(button, pending) {
+    if (!button) {
+      return;
+    }
+
+    button.dataset.pending = pending ? '1' : '0';
+    button.classList.toggle('opacity-80', pending);
+    button.classList.toggle('cursor-wait', pending);
   }
 
   function getModalAdditionalOptions() {
@@ -787,26 +808,56 @@ export function initWelcomePage() {
       const decrementControl = event.target.closest('[data-cart-decrement]');
 
       if (incrementControl) {
+        if (addButton.dataset.pending === '1') {
+          return;
+        }
+
+        const nextQuantity = currentQuantity + 1;
+        setButtonPending(addButton, true);
+        applyOptimisticCountDelta(1);
+        updateItemQuantity(addButton, nextQuantity);
+
         try {
-          await persistUpdate(addButton, currentQuantity + 1);
-          updateItemQuantity(addButton, currentQuantity + 1);
+          await persistUpdate(addButton, nextQuantity);
         } catch (error) {
           console.error(error);
+          applyOptimisticCountDelta(-1);
+          updateItemQuantity(addButton, currentQuantity);
+        } finally {
+          syncCartCount();
+          setButtonPending(addButton, false);
         }
         return;
       }
 
       if (decrementControl) {
+        if (addButton.dataset.pending === '1') {
+          return;
+        }
+
+        const nextQuantity = Math.max(0, currentQuantity - 1);
+
+        if (currentQuantity <= 0) {
+          return;
+        }
+
+        setButtonPending(addButton, true);
+        applyOptimisticCountDelta(-1);
+        updateItemQuantity(addButton, nextQuantity);
+
         try {
-          if (currentQuantity - 1 <= 0) {
+          if (nextQuantity <= 0) {
             await persistRemove(addButton);
           } else {
-            await persistUpdate(addButton, currentQuantity - 1);
+            await persistUpdate(addButton, nextQuantity);
           }
-
-          updateItemQuantity(addButton, currentQuantity - 1);
         } catch (error) {
           console.error(error);
+          applyOptimisticCountDelta(1);
+          updateItemQuantity(addButton, currentQuantity);
+        } finally {
+          syncCartCount();
+          setButtonPending(addButton, false);
         }
         return;
       }
