@@ -14,12 +14,10 @@ class OrderController extends Controller
     public function __construct(
         private readonly CustomerOrderService $orderService,
         private readonly TenantContext $tenantContext
-    )
-    {
-    }
+    ) {}
 
     /**
-     * Lista os pedidos do cliente autenticado, incluindo o último ticket (SAC) de cada pedido.
+     * Lista os pedidos do cliente autenticado.
      */
     public function index(Request $request)
     {

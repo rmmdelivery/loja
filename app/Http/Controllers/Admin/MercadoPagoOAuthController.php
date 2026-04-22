@@ -51,7 +51,7 @@ class MercadoPagoOAuthController extends Controller
         $nextMode = (string) $validated['mercado_pago_receiving_mode'];
 
         if (! $organization->canChangeMercadoPagoReceivingModeTo($nextMode)) {
-            return $this->redirectToPanel($request)->with('error', 'Esta organizacao ja opera com conta propria por filial e possui filiais cadastradas. Para alterar essa politica, solicite o ajuste ao suporte.');
+            return $this->redirectToPanel($request)->with('error', 'Esta organizacao ja opera com conta propria por filial e possui filiais cadastradas. Para alterar essa politica, solicite o ajuste com a equipe tecnica.');
         }
 
         $organization->update([

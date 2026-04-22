@@ -100,20 +100,11 @@ class DashboardMetricsService
                 ->map(fn($row) => $this->dashboardDomain->mapBebidaEmAlertaRow($row))
                 ->all();
 
-            $totalSacAberto = Schema::hasTable('support_tickets')
-                ? (int) DB::table('support_tickets')
-                    ->where('organization_id', $organizationId)
-                    ->where('unit_id', $unitId)
-                    ->whereIn('status', ['open', 'aberto'])
-                    ->count()
-                : 0;
-
             return new DashboardData(
                 receitaDia: $receitaDia,
                 receitaMes: $receitaMes,
                 qtdBebidasAtivas: $qtdBebidasAtivas,
                 qtdBebidasEmAlerta: $qtdBebidasEmAlerta,
-                totalSacAberto: $totalSacAberto,
                 qtdPedidosSeparacao: $qtdPedidosSeparacao,
                 pedidosSeparacao: $pedidosSeparacao,
                 bebidasEmAlerta: $bebidasEmAlerta

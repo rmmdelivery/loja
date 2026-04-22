@@ -121,11 +121,6 @@
                         <x-nav-link class="h-16" :href="route('gerente.relatorios.index')" :active="request()->routeIs('gerente.relatorios.*')">Relatórios</x-nav-link>
                         @endif
 
-                        {{-- SUPORTE (todos logados) --}}
-                        @if(auth()->user()?->hasRole(['cliente','adm','gerente','desenvolvedor']) && Route::has('cliente.sac.index'))
-                        <x-nav-link class="h-16" :href="route('cliente.sac.index')" :active="request()->routeIs('cliente.sac.*')">Suporte</x-nav-link>
-                        @endif
-
                         {{-- USUÁRIOS (gerente) --}}
                         @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('gerente.usuarios.index'))
                         <x-nav-link class="h-16" :href="route('gerente.usuarios.index')" :active="request()->routeIs('gerente.usuarios.*')">Usuários</x-nav-link>
@@ -291,11 +286,6 @@
             {{-- Relatórios --}}
             @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('gerente.relatorios.index'))
             <x-responsive-nav-link :href="route('gerente.relatorios.index')" :active="request()->routeIs('gerente.relatorios.*')">Relatórios</x-responsive-nav-link>
-            @endif
-
-            {{-- SUPORTE --}}
-            @if(auth()->user()?->hasRole(['cliente','adm','gerente','desenvolvedor']) && Route::has('cliente.sac.index'))
-            <x-responsive-nav-link :href="route('cliente.sac.index')" :active="request()->routeIs('cliente.sac.*')">Suporte</x-responsive-nav-link>
             @endif
 
             {{-- Usuários --}}

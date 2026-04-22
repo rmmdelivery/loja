@@ -23,7 +23,6 @@ class DashboardController extends Controller
             'receitaMes'           => $data->receitaMes,
             'qtdBebidasAtivas'     => $data->qtdBebidasAtivas,
             'qtdBebidasEmAlerta'   => $data->qtdBebidasEmAlerta,
-            'totalSacAberto'       => $data->totalSacAberto,          // 'open' ou 'aberto'
             'pedidosSeparacao'     => collect($data->pedidosSeparacao),
             'qtdPedidosSeparacao'  => $data->qtdPedidosSeparacao,
             'bebidasEmAlerta'      => collect($data->bebidasEmAlerta),

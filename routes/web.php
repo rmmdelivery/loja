@@ -19,7 +19,6 @@ use App\Http\Controllers\Store\BeverageSelectionController;
 use App\Http\Controllers\Store\ProductImageController;
 use App\Http\Controllers\Store\BeverageImageController;
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
-use App\Http\Controllers\Customer\SupportTicketController;
 
 // Controllers administrativos/gestão
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
@@ -435,21 +434,6 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
         Route::post('/pedidos',           [CustomerOrderController::class, 'store'])->name('cliente.pedidos.store');
         Route::get('/pedidos/{pedido}',   [CustomerOrderController::class, 'show'])->name('cliente.pedidos.show');
         Route::get('/rastreio/{code}',    [CustomerOrderController::class, 'track'])->name('cliente.pedidos.track');
-
-        // SAC (protegido)
-        Route::prefix('sac')->name('cliente.sac.')->group(function () {
-            Route::get('/',                 [SupportTicketController::class, 'index'])->name('index');
-            Route::get('/novo/{order}',     [SupportTicketController::class, 'create'])->whereNumber('order')->name('create');
-            Route::post('/',                [SupportTicketController::class, 'store'])->name('store');
-            Route::get('/{ticket}',         [SupportTicketController::class, 'show'])->whereNumber('ticket')->name('show');
-            Route::post('/{ticket}/reply',  [SupportTicketController::class, 'reply'])->whereNumber('ticket')->name('reply');
-
-            // Fechar ticket permitido só para gerente|adm
-            Route::post('/{ticket}/close',  [SupportTicketController::class, 'close'])
-                ->whereNumber('ticket')
-                ->middleware('role:gerente|adm')
-                ->name('close');
-        });
     });
 
     /*
@@ -674,12 +658,6 @@ Route::middleware(['auth', 'verified', 'role:adm|gerente|desenvolvedor'])->prefi
 
 Route::get('/admin/mercado-pago/callback', [MercadoPagoOAuthController::class, 'callback'])
     ->name('admin.mercado-pago.callback');
-
-Route::group([], function () {
-    Route::get('/oauth/mercadopago/callback', [MercadoPagoOAuthController::class, 'callback'])
-        ->name('admin.mercado-pago.callback.legacy');
-    Route::get('/oauth/mercado-pago/callback', [MercadoPagoOAuthController::class, 'callback']);
-});
 
 /*
 |--------------------------------------------------------------------------

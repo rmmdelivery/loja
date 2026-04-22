@@ -37,11 +37,6 @@ class Order extends Model
     protected $appends = ['status_label', 'payment_status_label', 'payment_status_badge', 'fulfillment_status_label', 'fulfillment_badge_class'];
 
     // --- Relacionamentos ---
-    public function tickets()
-    {
-        return $this->hasMany(SupportTicket::class);
-    }
-
     public function items()
     {
         return $this->hasMany(OrderItem::class);
@@ -71,7 +66,7 @@ class Order extends Model
     public function scopeTenant(Builder $query, int $organizationId, int $unitId): Builder
     {
         return $query->where('organization_id', $organizationId)
-                     ->where('unit_id', $unitId);
+            ->where('unit_id', $unitId);
     }
 
     // --- Helpers ---
@@ -113,7 +108,7 @@ class Order extends Model
                 'approved'  => 'Aprovado',
                 'denied'    => 'Recusado',
                 'cancelled' => 'Cancelado',
-                'in_process'=> 'Processando',
+                'in_process' => 'Processando',
                 'pending'   => 'Aguardando',
                 'refunded'  => 'Reembolsado',
                 default     => ucfirst((string) $this->payment->status),

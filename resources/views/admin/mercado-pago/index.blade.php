@@ -125,17 +125,11 @@
                         <div class="flex flex-wrap items-center gap-3">
                             <button class="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:bg-gray-300" @disabled($modeLocked)>Salvar política</button>
                             @if ($modeLocked)
-                                <p class="text-sm text-amber-700">A organização já opera com conta por filial e possui filiais cadastradas. O retorno para centralização depende de ajuste do suporte.</p>
+                                <p class="text-sm text-amber-700">A organização já opera com conta por filial e possui filiais cadastradas. O retorno para centralização depende de ajuste operacional interno.</p>
                             @else
                                 <p class="text-sm text-gray-500">Ao mudar para conta por filial, todas as novas cobranças passam a exigir conta própria em cada unidade.</p>
                             @endif
                         </div>
-
-                        @if ($modeLocked && Route::has('cliente.sac.index'))
-                            <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                                Precisa alterar essa política? Abra um chamado em <a href="{{ route('cliente.sac.index') }}" class="font-semibold underline">Suporte</a> para o ajuste operacional.
-                            </div>
-                        @endif
                     </form>
                 </div>
 

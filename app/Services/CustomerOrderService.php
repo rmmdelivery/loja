@@ -10,9 +10,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class CustomerOrderService
 {
-    public function __construct(private readonly OrderDomain $domain)
-    {
-    }
+    public function __construct(private readonly OrderDomain $domain) {}
 
     public function listByUser(TenantContext $tenantContext): LengthAwarePaginator
     {
@@ -22,9 +20,6 @@ class CustomerOrderService
             ->where('organization_id', $tenantContext->organizationId())
             ->where('unit_id', $tenantContext->unitId())
             ->where('user_id', $tenantUserId)
-            ->with(['tickets' => function ($query): void {
-                $query->latest()->limit(1);
-            }])
             ->latest()
             ->paginate(10)
             ->withQueryString();
@@ -59,9 +54,11 @@ class CustomerOrderService
     {
         $tenantUserId = $this->resolveTenantUserId($tenantContext);
 
-        if ((int) $order->organization_id !== $tenantContext->organizationId() ||
+        if (
+            (int) $order->organization_id !== $tenantContext->organizationId() ||
             (int) $order->unit_id !== $tenantContext->unitId() ||
-            (int) $order->user_id !== $tenantUserId) {
+            (int) $order->user_id !== $tenantUserId
+        ) {
             throw new AuthorizationException('Pedido fora do tenant atual.');
         }
 

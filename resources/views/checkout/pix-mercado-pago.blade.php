@@ -26,7 +26,7 @@
                 $deliveryFee = (float) data_get($order->delivery_snapshot, 'delivery_fee', 0);
                 $cartSubtotal = (float) data_get($order->delivery_snapshot, 'cart_subtotal', (float) $order->total - $deliveryFee);
             @endphp
-            
+
             <div class="space-y-2 mb-6">
                 @foreach($order->items as $item)
                     <div class="flex justify-between">
@@ -82,9 +82,9 @@
                 <!-- QR Code -->
                 @if($qrCodeBase64)
                     <div class="text-center mb-6">
-                        <img 
-                            src="data:image/png;base64,{{ $qrCodeBase64 }}" 
-                            alt="QR Code PIX" 
+                        <img
+                            src="data:image/png;base64,{{ $qrCodeBase64 }}"
+                            alt="QR Code PIX"
                             class="w-64 h-64 mx-auto border-2 border-gray-300 rounded-lg"
                         >
                         <p class="text-gray-600 mt-4 text-sm">
@@ -106,9 +106,9 @@
                             📋 Ou copie a chave PIX (Copia e Cola)
                         </h3>
                         <div class="flex gap-2">
-                            <input 
-                                type="text" 
-                                readonly 
+                            <input
+                                type="text"
+                                readonly
                                 value="{{ $copyAndPaste }}"
                                 class="flex-1 px-4 py-2 bg-gray-100 border border-gray-300 rounded text-sm font-mono"
                                 id="pixKey"
@@ -167,13 +167,6 @@
             @endif
         </div>
 
-        <!-- Suporte -->
-        <div class="mt-8 p-4 bg-gray-50 rounded text-center">
-            <p class="text-gray-600 text-sm">
-                Dúvidas? 
-                <a href="#" class="text-purple-600 hover:underline">Entre em contato conosco</a>
-            </p>
-        </div>
     </div>
 </div>
 
@@ -192,7 +185,7 @@
         const element = document.getElementById(elementId);
         element.select();
         document.execCommand('copy');
-        
+
         const btn = event.target;
         const originalText = btn.textContent;
         btn.textContent = '✅ Copiado!';

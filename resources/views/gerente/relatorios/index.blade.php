@@ -60,8 +60,8 @@
                 </div>
             </div>
 
-            {{-- Linha 2: Margem / Suporte --}}
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-4 sm:mb-6">
+            {{-- Linha 2: Margem --}}
+            <div class="grid grid-cols-1 gap-4 sm:gap-6 mb-4 sm:mb-6">
                 <div class="bg-white shadow-sm sm:rounded-lg p-4">
                     <div class="flex items-center justify-between mb-3">
                         <h3 class="font-semibold">Lucro por mês (R$)</h3>
@@ -75,16 +75,6 @@
                         <div class="relative w-full h-36">
                             <canvas id="chartMarginPct" class="absolute inset-0 w-full h-full"></canvas>
                         </div>
-                    </div>
-                </div>
-
-                <div class="bg-white shadow-sm sm:rounded-lg p-4">
-                    <div class="flex items-center justify-between mb-3">
-                        <h3 class="font-semibold">Suporte por mês</h3>
-                        <span class="text-xs text-gray-500">Abertos / Respondidos / Fechados</span>
-                    </div>
-                    <div class="relative w-full h-64">
-                        <canvas id="chartSAC" class="absolute inset-0 w-full h-full"></canvas>
                     </div>
                 </div>
             </div>

@@ -12,7 +12,6 @@ final class DashboardData
         public readonly float $receitaMes,
         public readonly int   $qtdBebidasAtivas,
         public readonly int   $qtdBebidasEmAlerta,
-        public readonly int   $totalSacAberto,
         public readonly int   $qtdPedidosSeparacao,
         /** @var array<int, array<string, mixed>> */
         public readonly array $pedidosSeparacao,   // lista para tabela

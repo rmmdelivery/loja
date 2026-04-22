@@ -7,7 +7,6 @@ it('business controllers do not use inline validate', function () {
         'app/Http/Controllers/AddressController.php',
         'app/Http/Controllers/Admin/ProductController.php',
         'app/Http/Controllers/Customer/OrderController.php',
-        'app/Http/Controllers/Customer/SupportTicketController.php',
         'app/Http/Controllers/Gerente/OrderController.php',
         'app/Http/Controllers/Gerente/ReportController.php',
         'app/Http/Controllers/Manager/UserController.php',
@@ -22,18 +21,11 @@ it('business controllers do not use inline validate', function () {
     }
 });
 
-it('support ticket controller does not use abort_unless for authorization', function () {
-    $content = File::get(base_path('app/Http/Controllers/Customer/SupportTicketController.php'));
-
-    expect($content)->not->toContain('abort_unless(');
-});
-
 it('business controllers do not use db facade directly', function () {
     $controllers = [
         'app/Http/Controllers/AddressController.php',
         'app/Http/Controllers/Admin/ProductController.php',
         'app/Http/Controllers/Customer/OrderController.php',
-        'app/Http/Controllers/Customer/SupportTicketController.php',
         'app/Http/Controllers/Gerente/OrderController.php',
         'app/Http/Controllers/Gerente/ReportController.php',
         'app/Http/Controllers/Manager/UserController.php',

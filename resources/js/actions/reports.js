@@ -124,22 +124,6 @@ export async function initReportsPage() {
         },
     });
 
-    new Chart(document.getElementById('chartSAC'), {
-        type: 'bar',
-        data: {
-            labels,
-            datasets: [
-                { label: 'Abertos', data: DATA.sac?.open || [] },
-                { label: 'Respondidos', data: DATA.sac?.answered || [] },
-                { label: 'Fechados', data: DATA.sac?.closed || [] },
-            ],
-        },
-        options: {
-            ...baseOpts,
-            scales: { y: { beginAtZero: true } },
-        },
-    });
-
     new Chart(document.getElementById('chartTopProducts'), {
         type: 'bar',
         data: {

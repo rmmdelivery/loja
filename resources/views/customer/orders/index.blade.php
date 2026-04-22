@@ -94,18 +94,6 @@
                                                 Pagar com Pix
                                             </a>
                                         @endif
-
-                                        @if($o->tickets->first())
-                                            <a href="{{ route('cliente.sac.show', $o->tickets->first()) }}"
-                                               class="w-full xs:w-auto inline-flex justify-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-gray-50">
-                                                Ver SAC
-                                            </a>
-                                        @else
-                                            <a href="{{ route('cliente.sac.create', $o) }}"
-                                               class="w-full xs:w-auto inline-flex justify-center rounded-md bg-pink-600 px-3 py-2 text-sm font-semibold text-white hover:bg-pink-700">
-                                                Abrir SAC
-                                            </a>
-                                        @endif
                                     </div>
                                 </div>
                             @endforeach
@@ -192,18 +180,6 @@
                                                             <a href="{{ route('pix.show', $o) }}"
                                                                class="inline-flex items-center rounded-md bg-pink-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-pink-700">
                                                                 Pagar com Pix
-                                                            </a>
-                                                        @endif
-
-                                                        @if($o->tickets->first())
-                                                            <a href="{{ route('cliente.sac.show', $o->tickets->first()) }}"
-                                                               class="inline-flex items-center rounded-md border px-3 py-1.5 text-xs font-medium hover:bg-gray-50">
-                                                                Ver Suporte
-                                                            </a>
-                                                        @else
-                                                            <a href="{{ route('cliente.sac.create', $o) }}"
-                                                               class="inline-flex items-center rounded-md bg-pink-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-pink-700">
-                                                                Abrir SAC
                                                             </a>
                                                         @endif
                                                     </div>

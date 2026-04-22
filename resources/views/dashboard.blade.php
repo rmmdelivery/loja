@@ -47,15 +47,6 @@
                     <div class="mt-1 text-xs text-gray-400">Regra: <code>active = 0</code> e, quando houver coluna de estoque, <code>stock &le; 10</code>.</div>
                 </div>
 
-                {{-- SAC em Aberto --}}
-                <div class="bg-white overflow-hidden shadow-sm rounded-2xl p-5">
-                    <div class="text-sm text-gray-500">SAC em Aberto</div>
-                    <div class="mt-2 text-3xl font-bold">
-                        {{ $totalSacAberto ?? 0 }}
-                    </div>
-                    <div class="mt-1 text-xs text-gray-400">Regra: <code>status IN ('open','aberto')</code></div>
-                </div>
-
                 {{-- Pedidos em Separação (contador) --}}
                 <div class="bg-white overflow-hidden shadow-sm rounded-2xl p-5">
                     <div class="text-sm text-gray-500">Pedidos em Separação</div>

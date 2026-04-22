@@ -20,10 +20,17 @@ class User extends Authenticatable
     public const ROLE_DESENVOLVEDOR = 'desenvolvedor';
 
     protected $fillable = [
-        'name', 'email', 'cpf_cnpj', 'password', 'must_change_password', 'role', 'organization_id', 'unit_id',
+        'name',
+        'email',
+        'cpf_cnpj',
+        'password',
+        'must_change_password',
+        'role',
+        'organization_id',
+        'unit_id',
     ];
 
-    protected $hidden = ['password','remember_token'];
+    protected $hidden = ['password', 'remember_token'];
 
     protected $casts = [
         'email_verified_at' => 'datetime',
@@ -37,15 +44,23 @@ class User extends Authenticatable
     }
 
     // relações úteis
-    public function organization(): BelongsTo { return $this->belongsTo(Organization::class); }
-    public function unit(): BelongsTo { return $this->belongsTo(Unit::class); }
-    public function orders(): HasMany { return $this->hasMany(Order::class); }
-    public function tickets(): HasMany { return $this->hasMany(SupportTicket::class); }
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class);
+    }
+    public function unit(): BelongsTo
+    {
+        return $this->belongsTo(Unit::class);
+    }
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
 
     // Scopes
     public function scopeTenant(Builder $query, int $organizationId, int $unitId): Builder
     {
         return $query->where('organization_id', $organizationId)
-                     ->where('unit_id', $unitId);
+            ->where('unit_id', $unitId);
     }
 }
