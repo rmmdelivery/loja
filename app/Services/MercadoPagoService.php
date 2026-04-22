@@ -27,7 +27,7 @@ class MercadoPagoService
 
     /**
      * Criar um payment PIX no Mercado Pago
-     * 
+     *
      * @param Unit $unit - Unidade/pizzaria conectada
      * @param Order $order - Pedido a pagar
      * @return array ['id', 'qr_code', 'point_of_interaction']
@@ -348,7 +348,7 @@ class MercadoPagoService
 
         $netReceived = $this->resolveMoneyValue($paymentData['transaction_details']['net_received_amount'] ?? null);
         $feeDetailsTotal = collect($paymentData['fee_details'] ?? [])
-            ->sum(fn ($feeDetail) => (float) ($feeDetail['amount'] ?? 0));
+            ->sum(fn($feeDetail) => (float) ($feeDetail['amount'] ?? 0));
 
         $mercadoPagoFee = $netReceived !== null
             ? max(0, round($totalPaid - $applicationFee - $netReceived, 2))
@@ -579,9 +579,23 @@ class MercadoPagoService
             return $this->isValidHttpsWebhookUrl($configuredUrl) ? $configuredUrl : null;
         }
 
-        $routeUrl = route('webhooks.mercado-pago');
+        // Gerar URL no domínio base (sem subdomain de tenant) para garantir que o Mercado Pago consiga entregar o webhook
+        $isProduction = app()->environment('production');
+        $baseDomain = $isProduction
+            ? (string) Config::get('tenancy.domains.production', 'ebdsystems.com')
+            : (string) Config::get('tenancy.domains.development', 'ebdsystems.lvh.me');
+        $scheme = $isProduction
+            ? (string) Config::get('tenancy.schemes.production', 'https')
+            : (string) Config::get('tenancy.schemes.development', 'http');
+        $port = $isProduction
+            ? (int) Config::get('tenancy.ports.production', 0)
+            : (int) Config::get('tenancy.ports.development', 0);
 
-        return $this->isValidHttpsWebhookUrl($routeUrl) ? $routeUrl : null;
+        $webhookPath = (string) Config::get('mercado-pago.webhook_path', '/webhooks/mercado-pago');
+        $portSuffix = ! empty($port) ? ":{$port}" : '';
+        $generatedUrl = "{$scheme}://{$baseDomain}{$portSuffix}{$webhookPath}";
+
+        return $this->isValidHttpsWebhookUrl($generatedUrl) ? $generatedUrl : null;
     }
 
     private function resolveOAuthRedirectUri(): ?string
@@ -593,7 +607,14 @@ class MercadoPagoService
 
     private function isValidHttpsWebhookUrl(string $url): bool
     {
-        if (! str_starts_with($url, 'https://')) {
+        $isProduction = app()->environment('production');
+
+        // Em production, exigir HTTPS. Em development, permitir HTTP para localhost/testing.
+        if ($isProduction && ! str_starts_with($url, 'https://')) {
+            return false;
+        }
+
+        if (! $isProduction && ! (str_starts_with($url, 'https://') || str_starts_with($url, 'http://'))) {
             return false;
         }
 
