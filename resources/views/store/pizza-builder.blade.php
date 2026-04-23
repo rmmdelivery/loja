@@ -57,18 +57,33 @@
 
             <div class="flex justify-center mb-5">
                 <div class="relative w-[260px] h-[260px]">
-                    <img
-                        src="https://suriani.com.br/image/cache/catalog/Imagens%20do%20site/000065[1]-550x550h.jpg"
-                        alt="Base da pizza"
-                        class="absolute inset-0 h-full w-full rounded-full object-cover shadow-2xl"
-                    >
+                    <svg viewBox="0 0 200 200" class="relative h-full w-full drop-shadow-2xl" aria-label="Pizza">
+                        <defs>
+                            <pattern id="pizzaTexture" patternUnits="userSpaceOnUse" width="200" height="200">
+                                <image
+                                    href="https://suriani.com.br/image/cache/catalog/Imagens%20do%20site/000065[1]-550x550h.jpg"
+                                    x="0"
+                                    y="0"
+                                    width="200"
+                                    height="200"
+                                    preserveAspectRatio="xMidYMid slice"
+                                />
+                            </pattern>
+                        </defs>
 
-                    <svg viewBox="0 0 200 200" class="relative h-full w-full" aria-label="Pizza">
                         <template x-for="(slice, index) in pizzaSlices" :key="index">
                             <g>
                                 <path
                                     :d="slicePath(index)"
-                                    :fill="sliceFill(index)"
+                                    fill="url(#pizzaTexture)"
+                                    :opacity="sliceTextureOpacity(index)"
+                                    :style="sliceStyle(index)"
+                                    pointer-events="none"
+                                />
+
+                                <path
+                                    :d="slicePath(index)"
+                                    :fill="sliceOverlayFill(index)"
                                     :stroke="sliceStroke(index)"
                                     :stroke-width="sliceStrokeWidth(index)"
                                     :class="sliceClass(index)"

@@ -172,7 +172,7 @@ export function pizzaBuilderComponent({
         slicePath(index) {
             if (!this.selectedTemplate) return '';
             const N = this.selectedTemplate.flavors_allowed;
-            const cx = 100, cy = 100, R = 88;
+            const cx = 100, cy = 100, R = 84;
             const startAngle = (index / N) * 2 * Math.PI - Math.PI / 2;
             const endAngle = ((index + 1) / N) * 2 * Math.PI - Math.PI / 2;
             const x1 = cx + R * Math.cos(startAngle);
@@ -208,22 +208,32 @@ export function pizzaBuilderComponent({
             return palette[index % palette.length];
         },
 
-        sliceFill(index) {
+        sliceTextureOpacity(index) {
+            const slice = this.pizzaSlices[index];
+
+            if (!slice || !slice.productId) {
+                return 0.45;
+            }
+
+            return 0.95;
+        },
+
+        sliceOverlayFill(index) {
             const slice = this.pizzaSlices[index];
 
             if (!slice || !slice.productId) {
                 return 'rgba(255,255,255,0.08)';
             }
 
-            return this.sliceColor(index);
+            return this.sliceColor(index) + '66';
         },
 
         sliceStroke(index) {
             if (this.activeSliceIndex === index) {
-                return 'rgba(255,255,255,0.85)';
+                return 'rgba(255,255,255,0.95)';
             }
 
-            return 'rgba(255,255,255,0.35)';
+            return 'rgba(255,255,255,0.40)';
         },
 
         sliceStrokeWidth(index) {
@@ -238,18 +248,31 @@ export function pizzaBuilderComponent({
             return 'cursor-pointer transition-all duration-200 hover:brightness-125 hover:opacity-95';
         },
 
+        sliceMidAngle(index) {
+            if (!this.selectedTemplate) return -Math.PI / 2;
+            const N = this.selectedTemplate.flavors_allowed;
+            return ((index + 0.5) / N) * 2 * Math.PI - Math.PI / 2;
+        },
+
         sliceStyle(index) {
             const isVisible = index < this.revealedSlices;
             const delayMs = index * 70;
+            const angle = this.sliceMidAngle(index);
+            const revealOffset = isVisible ? 0 : -10;
+            const gapOffset = isVisible ? 4 : 0;   // gap permanente entre fatias
+            const activeOffset = this.activeSliceIndex === index ? 7 : 0;
+            const offset = revealOffset + gapOffset + activeOffset;
+            const tx = +(Math.cos(angle) * offset).toFixed(2);
+            const ty = +(Math.sin(angle) * offset).toFixed(2);
 
             return [
                 'transform-origin: 100px 100px',
                 'transition-property: transform, opacity, filter',
-                'transition-duration: 240ms',
+                'transition-duration: 260ms',
                 'transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1)',
                 `transition-delay: ${delayMs}ms`,
-                `transform: ${isVisible ? 'scale(1)' : 'scale(0.92)'}`,
-                `opacity: ${isVisible ? '1' : '0.25'}`,
+                `transform: translate(${tx}px, ${ty}px) scale(${isVisible ? '1' : '0.9'})`,
+                `opacity: ${isVisible ? '1' : '0.2'}`,
             ].join('; ');
         },
 
