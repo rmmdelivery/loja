@@ -137,6 +137,10 @@
                         <x-nav-link class="h-16" :href="route('adm.saas.organizations.index')" :active="request()->routeIs('adm.saas.organizations.*')">SaaS</x-nav-link>
                         @endif
 
+                        @if(auth()->user()?->hasRole('desenvolvedor') && Route::has('adm.pizza-builder.images.index'))
+                        <x-nav-link class="h-16" :href="route('adm.pizza-builder.images.index')" :active="request()->routeIs('adm.pizza-builder.images.*')">Pizza Builder Img</x-nav-link>
+                        @endif
+
                         {{-- VITRINE (público) --}}
                         <x-nav-link class="h-16" :href="url('/')" :active="request()->is('/')">Vitrine</x-nav-link>
 
@@ -307,6 +311,10 @@
 
             @if(auth()->user()?->hasRole('desenvolvedor') && Route::has('adm.saas.organizations.index'))
             <x-responsive-nav-link :href="route('adm.saas.organizations.index')" :active="request()->routeIs('adm.saas.organizations.*')">SaaS</x-responsive-nav-link>
+            @endif
+
+            @if(auth()->user()?->hasRole('desenvolvedor') && Route::has('adm.pizza-builder.images.index'))
+            <x-responsive-nav-link :href="route('adm.pizza-builder.images.index')" :active="request()->routeIs('adm.pizza-builder.images.*')">Pizza Builder Img</x-responsive-nav-link>
             @endif
 
             {{-- Mercado Pago --}}
