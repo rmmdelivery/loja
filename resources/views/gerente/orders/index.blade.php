@@ -132,6 +132,10 @@
 
                         <x-primary-button class="w-full sm:w-auto justify-center text-sm">Filtrar</x-primary-button>
 
+                        <a href="{{ route('gerente.pedidos.print-settings') }}" class="inline-flex items-center justify-center rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                            Configurar impressão
+                        </a>
+
                         {{-- Atalhos rápidos no mobile (opcional) --}}
                         <div class="sm:hidden col-span-1">
                             <div class="mt-1 flex flex-wrap gap-2">
