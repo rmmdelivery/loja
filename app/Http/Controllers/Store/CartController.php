@@ -105,7 +105,8 @@ class CartController extends Controller
             $comboName,
             (float) $promotion->combo_price,
             $comboImage,
-            (int) $request->validated('qty', 1)
+            (int) $request->validated('qty', 1),
+            (int) $product->id
         );
 
         return redirect()->route('cart.index')->with('status', 'Combo promocional adicionado ao carrinho.');

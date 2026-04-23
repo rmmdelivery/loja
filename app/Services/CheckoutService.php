@@ -18,12 +18,11 @@ class CheckoutService
     public function __construct(
         private readonly OrderDomain           $domain,
         private readonly PricingModuleContract $pricing,
-    ) {
-    }
+    ) {}
 
     /**
      * @param array{items?: array<int, array{id:int,qty:int,price:float}>, subtotal?: float|int} $cart
-        * @param array{name?: ?string, email?: ?string, phone?: ?string, delivery_address_id?: ?int, delivery_snapshot?: ?array<string,mixed>, delivery_quote?: ?array<string,mixed>} $customer
+     * @param array{name?: ?string, email?: ?string, phone?: ?string, delivery_address_id?: ?int, delivery_snapshot?: ?array<string,mixed>, delivery_quote?: ?array<string,mixed>} $customer
      */
     public function createOrderFromCart(TenantContext $tenantContext, ?User $user, array $cart, array $customer = []): Order
     {
@@ -37,8 +36,10 @@ class CheckoutService
             throw new InvalidArgumentException('Carrinho vazio.');
         }
 
-        $pricingItems = array_values(array_map(fn (array $item): array => [
-            'id'         => (int) $item['id'],
+        $pricingItems = array_values(array_map(fn(array $item): array => [
+            'id'         => isset($item['product_id']) && $item['product_id'] > 0
+                ? (int) $item['product_id']
+                : (int) $item['id'],
             'qty'        => max(1, (int) ($item['qty'] ?? 1)),
             'unit_price' => (float) ($item['price'] ?? 0),
         ], $cartItems));

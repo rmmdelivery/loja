@@ -184,7 +184,8 @@ class CartService
         string $name,
         float $comboPrice,
         ?string $image,
-        int $qty
+        int $qty,
+        int $productId = 0
     ): array {
         $qty = $this->domain->normalizeAddQuantity($qty);
 
@@ -194,13 +195,14 @@ class CartService
         $lineId = 'combo-' . $promotionId;
 
         $line = $items[$lineId] ?? [
-            'key' => $lineId,
-            'id' => $lineId,
-            'name' => $name,
-            'price' => max(0, $comboPrice),
-            'image' => $image,
-            'qty' => 0,
-            'type' => 'promotion_combo',
+            'key'        => $lineId,
+            'id'         => $lineId,
+            'product_id' => $productId,
+            'name'       => $name,
+            'price'      => max(0, $comboPrice),
+            'image'      => $image,
+            'qty'        => 0,
+            'type'       => 'promotion_combo',
         ];
 
         $line['qty'] = (int) $line['qty'] + $qty;
