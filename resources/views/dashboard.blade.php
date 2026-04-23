@@ -153,6 +153,10 @@
                                                   class="ml-1 inline-block rounded bg-orange-100 px-1 text-[10px] font-bold text-orange-700 uppercase tracking-wide">
                                                 Combo
                                             </span>
+                                              <span x-show="item.type === 'beverage'"
+                                                  class="ml-1 inline-block rounded bg-sky-100 px-1 text-[10px] font-bold text-sky-700 uppercase tracking-wide">
+                                                Bebida
+                                              </span>
                                             <span x-show="item.size_label"
                                                   class="block text-xs text-gray-400 mt-0.5"
                                                   x-text="item.size_label"></span>
