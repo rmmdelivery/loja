@@ -122,6 +122,26 @@
             <div class="row"><span>Telefone</span><span class="num">{{ $order->customer_phone }}</span></div>
         @endif
 
+        @php
+            $delivery = is_array($order->delivery_snapshot) ? $order->delivery_snapshot : [];
+            $logradouro = (string) data_get($delivery, 'logradouro', '');
+            $numero = (string) data_get($delivery, 'numero', '');
+            $bairro = (string) data_get($delivery, 'bairro', '');
+            $complemento = trim((string) data_get($delivery, 'complemento', ''));
+            $hasAddress = $logradouro !== '' || $numero !== '' || $bairro !== '' || $complemento !== '';
+        @endphp
+
+        @if($hasAddress)
+            <div class="line"></div>
+            <div class="title">Endereço de entrega</div>
+            <div class="row"><span>Bairro</span><span class="num">{{ $bairro !== '' ? $bairro : '-' }}</span></div>
+            <div class="row"><span>Logradouro</span><span class="num">{{ $logradouro !== '' ? $logradouro : '-' }}</span></div>
+            <div class="row"><span>Número</span><span class="num">{{ $numero !== '' ? $numero : '-' }}</span></div>
+            @if($complemento !== '')
+                <div class="row"><span>Complemento</span><span class="num">{{ $complemento }}</span></div>
+            @endif
+        @endif
+
         <div class="line"></div>
 
         <div class="title">Itens</div>
