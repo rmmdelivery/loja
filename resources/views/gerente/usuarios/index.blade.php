@@ -1,13 +1,6 @@
 {{-- resources/views/gerente/usuarios/index.blade.php --}}
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-            <div class="min-w-0">
-                <h2 class="truncate font-semibold text-lg sm:text-xl text-gray-800 leading-tight">Gestão de Usuários</h2>
-                <p class="mt-0.5 text-[10px] sm:text-xs text-gray-500">resources/views/gerente/usuarios/index.blade.php</p>
-            </div>
-        </div>
-    </x-slot>
+
 
     <div class="py-4">
         <div class="mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8">

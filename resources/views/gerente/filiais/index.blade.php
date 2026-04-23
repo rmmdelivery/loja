@@ -1,15 +1,5 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-            <div class="min-w-0">
-                <h2 class="truncate font-semibold text-lg sm:text-xl text-gray-800 leading-tight">Gestão de Filiais</h2>
-                <p class="mt-0.5 text-[10px] sm:text-xs text-gray-500">resources/views/gerente/filiais/index.blade.php</p>
-            </div>
-            <a href="{{ route('admin.mercado-pago.index') }}" class="inline-flex items-center rounded-md bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700">
-                Mercado Pago
-            </a>
-        </div>
-    </x-slot>
+
 
     <div class="py-4">
         <div class="mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8">
