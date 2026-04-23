@@ -104,42 +104,7 @@
     <div class="toolbar">
         <span style="display:inline-flex;align-items:center;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px;background:#ecfeff;color:#0f766e;">Pré-visualização para conferência</span>
         <button type="button" onclick="window.print()">Imprimir</button>
-        <span style="display:inline-flex;align-items:center;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px;background:#fff;color:#374151;">Perfil: {{ $profile ?? 'padrao' }}</span>
-        @foreach(($commonPaperWidths ?? [58, 80]) as $width)
-            <a href="{{ route('gerente.pedidos.receipt', ['order' => $order->id, 'paper' => $width, 'profile' => $profile ?? 'padrao']) }}" @class(['font-bold' => (int) ($paperWidth ?? 80) === (int) $width])>{{ $width }} mm</a>
-        @endforeach
-        <a href="{{ route('gerente.pedidos.print-settings') }}">Gerenciar perfis</a>
         <a href="{{ route('gerente.pedidos.index') }}">Voltar</a>
-    </div>
-
-    <div class="toolbar" style="margin-top:-4px;">
-        <form method="GET" action="{{ route('gerente.pedidos.receipt', ['order' => $order->id]) }}" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <input type="hidden" name="profile" value="{{ $profile ?? 'padrao' }}" />
-            <label for="paper" style="font-size:12px;color:#374151;">Largura personalizada (mm)</label>
-            <input id="paper" name="paper" type="number" min="48" max="112" step="1" value="{{ (int) ($paperWidth ?? 80) }}" style="width:90px;border:1px solid #d1d5db;border-radius:6px;padding:6px 8px;font:inherit;" />
-            <button type="submit">Aplicar</button>
-        </form>
-        <span style="display:inline-flex;align-items:center;padding:6px 8px;border:1px solid #e5e7eb;border-radius:6px;background:#fff;color:#6b7280;">Faixa recomendada: 58-80 mm</span>
-    </div>
-
-    <div class="no-print" style="width:var(--paper-width);margin:0 auto 12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <form method="GET" action="{{ route('gerente.pedidos.receipt', ['order' => $order->id]) }}" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <label for="profile" style="font-size:12px;color:#374151;">Perfil</label>
-            <select id="profile" name="profile" style="border:1px solid #d1d5db;border-radius:6px;padding:6px 8px;font:inherit;">
-                @foreach (($profiles ?? ['padrao' => 80]) as $profileName => $width)
-                    <option value="{{ $profileName }}" @selected(($profile ?? 'padrao') === $profileName)>{{ $profileName }}</option>
-                @endforeach
-            </select>
-            <button type="submit">Trocar perfil</button>
-        </form>
-
-        <form method="POST" action="{{ route('gerente.pedidos.print-settings.save') }}" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            @csrf
-            <input type="hidden" name="action" value="add">
-            <input type="hidden" name="profile_name" value="{{ $profile ?? 'padrao' }}">
-            <input type="hidden" name="paper_width" value="{{ (int) ($paperWidth ?? 80) }}">
-            <button type="submit">Salvar {{ (int) ($paperWidth ?? 80) }} mm no perfil</button>
-        </form>
     </div>
 
     <section class="ticket">
