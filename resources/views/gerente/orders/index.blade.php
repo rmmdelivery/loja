@@ -209,15 +209,25 @@
                                     @csrf @method('PATCH')
 
                                     <select name="fulfillment_status" class="rounded-md border-gray-300 text-xs">
-                                        @foreach ($fulfillmentStatuses as $k => $v)
-                                            <option value="{{ $k }}" @selected($o->fulfillment_status === $k)>{{ $v }}</option>
-                                        @endforeach
+                                        <option value="aguardando" @selected($o->fulfillment_status === 'aguardando')>Aguardando</option>
+                                        <option value="em_transito" @selected($o->fulfillment_status === 'em_transito')>Em trânsito</option>
+                                        <option value="entregue" @selected($o->fulfillment_status === 'entregue')>Entregue</option>
+                                        <option value="cancelado" @selected($o->fulfillment_status === 'cancelado')>Cancelado</option>
                                     </select>
 
                                     <x-primary-button class="xs:col-span-2 text-xs px-3 py-2 w-full justify-center">
                                         Salvar
                                     </x-primary-button>
                                 </form>
+
+                                <div class="mt-2 grid grid-cols-2 gap-2">
+                                    <a href="{{ route('gerente.pedidos.receipt', ['order' => $o->id]) }}" target="_blank" rel="noopener noreferrer" class="inline-flex w-full items-center justify-center rounded-md border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50">
+                                        Ver extrato
+                                    </a>
+                                    <a href="{{ route('gerente.pedidos.receipt', ['order' => $o->id, 'print' => 1]) }}" target="_blank" rel="noopener noreferrer" class="inline-flex w-full items-center justify-center rounded-md border border-indigo-300 px-3 py-2 text-xs font-medium text-indigo-700 hover:bg-indigo-50">
+                                        Imprimir
+                                    </a>
+                                </div>
                             </div>
                         @empty
                             <div class="text-center text-gray-500 py-8">Nenhum pedido encontrado.</div>
@@ -289,12 +299,19 @@
                                                     @csrf @method('PATCH')
 
                                                     <select name="fulfillment_status" class="rounded-md border-gray-300 text-xs">
-                                                        @foreach ($fulfillmentStatuses as $k => $v)
-                                                            <option value="{{ $k }}" @selected($o->fulfillment_status === $k)>{{ $v }}</option>
-                                                        @endforeach
+                                                        <option value="aguardando" @selected($o->fulfillment_status === 'aguardando')>Aguardando</option>
+                                                        <option value="em_transito" @selected($o->fulfillment_status === 'em_transito')>Em trânsito</option>
+                                                        <option value="entregue" @selected($o->fulfillment_status === 'entregue')>Entregue</option>
+                                                        <option value="cancelado" @selected($o->fulfillment_status === 'cancelado')>Cancelado</option>
                                                     </select>
 
                                                     <x-primary-button class="text-xs px-3 py-2 whitespace-nowrap">Salvar</x-primary-button>
+                                                    <a href="{{ route('gerente.pedidos.receipt', ['order' => $o->id]) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center rounded-md border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 whitespace-nowrap">
+                                                        Ver extrato
+                                                    </a>
+                                                    <a href="{{ route('gerente.pedidos.receipt', ['order' => $o->id, 'print' => 1]) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center rounded-md border border-indigo-300 px-3 py-2 text-xs font-medium text-indigo-700 hover:bg-indigo-50 whitespace-nowrap">
+                                                        Imprimir
+                                                    </a>
                                                 </form>
                                             </td>
                                         </tr>
