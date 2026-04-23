@@ -168,3 +168,47 @@ it('ignores inactive product_price rows when calculating reference price', funct
     // Apenas ativo: 58.00 + 7.00 = 65.00
     expect((float) $promotion->combo_compare_price)->toBe(65.00);
 });
+
+it('uses the selected product_price slug as exact reference price', function () {
+    /** @var \Tests\TestCase $this */
+    [$organization, $unit, $user] = createDailyPromotionTenant('pizza-slug');
+    /** @var User $user */
+
+    $product = Product::create([
+        'organization_id' => $organization->id,
+        'unit_id' => $unit->id,
+        'name' => 'Pizza Portuguesa',
+        'slug' => 'pizza-portuguesa',
+        'price' => 45.00,
+        'cost_price' => 15.00,
+        'active' => true,
+    ]);
+
+    ProductSize::create(['product_id' => $product->id, 'name' => 'Media', 'slug' => 'media', 'price' => 54.00, 'sort_order' => 1, 'active' => true]);
+    ProductSize::create(['product_id' => $product->id, 'name' => 'Grande', 'slug' => 'grande', 'price' => 68.00, 'sort_order' => 2, 'active' => true]);
+
+    $beverage = Beverage::create([
+        'organization_id' => $organization->id,
+        'unit_id' => $unit->id,
+        'brand' => 'Fanta',
+        'name' => 'Laranja 350ml',
+        'price' => 7.50,
+        'cost_price' => 2.00,
+        'active' => true,
+    ]);
+
+    $response = $this->actingAs($user)->put('http://pizza-slug.edbsystem.lvh.me:8000/adm/catalogo/promocao-do-dia', [
+        'title' => 'Combo Portuguesa',
+        'combo_price' => '49.90',
+        'active' => '1',
+        'product_id' => (string) $product->id,
+        'product_price_slug' => 'media',
+        'beverage_id' => (string) $beverage->id,
+    ]);
+
+    $response->assertRedirect()->assertSessionHas('success');
+
+    $promotion = DailyPromotion::query()->firstOrFail();
+
+    expect((float) $promotion->combo_compare_price)->toBe(61.50);
+});
