@@ -147,8 +147,8 @@
             {{-- PERFIL / LOGIN (direita) --}}
             <div class="{{ $isWelcomePage ? 'flex items-center ms-3 gap-2' : 'hidden sm:flex sm:items-center sm:ms-6 sm:gap-3' }}">
                 @auth
-                @if(! $isWelcomePage && auth()->user()?->hasRole(['adm','gerente','desenvolvedor']) && Route::has('entrega.index'))
-                    <a href="{{ route('entrega.index') }}" class="inline-flex items-center rounded-md bg-amber-600 px-3 py-2 text-sm font-semibold text-white hover:bg-amber-700">
+                @if(! $isWelcomePage && auth()->user()?->hasRole(['adm','gerente','desenvolvedor']) && Route::has('adm.entrega.index'))
+                    <a href="{{ route('adm.entrega.index') }}" class="inline-flex items-center rounded-md bg-amber-600 px-3 py-2 text-sm font-semibold text-white hover:bg-amber-700">
                         Endereco da loja
                     </a>
                 @endif
@@ -315,8 +315,8 @@
             @endif
 
             {{-- Endereço da loja / entrega --}}
-            @if(auth()->user()?->hasRole(['adm','gerente','desenvolvedor']) && Route::has('entrega.index'))
-            <x-responsive-nav-link :href="route('entrega.index')" :active="request()->routeIs('entrega.*')">Endereco da loja</x-responsive-nav-link>
+            @if(auth()->user()?->hasRole(['adm','gerente','desenvolvedor']) && Route::has('adm.entrega.index'))
+            <x-responsive-nav-link :href="route('adm.entrega.index')" :active="request()->routeIs('adm.entrega.*')">Endereco da loja</x-responsive-nav-link>
             @endif
 
             {{-- Vitrine --}}

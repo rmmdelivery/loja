@@ -208,10 +208,15 @@
 
                 <div class="lg:pl-2">
                     <div class="rounded-lg border border-dashed border-gray-300 p-3 lg:sticky lg:top-4">
+                        @php
+                            $currentCreateImageSource = old('image_source', request('image_url') ? 'url' : 'none');
+                            $currentCreatePreview = old('image_url', request('image_url')) ?: 'https://picsum.photos/seed/placeholder/640/640';
+                        @endphp
+                        <input type="hidden" name="image_source" id="product_image_source" value="{{ $currentCreateImageSource }}">
                         <div class="aspect-square w-full overflow-hidden rounded-lg bg-gray-100">
                             <img
                                 id="product_image_preview"
-                                src="{{ old('image_url', request('image_url')) ?: 'https://picsum.photos/seed/placeholder/640/640' }}"
+                                src="{{ $currentCreatePreview }}"
                                 alt="Pré-visualização"
                                 class="h-full w-full object-cover"
                                 loading="lazy"
@@ -255,3 +260,53 @@
         <x-primary-button class="w-full justify-center xs:w-auto">Salvar produto</x-primary-button>
     </div>
 </form>
+
+<script>
+    (() => {
+        const preview = document.getElementById('product_image_preview');
+        const fileInput = document.getElementById('product_image_file');
+        const urlInput = document.getElementById('product_image_url');
+        const sourceInput = document.getElementById('product_image_source');
+
+        if (!preview || !fileInput || !urlInput || !sourceInput) {
+            return;
+        }
+
+        const initialPreview = preview.getAttribute('src') || 'https://picsum.photos/seed/placeholder/640/640';
+        const placeholder = 'https://picsum.photos/seed/placeholder/640/640';
+
+        fileInput.addEventListener('change', () => {
+            const [file] = fileInput.files || [];
+
+            if (!file) {
+                return;
+            }
+
+            sourceInput.value = 'upload';
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                preview.src = String(event.target?.result || placeholder);
+            };
+            reader.readAsDataURL(file);
+        });
+
+        urlInput.addEventListener('input', () => {
+            const value = urlInput.value.trim();
+
+            if (value === '') {
+                if (sourceInput.value === 'url') {
+                    preview.src = initialPreview;
+                }
+                return;
+            }
+
+            sourceInput.value = 'url';
+            preview.src = value;
+        });
+
+        preview.addEventListener('error', () => {
+            preview.src = placeholder;
+        });
+    })();
+</script>
