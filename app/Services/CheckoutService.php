@@ -60,7 +60,7 @@ class CheckoutService
             ])
             : null;
 
-        return DB::transaction(function () use ($user, $snapshot, $customer, $tenantContext, $total, $deliverySnapshot): Order {
+        return DB::transaction(function () use ($user, $snapshot, $customer, $tenantContext, $total, $deliverySnapshot, $cartItemsIndexed): Order {
             $order = Order::create([
                 'organization_id' => $tenantContext->organizationId(),
                 'unit_id'         => $tenantContext->unitId(),

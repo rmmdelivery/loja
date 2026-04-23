@@ -82,7 +82,10 @@ class Product extends Model
         if ($this->image_path) {
             $path = ltrim($this->image_path, '/');
             if (Storage::disk('public')->exists($path)) {
-                return route('produto.image', ['product' => $this->getKey()], false);
+                return route('produto.image', [
+                    'product' => $this->getKey(),
+                    'v' => md5($path . '|' . (string) $this->updated_at),
+                ], false);
             }
         }
 
