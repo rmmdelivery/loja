@@ -1,18 +1,4 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div>
-                <h2 class="text-base sm:text-lg font-bold text-gray-900 tracking-tight">KDS • Cozinha</h2>
-                <p class="text-xs text-gray-500">Operação em tempo real</p>
-            </div>
-
-            <a href="{{ route('adm.entrega.index') }}"
-               class="w-full sm:w-auto text-center inline-flex justify-center items-center rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600 transition">
-                Configuração de entrega
-            </a>
-        </div>
-    </x-slot>
-
     <div class="py-3 sm:py-4" x-data="kds" x-cloak>
         <script>
             document.addEventListener('alpine:init', () => {
