@@ -33,26 +33,22 @@ final class PizzaBuilderService
 
         $pizzaClass = CatalogClass::query()
             ->tenant($orgId, $unitId)
-            ->where('slug', 'pizza')
             ->where('active', true)
+            ->where(function ($query): void {
+                $query->where('slug', 'pizza')
+                    ->orWhere('slug', 'pizzas')
+                    ->orWhere('name', 'like', '%pizza%');
+            })
             ->first(['id', 'name']);
-
-        if (!$pizzaClass) {
-            return [
-                'templates'    => [],
-                'products'     => [],
-                'pizzaClassId' => null,
-                'additionals'  => [],
-            ];
-        }
 
         $templates = PizzaSizeTemplate::query()
             ->where('organization_id', $orgId)
             ->where('unit_id', $unitId)
             ->where('active', true)
+            ->where('flavors_allowed', '>', 1)
             ->orderBy('sort_order')
             ->orderBy('id')
-            ->get(['id', 'name', 'flavors_allowed', 'slice_count', 'diameter_cm'])
+            ->get(['id', 'name', 'flavors_allowed', 'slice_count', 'diameter_cm', 'catalog_class_id'])
             ->map(fn($t): array => [
                 'id'              => (int) $t->id,
                 'name'            => $t->name,
@@ -63,10 +59,30 @@ final class PizzaBuilderService
             ->values()
             ->all();
 
+        $pizzaClassIdFromTemplates = PizzaSizeTemplate::query()
+            ->where('organization_id', $orgId)
+            ->where('unit_id', $unitId)
+            ->where('active', true)
+            ->whereNotNull('catalog_class_id')
+            ->value('catalog_class_id');
+
+        $pizzaClassId = $pizzaClassIdFromTemplates !== null
+            ? (int) $pizzaClassIdFromTemplates
+            : ($pizzaClass?->id ? (int) $pizzaClass->id : null);
+
+        if ($pizzaClassId === null) {
+            return [
+                'templates'    => $templates,
+                'products'     => [],
+                'pizzaClassId' => null,
+                'additionals'  => [],
+            ];
+        }
+
         $products = Product::query()
             ->tenant($orgId, $unitId)
             ->where('active', true)
-            ->where('catalog_class_id', $pizzaClass->id)
+            ->where('catalog_class_id', $pizzaClassId)
             ->with(['sizes' => fn($q) => $q->where('active', true)->orderBy('sort_order')])
             ->orderBy('name')
             ->get()
@@ -94,7 +110,7 @@ final class PizzaBuilderService
         $additionals = ProductAdditional::query()
             ->tenant($orgId, $unitId)
             ->where('active', true)
-            ->where('catalog_class_id', $pizzaClass->id)
+            ->where('catalog_class_id', $pizzaClassId)
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get(['id', 'name', 'price'])
@@ -109,7 +125,7 @@ final class PizzaBuilderService
         return [
             'templates'    => $templates,
             'products'     => $products,
-            'pizzaClassId' => (int) $pizzaClass->id,
+            'pizzaClassId' => $pizzaClassId,
             'additionals'  => $additionals,
         ];
     }
@@ -142,6 +158,10 @@ final class PizzaBuilderService
         $flavorsAllowed  = (int) $template->flavors_allowed;
         $selectedIds     = array_map('intval', (array) ($validated['selected_product_ids'] ?? []));
         $additionalIdRaw = trim((string) ($validated['selected_additional_id'] ?? 'none'));
+
+        if ($flavorsAllowed <= 1) {
+            throw new \DomainException('Este tamanho não permite montagem de múltiplos sabores.');
+        }
 
         $this->domain->validateSlotCount($flavorsAllowed, $selectedIds);
 
