@@ -21,7 +21,14 @@
                 <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd" /></svg>
                 Voltar para vitrine
             </a>
-            <a href="{{ route('cart.index') }}" class="rounded-xl bg-white/15 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/25 transition">Ver carrinho</a>
+            <div class="flex items-center gap-2">
+                @if (auth()->user()?->hasRole('desenvolvedor') && Route::has('adm.pizza-builder.images.index'))
+                    <a href="{{ route('adm.pizza-builder.images.index') }}" class="rounded-xl bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition">
+                        Configurar imagens
+                    </a>
+                @endif
+                <a href="{{ route('cart.index') }}" class="rounded-xl bg-white/15 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/25 transition">Ver carrinho</a>
+            </div>
         </div>
 
         <div x-show="!selectedTemplate">
