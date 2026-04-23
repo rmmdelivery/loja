@@ -9,6 +9,8 @@ use App\Models\PlatformSetting;
 use App\Models\Product;
 use App\Models\ProductAdditional;
 use App\Support\Tenancy\TenantContext;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 final class PizzaBuilderService
 {
@@ -73,11 +75,11 @@ final class PizzaBuilderService
             : ($pizzaClass?->id ? (int) $pizzaClass->id : null);
 
         $progressImages = [
-            'plate' => (string) PlatformSetting::getValue($this->imageKey($orgId, $unitId, 'plate'), '/images/prato.png'),
-            'half' => (string) PlatformSetting::getValue($this->imageKey($orgId, $unitId, 'half'), '/images/meia.png'),
-            'oneThird' => (string) PlatformSetting::getValue($this->imageKey($orgId, $unitId, 'one_third'), '/images/um-terco.png'),
-            'twoThirds' => (string) PlatformSetting::getValue($this->imageKey($orgId, $unitId, 'two_thirds'), '/images/dois-terco.png'),
-            'full' => (string) PlatformSetting::getValue($this->imageKey($orgId, $unitId, 'full'), '/images/inteira.png'),
+            'plate' => $this->publicImageUrl((string) PlatformSetting::getValue($this->imageKey($orgId, $unitId, 'plate'), '/images/prato.png')),
+            'half' => $this->publicImageUrl((string) PlatformSetting::getValue($this->imageKey($orgId, $unitId, 'half'), '/images/meia.png')),
+            'oneThird' => $this->publicImageUrl((string) PlatformSetting::getValue($this->imageKey($orgId, $unitId, 'one_third'), '/images/um-terco.png')),
+            'twoThirds' => $this->publicImageUrl((string) PlatformSetting::getValue($this->imageKey($orgId, $unitId, 'two_thirds'), '/images/dois-terco.png')),
+            'full' => $this->publicImageUrl((string) PlatformSetting::getValue($this->imageKey($orgId, $unitId, 'full'), '/images/inteira.png')),
         ];
 
         if ($pizzaClassId === null) {
@@ -145,6 +147,19 @@ final class PizzaBuilderService
     private function imageKey(int $organizationId, int $unitId, string $state): string
     {
         return sprintf('pizza_builder.images.org_%d.unit_%d.%s', $organizationId, $unitId, $state);
+    }
+
+    private function publicImageUrl(string $path): string
+    {
+        if ($path === '') {
+            return '';
+        }
+
+        if (Str::startsWith($path, ['http://', 'https://', '/'])) {
+            return $path;
+        }
+
+        return asset('storage/' . ltrim($path, '/'));
     }
 
     /**
