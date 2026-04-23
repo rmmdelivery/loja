@@ -38,7 +38,7 @@ class PizzaBuilderImageSettingsController extends Controller
 
     public function update(Request $request, TenantContext $tenantContext): RedirectResponse
     {
-        $validated = $request->validate([
+        $request->validate([
             'plate' => ['nullable', 'image', 'max:5120'],
             'half' => ['nullable', 'image', 'max:5120'],
             'one_third' => ['nullable', 'image', 'max:5120'],
@@ -49,8 +49,12 @@ class PizzaBuilderImageSettingsController extends Controller
         $organizationId = $tenantContext->organizationId();
         $unitId = $tenantContext->unitId();
 
-        foreach (array_keys($validated) as $state) {
-            $uploadedImage = $validated[$state] ?? null;
+        foreach (['plate', 'half', 'one_third', 'two_thirds', 'full'] as $state) {
+            if (! $request->hasFile($state)) {
+                continue;
+            }
+
+            $uploadedImage = $request->file($state);
 
             if (! $uploadedImage instanceof UploadedFile) {
                 continue;
