@@ -556,6 +556,7 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
         // Gestão de pedidos
         Route::get('/pedidos',           [ManagerOrderController::class, 'index'])->name('pedidos.index');
         Route::post('/pedidos/reconciliar', [ManagerOrderController::class, 'reconcile'])->name('pedidos.reconcile');
+        Route::get('/pedidos/{order}/extrato', [ManagerOrderController::class, 'receipt'])->name('pedidos.receipt');
         Route::patch('/pedidos/{order}', [ManagerOrderController::class, 'update'])->name('pedidos.update');
 
         // Relatórios (somente gerente)

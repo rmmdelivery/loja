@@ -15,7 +15,7 @@ class UpdateOrderStatusRequest extends FormRequest
     {
         return [
             'status' => ['nullable', 'in:pending,paid,cancelled'],
-            'fulfillment_status' => ['nullable', 'in:aguardando,separacao,em_transito,rota_entrega,entregue,problema,cancelado'],
+            'fulfillment_status' => ['nullable', 'in:aguardando,em_transito,entregue,cancelado'],
             'tracking_code' => ['nullable', 'string', 'max:60'],
         ];
     }

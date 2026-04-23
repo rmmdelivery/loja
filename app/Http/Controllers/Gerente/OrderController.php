@@ -69,6 +69,35 @@ class OrderController extends Controller
         return back()->with('status', "Pedido #{$order->id} atualizado.");
     }
 
+    public function receipt(Request $request, Order $order, TenantContext $tenantContext)
+    {
+        abort_unless(
+            (int) $order->organization_id === $tenantContext->organizationId()
+                && (int) $order->unit_id === $tenantContext->unitId(),
+            403
+        );
+
+        $paper = (string) $request->query('paper', '80');
+        $commonPaperWidths = [58, 60, 72, 76, 80, 82];
+        $paperWidth = (int) $paper;
+
+        if ($paperWidth < 48 || $paperWidth > 112) {
+            $paperWidth = 80;
+        }
+
+        $autoPrint = $request->boolean('print');
+
+        $order->loadMissing(['items.product', 'payment', 'unit.organization']);
+
+        return view('gerente.orders.receipt', [
+            'order' => $order,
+            'paper' => (string) $paperWidth,
+            'paperWidth' => $paperWidth,
+            'commonPaperWidths' => $commonPaperWidths,
+            'autoPrint' => $autoPrint,
+        ]);
+    }
+
     public function reconcile(TenantContext $tenantContext): RedirectResponse
     {
         $organizationId = $tenantContext->organizationId();
