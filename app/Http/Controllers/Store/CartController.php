@@ -99,6 +99,7 @@ class CartController extends Controller
 
         $comboName = sprintf('Combo do Dia: %s + %s %s', $product->name, $beverage->brand, $beverage->name);
         $comboImage = $product->cover_url;
+        $comboSizeLabel = $this->resolvePromotionComboSizeLabel($promotion, $product, $beverage);
 
         $this->cartService->addPromotionCombo(
             (int) $promotion->id,
@@ -106,7 +107,8 @@ class CartController extends Controller
             (float) $promotion->combo_price,
             $comboImage,
             (int) $request->validated('qty', 1),
-            (int) $product->id
+            (int) $product->id,
+            $comboSizeLabel
         );
 
         return redirect()->route('cart.index')->with('status', 'Combo promocional adicionado ao carrinho.');
@@ -258,5 +260,27 @@ class CartController extends Controller
         }
 
         return count($parts) === 0 ? (string) $size->name : $size->name . ' • ' . implode(' • ', $parts);
+    }
+
+    private function resolvePromotionComboSizeLabel(DailyPromotion $promotion, Product $product, Beverage $beverage): ?string
+    {
+        $sizes = $product->sizes()
+            ->where('active', true)
+            ->orderByDesc('price')
+            ->get();
+
+        if ($sizes->isEmpty()) {
+            return null;
+        }
+
+        $referenceProductPrice = round((float) $promotion->combo_compare_price - (float) $beverage->price, 2);
+
+        $selectedSize = $sizes->first(static function (ProductSize $size) use ($referenceProductPrice): bool {
+            return round((float) $size->price, 2) === $referenceProductPrice;
+        });
+
+        $selectedSize ??= $sizes->first();
+
+        return $selectedSize ? $this->formatProductSizeLabel($selectedSize) : null;
     }
 }

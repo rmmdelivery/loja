@@ -56,22 +56,35 @@ class DashboardController extends Controller
 
         return $query
             ->get()
-            ->map(fn(Order $order): array => [
-                'id'            => $order->id,
-                'customer_name' => $order->customer_name ?? $order->user?->name ?? 'Cliente',
-                'arrived_at'    => ($order->payment_confirmed_at ?? $order->updated_at)?->toIso8601String(),
-                'created_at'    => $order->created_at->toIso8601String(),
-                'fulfillment_status' => (string) $order->fulfillment_status,
-                'items'         => $order->items->map(fn($item): array => [
-                    'qty'        => (int) $item->quantity,
-                    'name'       => $item->item_name
-                        ?: ($item->product?->name
-                            ?? $item->beverage?->name
-                            ?? "Item #{$item->id}"),
-                    'type'       => $item->item_type ?? 'product',
-                    'size_label' => $item->size_label,
-                ])->values()->all(),
-            ])
+            ->map(function (Order $order): ?array {
+                $items = $order->items
+                    ->filter(fn($item): bool => ($item->item_type ?? ($item->beverage_id ? 'beverage' : 'product')) !== 'beverage')
+                    ->map(fn($item): array => [
+                        'qty'        => (int) $item->quantity,
+                        'name'       => $item->item_name
+                            ?: ($item->product?->name ?? "Item #{$item->id}"),
+                        'type'       => $item->item_type
+                            ?? ($item->beverage_id ? 'beverage' : 'product'),
+                        'size_label' => $item->size_label,
+                    ])
+                    ->values()
+                    ->all();
+
+                if ($items === []) {
+                    return null;
+                }
+
+                return [
+                    'id'            => $order->id,
+                    'customer_name' => $order->customer_name ?? $order->user?->name ?? 'Cliente',
+                    'arrived_at'    => ($order->payment_confirmed_at ?? $order->updated_at)?->toIso8601String(),
+                    'created_at'    => $order->created_at->toIso8601String(),
+                    'fulfillment_status' => (string) $order->fulfillment_status,
+                    'items'         => $items,
+                ];
+            })
+            ->filter()
+            ->values()
             ->all();
     }
 
