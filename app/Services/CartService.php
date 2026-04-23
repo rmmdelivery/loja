@@ -242,6 +242,61 @@ class CartService
         $this->storeCart($items);
     }
 
+    /**
+     * Adiciona uma pizza montada (multi-sabor fracionado) ao carrinho.
+     *
+     * @param string[] $flavorNames
+     * @return array{items: array<int|string, array<string,mixed>>, subtotal: float, count: int}
+     */
+    public function addPizzaBuilderItem(
+        string $lineKey,
+        int $templateId,
+        string $templateName,
+        array $flavorNames,
+        float $pizzaPrice,
+        string $additionalId,
+        string $additionalName,
+        float $additionalPrice,
+        string $summary,
+        int $qty = 1,
+    ): array {
+        $qty = $this->domain->normalizeAddQuantity($qty);
+
+        $cart = $this->getCart();
+        $items = $cart['items'];
+
+        $unitPrice = round($pizzaPrice + $additionalPrice, 2);
+
+        $line = $items[$lineKey] ?? [
+            'key'              => $lineKey,
+            'id'               => $lineKey,
+            'name'             => 'Pizza Montada',
+            'price'            => $unitPrice,
+            'image'            => null,
+            'qty'              => 0,
+            'type'             => 'pizza_builder',
+            'template_id'      => $templateId,
+            'template_name'    => $templateName,
+            'flavor_names'     => $flavorNames,
+            'additional_id'    => $additionalId,
+            'additional_name'  => $additionalName,
+            'additional_price' => $additionalPrice,
+            'summary'          => $summary,
+        ];
+
+        $line['price']            = $unitPrice;
+        $line['flavor_names']     = $flavorNames;
+        $line['additional_id']    = $additionalId;
+        $line['additional_name']  = $additionalName;
+        $line['additional_price'] = $additionalPrice;
+        $line['summary']          = $summary;
+        $line['qty']              = (int) $line['qty'] + $qty;
+
+        $items[$lineKey] = $line;
+
+        return $this->storeCart($items);
+    }
+
     public function clear(): void
     {
         session()->forget('cart');

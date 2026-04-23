@@ -7,11 +7,13 @@ use App\Models\Beverage;
 use App\Models\CatalogClass;
 use App\Models\DailyPromotion;
 use App\Services\CartService;
+use App\Services\PizzaBuilderService;
 use App\Support\Tenancy\TenantContext;
 
 // Controllers públicos/cliente
 use App\Http\Controllers\Store\ProductPublicController;
 use App\Http\Controllers\Store\CartController;
+use App\Http\Controllers\Store\PizzaBuilderController;
 use App\Http\Controllers\Store\CheckoutController;
 use App\Http\Controllers\Store\GuestCheckoutController;
 use App\Http\Controllers\Store\PaymentController;
@@ -53,7 +55,7 @@ use App\Http\Controllers\DashboardController;
 */
 
 // Página inicial (home)
-Route::get('/', function (TenantContext $tenantContext, CartService $cartService) {
+Route::get('/', function (TenantContext $tenantContext, CartService $cartService, PizzaBuilderService $pizzaBuilderService) {
     $organizationId = $tenantContext->organizationId();
     $unitId = $tenantContext->unitId();
     $welcomeCart = $cartService->getCart();
@@ -239,11 +241,13 @@ Route::get('/', function (TenantContext $tenantContext, CartService $cartService
         }
     }
 
-    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'feedSections', 'productAdditionalsByClass', 'promotion', 'promoProduct', 'promoBeverage', 'promoProductPriceSlug', 'welcomeCart'));
+    $pizzaBuilderData = $pizzaBuilderService->getBuilderData($tenantContext);
+
+    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'feedSections', 'productAdditionalsByClass', 'promotion', 'promoProduct', 'promoBeverage', 'promoProductPriceSlug', 'welcomeCart', 'pizzaBuilderData'));
 })->name('home')->middleware(['web', 'tenant.context']);
 
 // Página Welcome para clientes após registro
-Route::get('/welcome', function (TenantContext $tenantContext, CartService $cartService) {
+Route::get('/welcome', function (TenantContext $tenantContext, CartService $cartService, PizzaBuilderService $pizzaBuilderService) {
     $welcomeCart = $cartService->getCart();
 
     $produtos = Product::query()
@@ -413,7 +417,9 @@ Route::get('/welcome', function (TenantContext $tenantContext, CartService $cart
         }
     }
 
-    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'feedSections', 'productAdditionalsByClass', 'promotion', 'promoProduct', 'promoBeverage', 'promoProductPriceSlug', 'welcomeCart'));
+    $pizzaBuilderData = $pizzaBuilderService->getBuilderData($tenantContext);
+
+    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'feedSections', 'productAdditionalsByClass', 'promotion', 'promoProduct', 'promoBeverage', 'promoProductPriceSlug', 'welcomeCart', 'pizzaBuilderData'));
 })->name('welcome');
 
 /*
@@ -621,6 +627,15 @@ Route::prefix('carrinho')->group(function () {
     Route::delete('/remover/{produto}', [CartController::class, 'remove'])->name('cart.remove');
     Route::post('/limpar',              [CartController::class, 'clear'])->name('cart.clear');
 });
+
+/*
+|--------------------------------------------------------------------------
+| Pizza Builder (público, com tenant context)
+|--------------------------------------------------------------------------
+*/
+Route::post('/montar-pizza/carrinho', [PizzaBuilderController::class, 'addToCart'])
+    ->middleware(['web', 'tenant.context'])
+    ->name('pizza-builder.cart.add');
 
 /*
 |--------------------------------------------------------------------------
