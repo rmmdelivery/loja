@@ -43,7 +43,7 @@ class DashboardController extends Controller
 
         $query = Order::query()
             ->tenant($organizationId, $unitId)
-            ->with(['items.product'])
+            ->with(['items.product', 'items.beverage'])
             ->oldest();
 
         if ($statusFilter === 'prepared') {
@@ -64,7 +64,10 @@ class DashboardController extends Controller
                 'fulfillment_status' => (string) $order->fulfillment_status,
                 'items'         => $order->items->map(fn($item): array => [
                     'qty'        => (int) $item->quantity,
-                    'name'       => $item->item_name ?: ($item->product?->name ?? "Produto #{$item->product_id}"),
+                    'name'       => $item->item_name
+                        ?: ($item->product?->name
+                            ?? $item->beverage?->name
+                            ?? "Item #{$item->id}"),
                     'type'       => $item->item_type ?? 'product',
                     'size_label' => $item->size_label,
                 ])->values()->all(),

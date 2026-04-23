@@ -85,15 +85,17 @@ class CheckoutService
                         trim((string) ($cartItem['additional_name'] ?? '')),
                     ]);
                     $sizeLabel = implode(' • ', $parts) ?: null;
-                } elseif ($itemType === 'promotion_combo') {
-                    $sizeLabel = null;
                 }
+
+                $isBeverage = $itemType === 'beverage';
+                $isCombo    = $itemType === 'promotion_combo';
 
                 OrderItem::create([
                     'organization_id' => $tenantContext->organizationId(),
                     'unit_id'         => $tenantContext->unitId(),
                     'order_id'        => $order->id,
-                    'product_id'      => $line['id'],
+                    'product_id'      => ($isBeverage || $isCombo) ? null : $line['id'],
+                    'beverage_id'     => $isBeverage ? $line['id'] : null,
                     'item_name'       => (string) ($cartItem['name'] ?? ''),
                     'item_type'       => $itemType,
                     'size_label'      => $sizeLabel,
