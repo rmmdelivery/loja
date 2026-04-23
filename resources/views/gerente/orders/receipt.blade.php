@@ -74,6 +74,18 @@
             text-align: right;
         }
 
+        .value-wrap-2 {
+            max-width: 65%;
+            text-align: right;
+            white-space: normal;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
         .title {
             font-weight: 700;
             text-transform: uppercase;
@@ -117,7 +129,7 @@
 
         <div class="row"><span>Pedido</span><strong>#{{ $order->id }}</strong></div>
         <div class="row"><span>Data</span><span class="num">{{ $order->created_at?->format('d/m/Y H:i') }}</span></div>
-        <div class="row"><span>Cliente</span><span class="num">{{ $order->customer_name ?? $order->user?->name ?? '-' }}</span></div>
+        <div class="row"><span>Cliente</span><span class="value-wrap-2">{{ $order->customer_name ?? $order->user?->name ?? '-' }}</span></div>
         @if($order->customer_phone)
             <div class="row"><span>Telefone</span><span class="num">{{ $order->customer_phone }}</span></div>
         @endif
@@ -135,10 +147,10 @@
             <div class="line"></div>
             <div class="title">Endereço de entrega</div>
             <div class="row"><span>Bairro</span><span class="num">{{ $bairro !== '' ? $bairro : '-' }}</span></div>
-            <div class="row"><span>Logradouro</span><span class="num">{{ $logradouro !== '' ? $logradouro : '-' }}</span></div>
+            <div class="row"><span>Logradouro</span><span class="value-wrap-2">{{ $logradouro !== '' ? $logradouro : '-' }}</span></div>
             <div class="row"><span>Número</span><span class="num">{{ $numero !== '' ? $numero : '-' }}</span></div>
             @if($complemento !== '')
-                <div class="row"><span>Complemento</span><span class="num">{{ $complemento }}</span></div>
+                <div class="row"><span>Complemento</span><span class="value-wrap-2">{{ $complemento }}</span></div>
             @endif
         @endif
 
@@ -177,7 +189,7 @@
             <div class="row"><span>Confirmado em</span><span class="num">{{ $order->payment_confirmed_at->format('d/m/Y H:i') }}</span></div>
         @endif
         @if($payment?->mercado_pago_payment_id)
-            <div class="row"><span>ID Mercado Pago</span><span class="num">{{ $payment->mercado_pago_payment_id }}</span></div>
+            <div class="row"><span>ID Mercado Pago</span><span class="value-wrap-2">{{ $payment->mercado_pago_payment_id }}</span></div>
         @endif
 
         <div class="line"></div>
