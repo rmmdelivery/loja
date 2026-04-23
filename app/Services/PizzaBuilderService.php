@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Domain\PizzaBuilder\PizzaBuilderDomain;
 use App\Models\CatalogClass;
 use App\Models\PizzaSizeTemplate;
+use App\Models\PlatformSetting;
 use App\Models\Product;
 use App\Models\ProductAdditional;
 use App\Support\Tenancy\TenantContext;
@@ -23,7 +24,8 @@ final class PizzaBuilderService
      *   templates: array<int, array{id:int,name:string,flavors_allowed:int,slice_count:int,diameter_cm:float}>,
      *   products: array<int, array{id:int,name:string,image:?string,basePrice:float,pricesByFlavors:array<int,float>}>,
      *   pizzaClassId: ?int,
-     *   additionals: array<int, array{id:int,name:string,price:float}>
+     *   additionals: array<int, array{id:int,name:string,price:float}>,
+     *   progressImages: array{plate:string,half:string,oneThird:string,twoThirds:string,full:string}
      * }
      */
     public function getBuilderData(TenantContext $tc): array
@@ -70,12 +72,21 @@ final class PizzaBuilderService
             ? (int) $pizzaClassIdFromTemplates
             : ($pizzaClass?->id ? (int) $pizzaClass->id : null);
 
+        $progressImages = [
+            'plate' => (string) PlatformSetting::getValue($this->imageKey($orgId, $unitId, 'plate'), '/images/prato.png'),
+            'half' => (string) PlatformSetting::getValue($this->imageKey($orgId, $unitId, 'half'), '/images/meia.png'),
+            'oneThird' => (string) PlatformSetting::getValue($this->imageKey($orgId, $unitId, 'one_third'), '/images/um-terco.png'),
+            'twoThirds' => (string) PlatformSetting::getValue($this->imageKey($orgId, $unitId, 'two_thirds'), '/images/dois-terco.png'),
+            'full' => (string) PlatformSetting::getValue($this->imageKey($orgId, $unitId, 'full'), '/images/inteira.png'),
+        ];
+
         if ($pizzaClassId === null) {
             return [
                 'templates'    => $templates,
                 'products'     => [],
                 'pizzaClassId' => null,
                 'additionals'  => [],
+                'progressImages' => $progressImages,
             ];
         }
 
@@ -127,7 +138,13 @@ final class PizzaBuilderService
             'products'     => $products,
             'pizzaClassId' => $pizzaClassId,
             'additionals'  => $additionals,
+            'progressImages' => $progressImages,
         ];
+    }
+
+    private function imageKey(int $organizationId, int $unitId, string $state): string
+    {
+        return sprintf('pizza_builder.images.org_%d.unit_%d.%s', $organizationId, $unitId, $state);
     }
 
     /**

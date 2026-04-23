@@ -30,6 +30,7 @@ use App\Http\Controllers\Admin\BeverageController;
 use App\Http\Controllers\Admin\DailyPromotionController;
 use App\Http\Controllers\Admin\DeliverySettingsController;
 use App\Http\Controllers\Admin\MercadoPagoOAuthController;
+use App\Http\Controllers\Admin\PizzaBuilderImageSettingsController;
 use App\Http\Controllers\Admin\PizzaSizeLibraryController;
 use App\Http\Controllers\Admin\SaasOrganizationController;
 use App\Http\Controllers\Webhooks\MercadoPagoWebhookController;
@@ -558,6 +559,11 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
             ->name('catalogo-global.bebidas.create');
         Route::post('/catalogo-global/bebidas', [GlobalBeverageController::class, 'store'])
             ->name('catalogo-global.bebidas.store');
+
+        Route::get('/pizza-builder/imagens', [PizzaBuilderImageSettingsController::class, 'index'])
+            ->name('pizza-builder.images.index');
+        Route::post('/pizza-builder/imagens', [PizzaBuilderImageSettingsController::class, 'update'])
+            ->name('pizza-builder.images.update');
 
         Route::prefix('saas/organizations')->as('saas.organizations.')->group(function () {
             Route::get('/', [SaasOrganizationController::class, 'index'])->name('index');

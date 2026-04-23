@@ -1,6 +1,6 @@
 <x-app-layout>
 @php
-    $pbData = $pizzaBuilderData ?? ['templates' => [], 'products' => [], 'pizzaClassId' => null, 'additionals' => []];
+    $pbData = $pizzaBuilderData ?? ['templates' => [], 'products' => [], 'pizzaClassId' => null, 'additionals' => [], 'progressImages' => []];
 @endphp
 
 <div
@@ -9,6 +9,7 @@
         templates: {{ json_encode($pbData['templates'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }},
         products:  {{ json_encode($pbData['products'],  JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }},
         additionals: {{ json_encode($pbData['additionals'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }},
+        progressImages: {{ json_encode($pbData['progressImages'] ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }},
         cartAddUrl: '{{ route('pizza-builder.cart.add') }}',
         cartUrl: '{{ route('cart.index') }}',
         redirectToCartOnSuccess: true
@@ -50,53 +51,18 @@
             <div class="flex items-center justify-between mb-4">
                 <div>
                     <h2 class="text-xl font-extrabold text-white" x-text="'Monte sua pizza: ' + selectedTemplate?.name"></h2>
-                    <p class="text-xs text-white/60">Toque em cada fatia para escolher o sabor</p>
+                    <p class="text-xs text-white/60">Escolha os sabores em cada posição da lista</p>
                 </div>
                 <button type="button" @click="resetTemplate()" class="text-xs text-white/60 hover:text-white underline">Trocar tamanho</button>
             </div>
 
             <div class="flex justify-center mb-5">
                 <div class="relative w-[260px] h-[260px]">
-                    <svg viewBox="0 0 200 200" class="relative h-full w-full drop-shadow-2xl" aria-label="Pizza">
-                        <defs>
-                            <clipPath id="pizzaCircle">
-                                <circle cx="100" cy="100" r="84" />
-                            </clipPath>
-                        </defs>
-
-                        <!-- Imagem de pizza estática como fundo do círculo -->
-                        <image
-                            href="https://suriani.com.br/image/cache/catalog/Imagens%20do%20site/000065[1]-550x550h.jpg"
-                            x="0" y="0" width="200" height="200"
-                            clip-path="url(#pizzaCircle)"
-                            preserveAspectRatio="xMidYMid slice"
-                        />
-
-                        <!-- Overlays animados por fatia -->
-                        <template x-for="(slice, index) in pizzaSlices" :key="index">
-                            <g :style="sliceStyle(index)">
-                                <path
-                                    :d="slicePath(index)"
-                                    :fill="sliceOverlayFill(index)"
-                                    :stroke="sliceStroke(index)"
-                                    :stroke-width="sliceStrokeWidth(index)"
-                                    :class="sliceClass(index)"
-                                    @click="openFlavorPicker(index)"
-                                />
-
-                                <text
-                                    :x="sliceLabelPos(index).x"
-                                    :y="sliceLabelPos(index).y"
-                                    text-anchor="middle"
-                                    dominant-baseline="middle"
-                                    class="fill-white text-[10px] font-bold pointer-events-none"
-                                    x-text="sliceLabel(slice.productName) || '+'"></text>
-                            </g>
-                        </template>
-
-                        <circle cx="100" cy="100" r="22" fill="#7c2d12" stroke="#fff" stroke-width="2" />
-                        <text x="100" y="100" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="9" font-weight="bold">PIZZA</text>
-                    </svg>
+                    <img
+                        :src="pizzaProgressImage"
+                        class="h-full w-full select-none object-contain pointer-events-none drop-shadow-2xl transition-all duration-300 ease-out"
+                        alt="Progresso de montagem da pizza"
+                    >
                 </div>
             </div>
 

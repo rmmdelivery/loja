@@ -9,6 +9,7 @@ export function pizzaBuilderComponent({
     templates,
     products,
     additionals,
+    progressImages = {},
     cartAddUrl,
     cartUrl = '/carrinho',
     redirectToCartOnSuccess = false,
@@ -18,6 +19,7 @@ export function pizzaBuilderComponent({
         templates,
         products,
         additionals,
+        progressImages,
         cartAddUrl,
         cartUrl,
         redirectToCartOnSuccess,
@@ -26,13 +28,22 @@ export function pizzaBuilderComponent({
         builderOpen: false,
         selectedTemplate: null,
         pizzaSlices: [],          // [{productId, productName, fullPrice, image}]
-        revealedSlices: 0,
-        activeSliceIndex: null,
+        _images: null,
         slotBeingSelected: null,
         flavorPickerOpen: false,
         additionalModalOpen: false,
         selectedAdditional: { id: 'none', name: '', price: 0 },
         isSubmitting: false,
+
+        init() {
+            this._images = {
+                plate: this.progressImages?.plate || '/images/prato.png',
+                half: this.progressImages?.half || '/images/meia.png',
+                oneThird: this.progressImages?.oneThird || '/images/um-terco.png',
+                twoThirds: this.progressImages?.twoThirds || '/images/dois-terco.png',
+                full: this.progressImages?.full || '/images/inteira.png',
+            };
+        },
 
         // ---- getters ----
         get allSlicesFilled() {
@@ -48,6 +59,36 @@ export function pizzaBuilderComponent({
 
         get totalFinalPrice() {
             return this.totalPizzaPrice + (this.selectedAdditional?.price || 0);
+        },
+
+        get pizzaProgressImage() {
+            const images = this._images || {
+                plate: '/images/prato.png',
+                half: '/images/meia.png',
+                oneThird: '/images/um-terco.png',
+                twoThirds: '/images/dois-terco.png',
+                full: '/images/inteira.png',
+            };
+
+            if (!this.selectedTemplate) return images.plate;
+
+            const filled = this.pizzaSlices.filter((s) => s.productId).length;
+            const N = this.selectedTemplate.flavors_allowed;
+
+            if (N === 2) {
+                if (filled === 0) return images.plate;
+                if (filled === 1) return images.half;
+                return images.full;
+            }
+
+            if (N === 3) {
+                if (filled === 0) return images.plate;
+                if (filled === 1) return images.oneThird;
+                if (filled === 2) return images.twoThirds;
+                return images.full;
+            }
+
+            return images.plate;
         },
 
         // ---- ações principais ----
@@ -70,27 +111,22 @@ export function pizzaBuilderComponent({
                 image: null,
             }));
 
-            this.revealedSlices = 0;
-            requestAnimationFrame(() => {
-                this.revealedSlices = tmpl.flavors_allowed;
-            });
+            // Forca reatividade imediata para feedback visual assim que o tamanho e escolhido.
+            this.pizzaSlices = [...this.pizzaSlices];
         },
 
         resetTemplate() {
             this.selectedTemplate = null;
             this.pizzaSlices = [];
-            this.revealedSlices = 0;
         },
 
         // ---- picker de sabor ----
         openFlavorPicker(index) {
-            this.activeSliceIndex = index;
             this.slotBeingSelected = index;
             this.flavorPickerOpen = true;
         },
 
         closeFlavorPicker() {
-            this.activeSliceIndex = null;
             this.slotBeingSelected = null;
             this.flavorPickerOpen = false;
         },
@@ -168,112 +204,12 @@ export function pizzaBuilderComponent({
             }
         },
 
-        // ---- cálculo de caminho SVG de fatia (pizza pie chart) ----
-        slicePath(index) {
-            if (!this.selectedTemplate) return '';
-            const N = this.selectedTemplate.flavors_allowed;
-            const cx = 100, cy = 100, R = 84;
-            const startAngle = (index / N) * 2 * Math.PI - Math.PI / 2;
-            const endAngle = ((index + 1) / N) * 2 * Math.PI - Math.PI / 2;
-            const x1 = cx + R * Math.cos(startAngle);
-            const y1 = cy + R * Math.sin(startAngle);
-            const x2 = cx + R * Math.cos(endAngle);
-            const y2 = cy + R * Math.sin(endAngle);
-            const largeArc = (endAngle - startAngle > Math.PI) ? 1 : 0;
-            return `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${R} ${R} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
-        },
-
-        sliceLabelPos(index) {
-            if (!this.selectedTemplate) return { x: 100, y: 100 };
-            const N = this.selectedTemplate.flavors_allowed;
-            const midAngle = ((index + 0.5) / N) * 2 * Math.PI - Math.PI / 2;
-            const r = 58;
-            return {
-                x: +(100 + r * Math.cos(midAngle)).toFixed(2),
-                y: +(100 + r * Math.sin(midAngle)).toFixed(2),
-            };
-        },
-
-        sliceLabel(name) {
-            if (!name) return '';
-            // Pega até 6 chars da primeira palavra para caber na fatia
-            return name.split(' ')[0].substring(0, 6);
-        },
-
         sliceColor(index) {
             const palette = [
                 '#dc2626', '#ea580c', '#d97706',
                 '#16a34a', '#2563eb', '#9333ea',
             ];
             return palette[index % palette.length];
-        },
-
-        sliceTextureOpacity(index) {
-            const slice = this.pizzaSlices[index];
-
-            if (!slice || !slice.productId) {
-                return 0.45;
-            }
-
-            return 0.95;
-        },
-
-        sliceOverlayFill(index) {
-            const slice = this.pizzaSlices[index];
-
-            if (!slice || !slice.productId) {
-                return 'rgba(255,255,255,0.08)';
-            }
-
-            return this.sliceColor(index) + '66';
-        },
-
-        sliceStroke(index) {
-            if (this.activeSliceIndex === index) {
-                return 'rgba(255,255,255,0.95)';
-            }
-
-            return 'rgba(255,255,255,0.40)';
-        },
-
-        sliceStrokeWidth(index) {
-            return this.activeSliceIndex === index ? 2.2 : 1.5;
-        },
-
-        sliceClass(index) {
-            if (this.activeSliceIndex === index) {
-                return 'cursor-pointer transition-all duration-200 opacity-100';
-            }
-
-            return 'cursor-pointer transition-all duration-200 hover:brightness-125 hover:opacity-95';
-        },
-
-        sliceMidAngle(index) {
-            if (!this.selectedTemplate) return -Math.PI / 2;
-            const N = this.selectedTemplate.flavors_allowed;
-            return ((index + 0.5) / N) * 2 * Math.PI - Math.PI / 2;
-        },
-
-        sliceStyle(index) {
-            const isVisible = index < this.revealedSlices;
-            const delayMs = index * 70;
-            const angle = this.sliceMidAngle(index);
-            const revealOffset = isVisible ? 0 : -10;
-            const gapOffset = isVisible ? 4 : 0;   // gap permanente entre fatias
-            const activeOffset = this.activeSliceIndex === index ? 7 : 0;
-            const offset = revealOffset + gapOffset + activeOffset;
-            const tx = +(Math.cos(angle) * offset).toFixed(2);
-            const ty = +(Math.sin(angle) * offset).toFixed(2);
-
-            return [
-                'transform-origin: 100px 100px',
-                'transition-property: transform, opacity, filter',
-                'transition-duration: 260ms',
-                'transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1)',
-                `transition-delay: ${delayMs}ms`,
-                `transform: translate(${tx}px, ${ty}px) scale(${isVisible ? '1' : '0.9'})`,
-                `opacity: ${isVisible ? '1' : '0.2'}`,
-            ].join('; ');
         },
 
         // ---- formatação de preço ----
