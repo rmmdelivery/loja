@@ -63,8 +63,10 @@ class DashboardController extends Controller
                 'created_at'    => $order->created_at->toIso8601String(),
                 'fulfillment_status' => (string) $order->fulfillment_status,
                 'items'         => $order->items->map(fn($item): array => [
-                    'qty'  => (int) $item->quantity,
-                    'name' => $item->product?->name ?? "Produto #{$item->product_id}",
+                    'qty'        => (int) $item->quantity,
+                    'name'       => $item->item_name ?: ($item->product?->name ?? "Produto #{$item->product_id}"),
+                    'type'       => $item->item_type ?? 'product',
+                    'size_label' => $item->size_label,
                 ])->values()->all(),
             ])
             ->all();

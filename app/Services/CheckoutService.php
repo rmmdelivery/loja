@@ -36,13 +36,15 @@ class CheckoutService
             throw new InvalidArgumentException('Carrinho vazio.');
         }
 
-        $pricingItems = array_values(array_map(fn(array $item): array => [
+        $cartItemsIndexed = array_values($cartItems);
+
+        $pricingItems = array_map(fn(array $item): array => [
             'id'         => isset($item['product_id']) && $item['product_id'] > 0
                 ? (int) $item['product_id']
                 : (int) $item['id'],
             'qty'        => max(1, (int) ($item['qty'] ?? 1)),
             'unit_price' => (float) ($item['price'] ?? 0),
-        ], $cartItems));
+        ], $cartItemsIndexed);
 
         $snapshot = $this->pricing->quote(new PricingRequest($pricingItems));
         $deliveryQuote = is_array($customer['delivery_quote'] ?? null) ? $customer['delivery_quote'] : [];
@@ -72,12 +74,29 @@ class CheckoutService
                 'delivery_snapshot' => $deliverySnapshot,
             ]);
 
-            foreach ($snapshot->lines as $line) {
+            foreach ($snapshot->lines as $idx => $line) {
+                $cartItem = $cartItemsIndexed[$idx] ?? [];
+                $itemType = (string) ($cartItem['type'] ?? 'product');
+                $sizeLabel = null;
+
+                if ($itemType === 'configured_product') {
+                    $parts = array_filter([
+                        trim((string) ($cartItem['size_name'] ?? '')),
+                        trim((string) ($cartItem['additional_name'] ?? '')),
+                    ]);
+                    $sizeLabel = implode(' • ', $parts) ?: null;
+                } elseif ($itemType === 'promotion_combo') {
+                    $sizeLabel = null;
+                }
+
                 OrderItem::create([
                     'organization_id' => $tenantContext->organizationId(),
                     'unit_id'         => $tenantContext->unitId(),
                     'order_id'        => $order->id,
                     'product_id'      => $line['id'],
+                    'item_name'       => (string) ($cartItem['name'] ?? ''),
+                    'item_type'       => $itemType,
+                    'size_label'      => $sizeLabel,
                     'quantity'        => $line['qty'],
                     'unit_price'      => $line['unit_price'],
                     'total'           => $line['line_total'],
