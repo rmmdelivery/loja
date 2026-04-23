@@ -144,11 +144,19 @@
                             <!-- itens -->
                             <ul class="px-3 py-2 text-sm flex-1 space-y-1">
                                 <template x-for="(item, idx) in order.items" :key="idx">
-                                    <li class="flex gap-2">
-                                        <span class="w-6 text-right text-gray-400"
+                                    <li class="flex gap-2 items-start">
+                                        <span class="w-6 text-right text-gray-400 shrink-0"
                                               x-text="item.qty + 'x'"></span>
-                                        <span class="text-gray-800 font-medium"
-                                              x-text="item.name"></span>
+                                        <span class="flex-1">
+                                            <span class="text-gray-800 font-medium" x-text="item.name"></span>
+                                            <span x-show="item.type === 'promotion_combo'"
+                                                  class="ml-1 inline-block rounded bg-orange-100 px-1 text-[10px] font-bold text-orange-700 uppercase tracking-wide">
+                                                Combo
+                                            </span>
+                                            <span x-show="item.size_label"
+                                                  class="block text-xs text-gray-400 mt-0.5"
+                                                  x-text="item.size_label"></span>
+                                        </span>
                                     </li>
                                 </template>
                             </ul>
