@@ -62,7 +62,7 @@ class CustomerOrderService
             throw new AuthorizationException('Pedido fora do tenant atual.');
         }
 
-        return $order->load(['items.product']);
+        return $order->load(['items.product', 'items.beverage']);
     }
 
     private function resolveTenantUserId(TenantContext $tenantContext): int

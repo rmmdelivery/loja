@@ -104,7 +104,7 @@ class OrderController extends Controller
 
         $autoPrint = $request->boolean('print');
 
-        $order->loadMissing(['items.product', 'payment', 'unit.organization']);
+        $order->loadMissing(['items.product', 'items.beverage', 'payment', 'unit.organization']);
 
         return view('gerente.orders.receipt', [
             'order' => $order,

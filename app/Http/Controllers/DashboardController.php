@@ -65,7 +65,7 @@ class DashboardController extends Controller
                             ?: ($item->product?->name ?? "Item #{$item->id}"),
                         'type'       => $item->item_type
                             ?? ($item->beverage_id ? 'beverage' : 'product'),
-                        'size_label' => $item->size_label,
+                        'size_label' => $this->normalizeKitchenSizeLabel($item->size_label),
                     ])
                     ->values()
                     ->all();
@@ -93,5 +93,27 @@ class DashboardController extends Controller
         $status = strtolower((string) $request->query('status', 'paid'));
 
         return in_array($status, ['paid', 'pending', 'prepared'], true) ? $status : 'paid';
+    }
+
+    private function normalizeKitchenSizeLabel(?string $rawLabel): ?string
+    {
+        $label = trim((string) $rawLabel);
+        if ($label === '') {
+            return null;
+        }
+
+        $parts = array_values(array_filter(array_map('trim', explode('•', $label)), fn(string $part): bool => $part !== ''));
+
+        $filtered = array_values(array_filter($parts, function (string $part): bool {
+            $normalized = mb_strtolower($part);
+
+            return ! preg_match('/\bfatias?\b|\bcm\b|\bsabores?\b/u', $normalized);
+        }));
+
+        if ($filtered === []) {
+            return null;
+        }
+
+        return implode(' • ', $filtered);
     }
 }
