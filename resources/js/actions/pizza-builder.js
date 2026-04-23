@@ -5,13 +5,22 @@
  * Regra de preço: cada sabor contribui com (fullPrice / flavors_allowed).
  * fullPrice vem de product.pricesByFlavors[N] ?? product.basePrice.
  */
-export function pizzaBuilderComponent({ templates, products, additionals, cartAddUrl }) {
+export function pizzaBuilderComponent({
+    templates,
+    products,
+    additionals,
+    cartAddUrl,
+    cartUrl = '/carrinho',
+    redirectToCartOnSuccess = false,
+}) {
     return {
         // ---- dados do servidor ----
         templates,
         products,
         additionals,
         cartAddUrl,
+        cartUrl,
+        redirectToCartOnSuccess,
 
         // ---- estado da UI ----
         builderOpen: false,
@@ -129,6 +138,12 @@ export function pizzaBuilderComponent({ templates, products, additionals, cartAd
                 if (data.ok) {
                     // Notifica o cart bar existente
                     window.dispatchEvent(new CustomEvent('cart-updated', { detail: data.cart }));
+
+                    if (this.redirectToCartOnSuccess) {
+                        window.location.assign(this.cartUrl);
+                        return;
+                    }
+
                     this.closeAdditionalModal();
                     this.closeBuilder();
                     this.resetTemplate();
