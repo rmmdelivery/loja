@@ -13,6 +13,13 @@ class PizzaBuilderController extends Controller
 {
     public function __construct(private readonly PizzaBuilderService $pizzaBuilderService) {}
 
+    public function index(TenantContext $tenantContext)
+    {
+        $pizzaBuilderData = $this->pizzaBuilderService->getBuilderData($tenantContext);
+
+        return view('store.pizza-builder', compact('pizzaBuilderData'));
+    }
+
     public function addToCart(AddPizzaBuilderRequest $request, TenantContext $tenantContext): JsonResponse
     {
         try {
