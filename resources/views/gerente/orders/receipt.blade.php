@@ -148,7 +148,12 @@
         <div class="title">Itens</div>
         @forelse($order->items as $item)
             <div class="row">
-                <span class="item-name">{{ (int) $item->quantity }}x {{ $item->product?->name ?? ('Produto #' . $item->product_id) }}</span>
+                <span class="item-name">
+                    {{ (int) $item->quantity }}x {{ $item->display_name }}
+                    @if($item->display_subtitle)
+                        <br><span class="muted">{{ $item->display_subtitle }}</span>
+                    @endif
+                </span>
                 <span class="item-value">R$ {{ number_format((float) $item->total, 2, ',', '.') }}</span>
             </div>
         @empty

@@ -85,18 +85,23 @@
                         @foreach ($order->items as $item)
                             <div class="py-3 flex items-center gap-3">
                                 <img
-                                    src="{{ $item->product?->cover_url ?? 'https://picsum.photos/seed/placeholder/96/96' }}"
+                                    src="{{ $item->display_image_url }}"
                                     alt=""
                                     loading="lazy" decoding="async"
                                     class="h-12 w-12 sm:h-14 sm:w-14 rounded-md object-cover bg-gray-100 ring-1 ring-gray-200"
                                 >
                                 <div class="min-w-0 flex-1">
                                     <div class="font-medium text-sm line-clamp-1">
-                                        {{ $item->product?->name ?? 'Produto removido' }}
+                                        {{ $item->display_name }}
                                     </div>
                                     <div class="text-xs text-gray-500">
                                         Qtd: {{ $item->quantity }} • Unit.: R$ {{ number_format($item->unit_price,2,',','.') }}
                                     </div>
+                                    @if($item->display_subtitle)
+                                        <div class="text-xs text-gray-400 mt-0.5">
+                                            {{ $item->display_subtitle }}
+                                        </div>
+                                    @endif
                                 </div>
                                 <div class="font-semibold text-sm whitespace-nowrap">
                                     R$ {{ number_format($item->total,2,',','.') }}

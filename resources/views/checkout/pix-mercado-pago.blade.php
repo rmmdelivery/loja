@@ -29,9 +29,14 @@
 
             <div class="space-y-2 mb-6">
                 @foreach($order->items as $item)
-                    <div class="flex justify-between">
-                        <span>{{ $item->quantity }}x {{ $item->product?->name ?? 'Item indisponível' }}</span>
-                        <span class="font-semibold">R$ {{ number_format($item->total, 2, ',', '.') }}</span>
+                    <div class="flex justify-between gap-3">
+                        <div>
+                            <div>{{ $item->quantity }}x {{ $item->display_name }}</div>
+                            @if($item->display_subtitle)
+                                <div class="text-xs text-gray-500">{{ $item->display_subtitle }}</div>
+                            @endif
+                        </div>
+                        <span class="font-semibold whitespace-nowrap">R$ {{ number_format($item->total, 2, ',', '.') }}</span>
                     </div>
                 @endforeach
             </div>
