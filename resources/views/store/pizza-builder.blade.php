@@ -59,35 +59,28 @@
                 <div class="relative w-[260px] h-[260px]">
                     <svg viewBox="0 0 200 200" class="relative h-full w-full drop-shadow-2xl" aria-label="Pizza">
                         <defs>
-                            <pattern id="pizzaTexture" patternUnits="userSpaceOnUse" width="200" height="200">
-                                <image
-                                    href="https://suriani.com.br/image/cache/catalog/Imagens%20do%20site/000065[1]-550x550h.jpg"
-                                    x="0"
-                                    y="0"
-                                    width="200"
-                                    height="200"
-                                    preserveAspectRatio="xMidYMid slice"
-                                />
-                            </pattern>
+                            <clipPath id="pizzaCircle">
+                                <circle cx="100" cy="100" r="84" />
+                            </clipPath>
                         </defs>
 
-                        <template x-for="(slice, index) in pizzaSlices" :key="index">
-                            <g>
-                                <path
-                                    :d="slicePath(index)"
-                                    fill="url(#pizzaTexture)"
-                                    :opacity="sliceTextureOpacity(index)"
-                                    :style="sliceStyle(index)"
-                                    pointer-events="none"
-                                />
+                        <!-- Imagem de pizza estática como fundo do círculo -->
+                        <image
+                            href="https://suriani.com.br/image/cache/catalog/Imagens%20do%20site/000065[1]-550x550h.jpg"
+                            x="0" y="0" width="200" height="200"
+                            clip-path="url(#pizzaCircle)"
+                            preserveAspectRatio="xMidYMid slice"
+                        />
 
+                        <!-- Overlays animados por fatia -->
+                        <template x-for="(slice, index) in pizzaSlices" :key="index">
+                            <g :style="sliceStyle(index)">
                                 <path
                                     :d="slicePath(index)"
                                     :fill="sliceOverlayFill(index)"
                                     :stroke="sliceStroke(index)"
                                     :stroke-width="sliceStrokeWidth(index)"
                                     :class="sliceClass(index)"
-                                    :style="sliceStyle(index)"
                                     @click="openFlavorPicker(index)"
                                 />
 
