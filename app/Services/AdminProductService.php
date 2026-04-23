@@ -70,9 +70,7 @@ class AdminProductService
         $data['unit_id'] = $unitId;
         $data['image_url'] = $this->normalizeImageUrl($data['image_url'] ?? null);
 
-        if ($image) {
-            $data['image_path'] = $this->storeProductImage($image, $organizationId, $unitId, (string) $data['name']);
-        }
+        $this->applyImageSelection($data, $image, null, $organizationId, $unitId, (string) $data['name']);
 
         return DB::transaction(function () use ($data, $sizes, $extras, $extraCatalogClassIds, $organizationId, $unitId): Product {
             $product = Product::create($data);
@@ -125,14 +123,8 @@ class AdminProductService
             $data['image_url'] = $this->normalizeImageUrl($data['image_url']);
         }
 
-        if ($image) {
-            if ($product->image_path && Storage::disk('public')->exists($product->image_path)) {
-                Storage::disk('public')->delete($product->image_path);
-            }
-
-            $productName = (string) ($data['name'] ?? $product->name);
-            $data['image_path'] = $this->storeProductImage($image, $organizationId, $unitId, $productName);
-        }
+        $productName = (string) ($data['name'] ?? $product->name);
+        $this->applyImageSelection($data, $image, $product, $organizationId, $unitId, $productName);
 
         DB::transaction(function () use ($product, $data, $sizes): void {
             $product->update($data);
@@ -232,6 +224,97 @@ class AdminProductService
         }
 
         return filter_var($value, FILTER_VALIDATE_URL) ? $value : null;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function applyImageSelection(
+        array &$data,
+        ?UploadedFile $image,
+        ?Product $currentProduct,
+        int $organizationId,
+        int $unitId,
+        string $productName
+    ): void {
+        $currentSource = $this->currentImageSource($currentProduct);
+        $selectedSource = $this->resolveImageSource(
+            $data['image_source'] ?? null,
+            $image,
+            $data['image_url'] ?? null,
+            $currentSource
+        );
+
+        unset($data['image_source']);
+
+        if ($selectedSource === 'url') {
+            if ($currentProduct?->image_path && Storage::disk('public')->exists($currentProduct->image_path)) {
+                Storage::disk('public')->delete($currentProduct->image_path);
+            }
+
+            $data['image_path'] = null;
+            return;
+        }
+
+        if ($selectedSource === 'upload') {
+            if ($image) {
+                if ($currentProduct?->image_path && Storage::disk('public')->exists($currentProduct->image_path)) {
+                    Storage::disk('public')->delete($currentProduct->image_path);
+                }
+
+                $data['image_path'] = $this->storeProductImage($image, $organizationId, $unitId, $productName);
+            } elseif ($currentProduct?->image_path) {
+                $data['image_path'] = $currentProduct->image_path;
+            }
+
+            $data['image_url'] = null;
+            return;
+        }
+
+        if ($image) {
+            $data['image_path'] = $this->storeProductImage($image, $organizationId, $unitId, $productName);
+            $data['image_url'] = null;
+        }
+    }
+
+    private function currentImageSource(?Product $product): string
+    {
+        if ($product?->image_path) {
+            return 'upload';
+        }
+
+        if (trim((string) ($product?->image_url ?? '')) !== '') {
+            return 'url';
+        }
+
+        return 'none';
+    }
+
+    private function resolveImageSource(mixed $submittedSource, ?UploadedFile $image, mixed $imageUrl, string $fallback): string
+    {
+        $source = in_array($submittedSource, ['upload', 'url', 'none'], true)
+            ? (string) $submittedSource
+            : $fallback;
+
+        $normalizedUrl = $this->normalizeImageUrl($imageUrl);
+
+        if ($source === 'upload' && $image !== null) {
+            return 'upload';
+        }
+
+        if ($source === 'url' && $normalizedUrl !== null) {
+            return 'url';
+        }
+
+        if ($image !== null) {
+            return 'upload';
+        }
+
+        if ($normalizedUrl !== null) {
+            return 'url';
+        }
+
+        return $fallback;
     }
 
     private function storeProductImage(UploadedFile $image, int $organizationId, int $unitId, string $productName): string

@@ -25,6 +25,7 @@ class UpdateProductRequest extends FormRequest
             'catalog_class_id' => ['sometimes', 'required', 'integer', 'exists:catalog_classes,id'],
             'catalog_subclass_id' => ['nullable', 'integer', 'exists:catalog_subclasses,id'],
             'active' => ['sometimes', 'boolean'],
+            'image_source' => ['nullable', 'in:upload,url,none'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'image_url' => ['nullable', 'url'],
             'sizes' => ['nullable', 'array'],
@@ -61,6 +62,9 @@ class UpdateProductRequest extends FormRequest
         }
 
         $this->merge([
+            'image_source' => in_array($this->input('image_source'), ['upload', 'url', 'none'], true)
+                ? $this->input('image_source')
+                : 'none',
             'image_url' => $imageUrl !== '' ? $imageUrl : null,
             'sizes' => $sizes,
         ]);
