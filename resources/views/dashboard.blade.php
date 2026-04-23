@@ -1,13 +1,20 @@
 <x-app-layout>
-    <div class="py-3 sm:py-4" x-data="kds" x-cloak>
+    <div class="py-3 sm:py-4 bg-gray-200 min-h-screen" x-data="kdsState({ orders: {{ Js::from($kdsOrders) }}, statusFilter: {{ Js::from($statusFilter ?? 'paid') }}, pollUrl: '{{ route("dashboard.kds") }}', updateOrderUrlTemplate: '{{ route("gerente.pedidos.update", ["order" => "__ORDER__"]) }}', gerenteOrdersIndexUrl: '{{ route("gerente.pedidos.index") }}', csrfToken: '{{ csrf_token() }}' })" x-cloak>
+
         <script>
-            document.addEventListener('alpine:init', () => {
-                Alpine.data('kds', () => ({
-                    orders: {{ Js::from($kdsOrders) }},
-                    statusFilter: {{ Js::from($statusFilter ?? 'paid') }},
-                    pollUrl: '{{ route("dashboard.kds") }}',
+                window.kdsState = ({ orders, statusFilter, pollUrl, updateOrderUrlTemplate, gerenteOrdersIndexUrl, csrfToken }) => ({
+                    orders,
+                    statusFilter,
+                    pollUrl,
+                    updateOrderUrlTemplate,
+                    gerenteOrdersIndexUrl,
+                    csrfToken,
                     clock: '',
                     _tick: 0,
+
+                    orderUpdateUrl(orderId) {
+                    return this.updateOrderUrlTemplate.replace('__ORDER__', String(orderId));
+                    },
 
                     init() {
                         const tick = () => {
@@ -43,23 +50,16 @@
 
                     cardClasses(order) {
                         const u = this.urgency(order);
-                        if (u === 'critical') return 'border-red-600 bg-red-950/40';
-                        if (u === 'warning') return 'border-yellow-500 bg-yellow-950/20';
-                        return 'border-gray-700 bg-gray-900';
-                    },
-
-                    idClasses(order) {
-                        const u = this.urgency(order);
-                        if (u === 'critical') return 'text-red-400';
-                        if (u === 'warning') return 'text-yellow-300';
-                        return 'text-green-400';
+                        if (u === 'critical') return 'border-red-500';
+                        if (u === 'warning') return 'border-yellow-500';
+                        return 'border-gray-300';
                     },
 
                     timerClasses(order) {
                         const u = this.urgency(order);
-                        if (u === 'critical') return 'text-red-400';
-                        if (u === 'warning') return 'text-yellow-300';
-                        return 'text-green-400';
+                        if (u === 'critical') return 'text-red-600';
+                        if (u === 'warning') return 'text-yellow-600';
+                        return 'text-green-600';
                     },
 
                     fmtTime(iso) {
@@ -87,105 +87,94 @@
                             }
                         } catch (_) {}
                     },
-                }));
-            });
+                });
         </script>
 
-        <div class="mx-auto max-w-7xl px-2 sm:px-4">
-            <div class="rounded-xl sm:rounded-2xl border border-gray-800 bg-black text-white shadow-xl">
-
-                <!-- HEADER -->
-                <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-800 bg-gray-950">
-
-                    <div class="flex items-center justify-between w-full sm:w-auto">
-                        <div class="flex items-center gap-2">
-                            <span class="text-orange-400 text-lg sm:text-xl">🔥</span>
-                            <span class="font-bold uppercase text-xs sm:text-sm tracking-wide">Cozinha</span>
-                        </div>
-
-                        <!-- relógio no mobile -->
-                        <div class="sm:hidden text-xl font-mono font-bold" x-text="clock"></div>
-                    </div>
-
-                    <!-- relógio desktop -->
-                    <div class="hidden sm:block text-3xl font-mono font-extrabold tracking-wider" x-text="clock"></div>
-
-                    <div class="flex items-center gap-2 w-full sm:w-auto">
-                        <select x-model="statusFilter"
-                                @change="poll(true)"
-                                class="w-full sm:w-auto bg-gray-800 border border-gray-700 rounded-md px-2 py-2 sm:py-1 text-xs sm:text-sm text-white">
-                            <option value="paid">Pago</option>
-                            <option value="pending">Pendente</option>
-                        </select>
-                    </div>
-                </header>
-
-                <!-- INFO -->
-                <div class="px-4 sm:px-6 py-2 text-xs text-gray-400 border-b border-gray-800 bg-gray-950">
-                    Pedidos:
-                    <span class="text-white font-bold" x-text="orders.length"></span>
+        <!-- HEADER (separado como no seu desenho) -->
+        <div class="mx-auto max-w-7xl px-3 mb-3">
+            <div class="bg-white border-2 border-gray-300 rounded-lg px-4 py-3 flex justify-between items-center shadow-sm">
+                <div>
+                    <div class="font-bold text-gray-800">Painel da Cozinha</div>
+                    <div class="text-xs text-gray-500">Pedidos em tempo real</div>
                 </div>
 
-                <!-- GRID -->
-                <main class="p-3 sm:p-5">
-                    <template x-if="orders.length === 0">
-                        <div class="flex items-center justify-center h-40 sm:h-64 text-gray-600 text-sm">
-                            Nenhum pedido encontrado
-                        </div>
+                <div class="text-xl sm:text-2xl font-mono font-bold text-gray-700" x-text="clock"></div>
+
+                <select x-model="statusFilter"
+                        @change="poll(true)"
+                        class="border border-gray-300 rounded px-2 py-1 text-sm">
+                    <option value="paid">Pago</option>
+                    <option value="pending">Pendente</option>
+                    <option value="prepared">Preparado</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- ÁREA PRINCIPAL (igual seu quadro bege) -->
+        <div class="mx-auto max-w-7xl px-3">
+            <div class="bg-yellow-100 border-4 border-gray-400 rounded-lg p-4 min-h-[500px]">
+
+                <template x-if="orders.length === 0">
+                    <div class="flex items-center justify-center h-40 text-gray-500 text-sm font-medium">
+                        Nenhum pedido encontrado
+                    </div>
+                </template>
+
+                <div class="grid gap-4"
+                     style="grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));">
+
+                    <template x-for="order in orders" :key="order.id">
+                        <article class="bg-white border-2 rounded-md shadow-sm flex flex-col"
+                                 :class="cardClasses(order)">
+
+                            <!-- topo -->
+                            <div class="px-3 py-2 flex justify-between items-start border-b">
+                                <div>
+                                    <div class="font-black text-lg text-gray-800"
+                                         x-text="'#' + order.id"></div>
+
+                                    <div class="text-xs text-gray-500"
+                                         x-text="order.customer_name"></div>
+                                </div>
+
+                                <div class="text-xs text-gray-400"
+                                     x-text="fmtTime(order.arrived_at)"></div>
+                            </div>
+
+                            <!-- itens -->
+                            <ul class="px-3 py-2 text-sm flex-1 space-y-1">
+                                <template x-for="(item, idx) in order.items" :key="idx">
+                                    <li class="flex gap-2">
+                                        <span class="w-6 text-right text-gray-400"
+                                              x-text="item.qty + 'x'"></span>
+                                        <span class="text-gray-800 font-medium"
+                                              x-text="item.name"></span>
+                                    </li>
+                                </template>
+                            </ul>
+
+                            <!-- tempo -->
+                            <div class="px-3 py-2 border-t flex justify-between items-center">
+                                <span class="text-xs text-gray-400">Tempo</span>
+                                <span class="font-mono font-bold text-lg"
+                                      :class="timerClasses(order)"
+                                      x-text="elapsed(order)"></span>
+                            </div>
+
+                            <form method="POST" class="px-3 py-2 border-t" :action="orderUpdateUrl(order.id)">
+                                <input type="hidden" name="_token" :value="csrfToken">
+                                <input type="hidden" name="_method" value="PATCH">
+                                <input type="hidden" name="fulfillment_status" value="preparado">
+                                <input type="hidden" name="redirect_to" :value="gerenteOrdersIndexUrl">
+                                <button type="submit" class="w-full inline-flex items-center justify-center rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700">
+                                    Finalizado
+                                </button>
+                            </form>
+
+                        </article>
                     </template>
 
-                    <div class="grid gap-3 sm:gap-5"
-                         style="grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));">
-
-                        <template x-for="order in orders" :key="order.id">
-                            <article class="rounded-lg sm:rounded-xl border-2 flex flex-col overflow-hidden"
-                                     :class="cardClasses(order)">
-
-                                <!-- topo -->
-                                <div class="px-3 sm:px-4 py-2 sm:py-3 flex justify-between items-start">
-                                    <div>
-                                        <div class="text-xl sm:text-2xl font-black"
-                                             :class="idClasses(order)"
-                                             x-text="'#' + order.id"></div>
-
-                                        <div class="text-xs sm:text-sm text-gray-300 mt-1 font-medium"
-                                             x-text="order.customer_name"></div>
-                                    </div>
-
-                                    <div class="text-[10px] sm:text-xs text-gray-500"
-                                         x-text="fmtTime(order.arrived_at)"></div>
-                                </div>
-
-                                <div class="h-px bg-gray-800"></div>
-
-                                <!-- itens -->
-                                <ul class="px-3 sm:px-4 py-2 sm:py-3 space-y-1 text-xs sm:text-sm flex-1">
-                                    <template x-for="(item, idx) in order.items" :key="idx">
-                                        <li class="flex gap-2">
-                                            <span class="text-gray-400 font-mono w-7 text-right"
-                                                  x-text="item.qty + 'x'"></span>
-                                            <span class="text-white font-semibold"
-                                                  x-text="item.name"></span>
-                                        </li>
-                                    </template>
-                                </ul>
-
-                                <div class="h-px bg-gray-800"></div>
-
-                                <!-- tempo -->
-                                <div class="px-3 sm:px-4 py-2 sm:py-3 flex items-center justify-between">
-                                    <span class="text-[10px] sm:text-xs text-gray-500">Tempo</span>
-
-                                    <span class="text-base sm:text-lg font-mono font-extrabold"
-                                          :class="timerClasses(order)"
-                                          x-text="elapsed(order)"></span>
-                                </div>
-
-                            </article>
-                        </template>
-
-                    </div>
-                </main>
+                </div>
             </div>
         </div>
     </div>

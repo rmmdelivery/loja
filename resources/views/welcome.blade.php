@@ -19,8 +19,13 @@
                     <span class="flex items-center gap-1 text-yellow-300/65">⭐ Mais pedida hoje</span>
                 </div>
 
-                <h1 class="mt-3 text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight tracking-tight">
-                    {{ $promoProduct?->name ?? 'Pizza especial do dia' }}
+                <h1 class="mt-3 flex flex-wrap items-end gap-2 text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight tracking-tight">
+                    <span>{{ $promoProduct?->name ?? 'Pizza especial do dia' }}</span>
+                    @if(!empty($promoProductPriceSlug))
+                        <span class="mb-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-white/70">
+                            {{ $promoProductPriceSlug }}
+                        </span>
+                    @endif
                 </h1>
 
                 <p class="mt-2 max-w-md text-sm sm:text-base text-white/75 leading-relaxed">
@@ -76,7 +81,7 @@
 
                 <div class="mt-4 sm:mt-6 flex flex-wrap items-center gap-3">
                     @if($promoProduct && $promoBeverage && $promotion?->combo_price)
-                        <form method="POST" action="{{ route('checkout.combo-start') }}">
+                        <form method="POST" action="{{ route('cart.add-promotion-combo') }}">
                             @csrf
                             <button class="inline-flex items-center gap-2 rounded-xl bg-yellow-400 px-6 py-3 text-base font-extrabold text-gray-900 shadow-lg shadow-yellow-500/30 transition hover:bg-yellow-300 hover:scale-105 active:scale-100">
                                 Pedir combo agora

@@ -20,8 +20,16 @@
         $selectedBeverageId = (int) old('beverage_id', $selectedBeverageId ?? 0);
         $selectedProduct = collect($products ?? [])->firstWhere('id', $selectedProductId);
         $selectedBeverage = collect($beverages ?? [])->firstWhere('id', $selectedBeverageId);
+        $selectedProductPriceSlug = (string) old('product_price_slug', $selectedProductPriceSlug ?? '');
+        $selectedProductPriceOptions = collect($selectedProduct?->sizes ?? [])->map(static fn ($size) => [
+            'slug' => (string) $size->slug,
+            'name' => (string) $size->name,
+            'price' => (float) $size->price,
+        ])->values();
+        $selectedProductPrice = $selectedProductPriceOptions->firstWhere('slug', $selectedProductPriceSlug);
+        $selectedReferenceProductPrice = (float) ($selectedProductPrice['price'] ?? $selectedProductPriceOptions->max('price') ?? $selectedProduct?->price ?? 0);
         $referencePrice = number_format(
-            (float) ($selectedProduct->price ?? 0) + (float) ($selectedBeverage->price ?? 0),
+            $selectedReferenceProductPrice + (float) ($selectedBeverage->price ?? 0),
             2,
             ',',
             '.'
@@ -94,12 +102,30 @@
                             <p class="mt-2 text-xs text-gray-500">Calculado automaticamente pela soma do produto e da bebida selecionados.</p>
                         </div>
 
-                        <div class="lg:col-span-2">
+                        <div class="lg:col-span-2 flex flex-col gap-3 rounded-lg border border-gray-200 p-3 md:flex-row md:items-end md:justify-between">
                             <label class="inline-flex items-center gap-2">
                                 <input type="hidden" name="active" value="0">
                                 <input type="checkbox" name="active" value="1" class="rounded border-gray-300" @checked(old('active', $promotion->active))>
                                 <span class="text-sm text-gray-700">Ativar promocao na vitrine hoje</span>
                             </label>
+
+                            <div class="w-full md:max-w-xs">
+                                <x-input-label for="product_price_slug" value="Tamanho do produto" />
+                                <select
+                                    id="product_price_slug"
+                                    name="product_price_slug"
+                                    class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-gray-400 focus:ring-0"
+                                    data-product-price-slug
+                                >
+                                    <option value="">Usar maior valor ativo do produto</option>
+                                    @foreach($availableProductPriceOptions as $priceOption)
+                                        <option value="{{ $priceOption['slug'] }}" @selected($selectedProductPriceSlug === $priceOption['slug'])>
+                                            {{ $priceOption['name'] ?: $priceOption['slug'] }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <x-input-error :messages="$errors->get('product_price_slug')" class="mt-2" />
+                            </div>
                         </div>
 
                         <div>
@@ -115,16 +141,22 @@
                                             value="{{ $p->id }}"
                                             class="border-gray-300"
                                             data-promotion-product
+                                            data-base-price="{{ number_format((float) $p->price, 2, '.', '') }}"
                                             data-price="{{ number_format((float) $p->price, 2, '.', '') }}"
+                                                    data-product-name="{{ $p->name }}"
+                                            data-price-options='@json($p->sizes->map(static fn ($size) => ["slug" => (string) $size->slug, "name" => (string) $size->name, "price" => (float) $size->price])->values())'
                                             @checked($selectedProductId === (int) $p->id)
                                         >
                                         <img src="{{ $p->cover_url }}" alt="" class="h-10 w-10 rounded object-cover border">
-                                        <span class="text-sm text-gray-700">{{ $p->name }} - R$ {{ number_format($p->price, 2, ',', '.') }}</span>
+                                        <span class="text-sm text-gray-700" data-product-price-label>
+                                            {{ $p->name }} - R$ {{ number_format($p->price, 2, ',', '.') }}
+                                        </span>
                                     </label>
                                 @empty
                                     <p class="text-sm text-gray-500 p-2">Nenhum produto ativo para selecionar.</p>
                                 @endforelse
                             </div>
+
                         </div>
 
                         <div>
@@ -164,4 +196,73 @@
             </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const priceField = document.querySelector('[data-promotion-compare-price]');
+            const productInputs = Array.from(document.querySelectorAll('[data-promotion-product]'));
+            const beverageInputs = Array.from(document.querySelectorAll('[data-promotion-beverage]'));
+            const slugSelect = document.querySelector('[data-product-price-slug]');
+
+            if (!priceField || !slugSelect || productInputs.length === 0) {
+                return;
+            }
+
+            const formatCurrency = (value) => Number(value || 0).toLocaleString('pt-BR', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            });
+
+            const getSelectedProduct = () => productInputs.find((input) => input.checked) ?? null;
+            const getSelectedBeveragePrice = () => {
+                const beverage = beverageInputs.find((input) => input.checked);
+                return beverage ? Number(beverage.dataset.price || 0) : 0;
+            };
+
+            const getDefaultProductPrice = (product, options) => {
+                if (options.length > 0) {
+                    return options.reduce((max, option) => Math.max(max, Number(option.price || 0)), 0);
+                }
+
+                return Number(product?.dataset.basePrice || 0);
+            };
+
+            const updateProductCards = () => {
+                const selectedSlug = slugSelect.value;
+
+                productInputs.forEach((input) => {
+                    const label = input.closest('label')?.querySelector('[data-product-price-label]');
+                    const productName = input.dataset.productName || '';
+                    const options = JSON.parse(input.dataset.priceOptions || '[]');
+                    const selectedOption = options.find((option) => option.slug === selectedSlug);
+                    const displayPrice = selectedOption
+                        ? Number(selectedOption.price || 0)
+                        : getDefaultProductPrice(input, options);
+
+                    if (label) {
+                        label.textContent = `${productName} - R$ ${formatCurrency(displayPrice)}`;
+                    }
+                });
+            };
+
+            const updateReferencePrice = () => {
+                const product = getSelectedProduct();
+                const options = product ? JSON.parse(product.dataset.priceOptions || '[]') : [];
+                const selectedOption = options.find((option) => option.slug === slugSelect.value);
+                const productPrice = selectedOption
+                    ? Number(selectedOption.price || 0)
+                    : getDefaultProductPrice(product, options);
+                const total = productPrice + getSelectedBeveragePrice();
+
+                priceField.value = formatCurrency(total);
+                updateProductCards();
+            };
+
+            productInputs.forEach((input) => input.addEventListener('change', updateReferencePrice));
+            beverageInputs.forEach((input) => input.addEventListener('change', updateReferencePrice));
+            slugSelect.addEventListener('change', updateReferencePrice);
+
+            updateReferencePrice();
+        });
+    </script>
 </x-app-layout>

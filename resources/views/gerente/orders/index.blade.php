@@ -215,6 +215,7 @@
                                     <select name="fulfillment_status" class="rounded-md border-gray-300 text-xs">
                                         <option value="aguardando" @selected($o->fulfillment_status === 'aguardando')>Aguardando</option>
                                         <option value="em_transito" @selected($o->fulfillment_status === 'em_transito')>Em trânsito</option>
+                                        <option value="preparado" @selected($o->fulfillment_status === 'preparado')>Preparado</option>
                                         <option value="entregue" @selected($o->fulfillment_status === 'entregue')>Entregue</option>
                                         <option value="cancelado" @selected($o->fulfillment_status === 'cancelado')>Cancelado</option>
                                     </select>
