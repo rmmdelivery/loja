@@ -147,6 +147,11 @@
             {{-- PERFIL / LOGIN (direita) --}}
             <div class="{{ $isWelcomePage ? 'flex items-center ms-3 gap-2' : 'hidden sm:flex sm:items-center sm:ms-6 sm:gap-3' }}">
                 @auth
+                @if(! $isWelcomePage && auth()->user()?->hasRole(['adm','gerente','desenvolvedor']) && Route::has('entrega.index'))
+                    <a href="{{ route('entrega.index') }}" class="inline-flex items-center rounded-md bg-amber-600 px-3 py-2 text-sm font-semibold text-white hover:bg-amber-700">
+                        Endereco da loja
+                    </a>
+                @endif
                 @if(! $isWelcomePage && auth()->user()?->hasRole(['adm','gerente','desenvolvedor']) && Route::has('admin.mercado-pago.index'))
                     <a href="{{ route('admin.mercado-pago.index') }}" class="inline-flex items-center rounded-md bg-sky-600 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-700">
                         Mercado Pago
@@ -307,6 +312,11 @@
             {{-- Mercado Pago --}}
             @if(auth()->user()?->hasRole(['adm','gerente','desenvolvedor']) && Route::has('admin.mercado-pago.index'))
             <x-responsive-nav-link :href="route('admin.mercado-pago.index')" :active="request()->routeIs('admin.mercado-pago.*')">Mercado Pago</x-responsive-nav-link>
+            @endif
+
+            {{-- Endereço da loja / entrega --}}
+            @if(auth()->user()?->hasRole(['adm','gerente','desenvolvedor']) && Route::has('entrega.index'))
+            <x-responsive-nav-link :href="route('entrega.index')" :active="request()->routeIs('entrega.*')">Endereco da loja</x-responsive-nav-link>
             @endif
 
             {{-- Vitrine --}}
