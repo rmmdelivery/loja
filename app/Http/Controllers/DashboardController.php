@@ -43,7 +43,7 @@ class DashboardController extends Controller
 
         $query = Order::query()
             ->tenant($organizationId, $unitId)
-            ->with(['items.product', 'items.beverage'])
+            ->with(['items.product.catalogClass', 'items.beverage'])
             ->oldest();
 
         if ($statusFilter === 'prepared') {
@@ -59,14 +59,23 @@ class DashboardController extends Controller
             ->map(function (Order $order): ?array {
                 $items = $order->items
                     ->filter(fn($item): bool => ($item->item_type ?? ($item->beverage_id ? 'beverage' : 'product')) !== 'beverage')
-                    ->map(fn($item): array => [
-                        'qty'        => (int) $item->quantity,
-                        'name'       => $item->item_name
-                            ?: ($item->product?->name ?? "Item #{$item->id}"),
-                        'type'       => $item->item_type
-                            ?? ($item->beverage_id ? 'beverage' : 'product'),
-                        'size_label' => $this->normalizeKitchenSizeLabel($item->size_label),
-                    ])
+                    ->map(function ($item): array {
+                        $itemType = $item->item_type
+                            ?? ($item->beverage_id ? 'beverage' : 'product');
+
+                        $baseName = $item->item_name
+                            ?: ($item->product?->name ?? "Item #{$item->id}");
+
+                        $className = trim((string) ($item->product?->catalogClass?->name ?? ''));
+                        $displayName = $className !== '' ? $className . ' - ' . $baseName : $baseName;
+
+                        return [
+                            'qty'        => (int) $item->quantity,
+                            'name'       => $displayName,
+                            'type'       => $itemType,
+                            'size_label' => $this->normalizeKitchenSizeLabel($item->size_label),
+                        ];
+                    })
                     ->values()
                     ->all();
 
