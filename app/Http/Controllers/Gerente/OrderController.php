@@ -48,6 +48,7 @@ class OrderController extends Controller
         $fulfillmentStatuses = [
             'aguardando'   => 'Aguardando',
             'separacao'    => 'Separação',
+            'preparado'    => 'Preparado',
             'em_transito'  => 'Em trânsito',
             'rota_entrega' => 'Rota de entrega',
             'entregue'     => 'Entregue',
@@ -66,6 +67,11 @@ class OrderController extends Controller
             $tenantContext->organizationId(),
             $tenantContext->unitId()
         );
+
+        $redirectTo = (string) $request->input('redirect_to', '');
+        if ($redirectTo !== '' && str_starts_with($redirectTo, '/') && ! str_starts_with($redirectTo, '//')) {
+            return redirect($redirectTo)->with('status', "Pedido #{$order->id} atualizado.");
+        }
 
         return back()->with('status', "Pedido #{$order->id} atualizado.");
     }

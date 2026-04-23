@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Beverage;
 use App\Models\DailyPromotion;
 use App\Models\Product;
+use App\Models\ProductSize;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,6 +37,12 @@ class DailyPromotionController extends Controller
         $products = Product::query()
             ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
             ->where('active', true)
+            ->with([
+                'sizes' => fn($query) => $query
+                    ->where('active', true)
+                    ->orderBy('sort_order')
+                    ->orderBy('id'),
+            ])
             ->orderBy('name')
             ->get();
 
@@ -46,15 +53,33 @@ class DailyPromotionController extends Controller
             ->orderBy('name')
             ->get();
 
+        $availableProductPriceOptions = ProductSize::query()
+            ->select('slug', 'name')
+            ->where('active', true)
+            ->whereHas('product', static function ($query) use ($tenantContext) {
+                $query
+                    ->where('organization_id', $tenantContext->organizationId())
+                    ->where('unit_id', $tenantContext->unitId())
+                    ->where('active', true);
+            })
+            ->orderBy('name')
+            ->orderBy('slug')
+            ->get()
+            ->unique('slug')
+            ->values();
+
         $selectedProductId = $promotion->products()->value('products.id');
         $selectedBeverageId = $promotion->beverages()->value('beverages.id');
+        $selectedProductPriceSlug = old('product_price_slug');
 
         return view('adm.promocoes.edit', compact(
             'promotion',
             'products',
             'beverages',
+            'availableProductPriceOptions',
             'selectedProductId',
-            'selectedBeverageId'
+            'selectedBeverageId',
+            'selectedProductPriceSlug'
         ));
     }
 
@@ -66,6 +91,7 @@ class DailyPromotionController extends Controller
             'title' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:500'],
             'combo_price' => ['nullable', 'numeric', 'min:0'],
+            'product_price_slug' => ['nullable', 'string', 'max:100'],
             'active' => ['sometimes', 'boolean'],
             'product_id' => [
                 'required',
@@ -99,15 +125,23 @@ class DailyPromotionController extends Controller
             ->where('active', true)
             ->findOrFail((int) $data['beverage_id']);
 
-        // Preço de referência do produto: maior valor ativo em product_price para este produto.
-        // Caso não haja registros de preço, usa o preço base do produto.
+        $selectedPrice = null;
+
+        if (filled($data['product_price_slug'] ?? null)) {
+            $selectedPrice = ProductSize::query()
+                ->where('product_id', $product->id)
+                ->where('active', true)
+                ->where('slug', (string) $data['product_price_slug'])
+                ->first();
+        }
+
         $maxProductPrice = $product->sizes()
             ->where('active', true)
             ->max('price');
 
-        $referenceProductPrice = $maxProductPrice !== null
-            ? (float) $maxProductPrice
-            : (float) $product->price;
+        $referenceProductPrice = $selectedPrice !== null
+            ? (float) $selectedPrice->price
+            : ($maxProductPrice !== null ? (float) $maxProductPrice : (float) $product->price);
 
         $comboComparePrice = $referenceProductPrice + (float) $beverage->price;
 

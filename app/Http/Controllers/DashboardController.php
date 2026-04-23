@@ -41,17 +41,27 @@ class DashboardController extends Controller
             return [];
         }
 
-        return Order::query()
+        $query = Order::query()
             ->tenant($organizationId, $unitId)
-            ->where('status', $statusFilter)
             ->with(['items.product'])
-            ->oldest()
+            ->oldest();
+
+        if ($statusFilter === 'prepared') {
+            $query
+                ->where('status', 'paid')
+                ->where('fulfillment_status', 'preparado');
+        } else {
+            $query->where('status', $statusFilter);
+        }
+
+        return $query
             ->get()
             ->map(fn(Order $order): array => [
                 'id'            => $order->id,
                 'customer_name' => $order->customer_name ?? $order->user?->name ?? 'Cliente',
                 'arrived_at'    => ($order->payment_confirmed_at ?? $order->updated_at)?->toIso8601String(),
                 'created_at'    => $order->created_at->toIso8601String(),
+                'fulfillment_status' => (string) $order->fulfillment_status,
                 'items'         => $order->items->map(fn($item): array => [
                     'qty'  => (int) $item->quantity,
                     'name' => $item->product?->name ?? "Produto #{$item->product_id}",
@@ -64,6 +74,6 @@ class DashboardController extends Controller
     {
         $status = strtolower((string) $request->query('status', 'paid'));
 
-        return in_array($status, ['paid', 'pending'], true) ? $status : 'paid';
+        return in_array($status, ['paid', 'pending', 'prepared'], true) ? $status : 'paid';
     }
 }

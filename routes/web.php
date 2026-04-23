@@ -225,8 +225,21 @@ Route::get('/', function (TenantContext $tenantContext, CartService $cartService
 
     $promoProduct = $promotion?->products?->first();
     $promoBeverage = $promotion?->beverages?->first();
+    $promoProductPriceSlug = null;
 
-    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'feedSections', 'productAdditionalsByClass', 'promotion', 'promoProduct', 'promoBeverage', 'welcomeCart'));
+    if ($promotion?->combo_compare_price !== null && $promoProduct && $promoBeverage) {
+        $promoProductFromCatalog = $produtos->firstWhere('id', $promoProduct->id);
+        $targetProductPrice = (float) $promotion->combo_compare_price - (float) $promoBeverage->price;
+
+        if ($promoProductFromCatalog) {
+            $matchedSize = $promoProductFromCatalog->sizes
+                ->first(static fn($size) => abs((float) $size->price - $targetProductPrice) < 0.01);
+
+            $promoProductPriceSlug = $matchedSize?->slug;
+        }
+    }
+
+    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'feedSections', 'productAdditionalsByClass', 'promotion', 'promoProduct', 'promoBeverage', 'promoProductPriceSlug', 'welcomeCart'));
 })->name('home')->middleware(['web', 'tenant.context']);
 
 // Página Welcome para clientes após registro
@@ -386,8 +399,21 @@ Route::get('/welcome', function (TenantContext $tenantContext, CartService $cart
 
     $promoProduct = $promotion?->products?->first();
     $promoBeverage = $promotion?->beverages?->first();
+    $promoProductPriceSlug = null;
 
-    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'feedSections', 'productAdditionalsByClass', 'promotion', 'promoProduct', 'promoBeverage', 'welcomeCart'));
+    if ($promotion?->combo_compare_price !== null && $promoProduct && $promoBeverage) {
+        $promoProductFromCatalog = $produtos->firstWhere('id', $promoProduct->id);
+        $targetProductPrice = (float) $promotion->combo_compare_price - (float) $promoBeverage->price;
+
+        if ($promoProductFromCatalog) {
+            $matchedSize = $promoProductFromCatalog->sizes
+                ->first(static fn($size) => abs((float) $size->price - $targetProductPrice) < 0.01);
+
+            $promoProductPriceSlug = $matchedSize?->slug;
+        }
+    }
+
+    return view('welcome', compact('produtos', 'categorias', 'bebidas', 'feedSections', 'productAdditionalsByClass', 'promotion', 'promoProduct', 'promoBeverage', 'promoProductPriceSlug', 'welcomeCart'));
 })->name('welcome');
 
 /*
@@ -590,7 +616,7 @@ Route::get('/produto/{ref}', [ProductPublicController::class, 'show'])
 Route::prefix('carrinho')->group(function () {
     Route::get('/',                   [CartController::class, 'index'])->name('cart.index');
     Route::post('/adicionar/{produto}', [CartController::class, 'add'])->name('cart.add');
-    Route::post('/adicionar-combo-promocao', [CartController::class, 'addPromotionCombo'])->name('cart.add-promotion-combo');
+    Route::post('/adicionar-combo-promocao', [CartController::class, 'addPromotionCombo'])->middleware('tenant.context')->name('cart.add-promotion-combo');
     Route::patch('/alterar/{produto}',  [CartController::class, 'update'])->name('cart.update');
     Route::delete('/remover/{produto}', [CartController::class, 'remove'])->name('cart.remove');
     Route::post('/limpar',              [CartController::class, 'clear'])->name('cart.clear');
