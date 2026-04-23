@@ -26,6 +26,8 @@ export function pizzaBuilderComponent({
         builderOpen: false,
         selectedTemplate: null,
         pizzaSlices: [],          // [{productId, productName, fullPrice, image}]
+        revealedSlices: 0,
+        activeSliceIndex: null,
         slotBeingSelected: null,
         flavorPickerOpen: false,
         additionalModalOpen: false,
@@ -67,20 +69,28 @@ export function pizzaBuilderComponent({
                 fullPrice: 0,
                 image: null,
             }));
+
+            this.revealedSlices = 0;
+            requestAnimationFrame(() => {
+                this.revealedSlices = tmpl.flavors_allowed;
+            });
         },
 
         resetTemplate() {
             this.selectedTemplate = null;
             this.pizzaSlices = [];
+            this.revealedSlices = 0;
         },
 
         // ---- picker de sabor ----
         openFlavorPicker(index) {
+            this.activeSliceIndex = index;
             this.slotBeingSelected = index;
             this.flavorPickerOpen = true;
         },
 
         closeFlavorPicker() {
+            this.activeSliceIndex = null;
             this.slotBeingSelected = null;
             this.flavorPickerOpen = false;
         },
@@ -196,6 +206,51 @@ export function pizzaBuilderComponent({
                 '#16a34a', '#2563eb', '#9333ea',
             ];
             return palette[index % palette.length];
+        },
+
+        sliceFill(index) {
+            const slice = this.pizzaSlices[index];
+
+            if (!slice || !slice.productId) {
+                return 'rgba(255,255,255,0.08)';
+            }
+
+            return this.sliceColor(index);
+        },
+
+        sliceStroke(index) {
+            if (this.activeSliceIndex === index) {
+                return 'rgba(255,255,255,0.85)';
+            }
+
+            return 'rgba(255,255,255,0.35)';
+        },
+
+        sliceStrokeWidth(index) {
+            return this.activeSliceIndex === index ? 2.2 : 1.5;
+        },
+
+        sliceClass(index) {
+            if (this.activeSliceIndex === index) {
+                return 'cursor-pointer transition-all duration-200 opacity-100';
+            }
+
+            return 'cursor-pointer transition-all duration-200 hover:brightness-125 hover:opacity-95';
+        },
+
+        sliceStyle(index) {
+            const isVisible = index < this.revealedSlices;
+            const delayMs = index * 70;
+
+            return [
+                'transform-origin: 100px 100px',
+                'transition-property: transform, opacity, filter',
+                'transition-duration: 240ms',
+                'transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1)',
+                `transition-delay: ${delayMs}ms`,
+                `transform: ${isVisible ? 'scale(1)' : 'scale(0.92)'}`,
+                `opacity: ${isVisible ? '1' : '0.25'}`,
+            ].join('; ');
         },
 
         // ---- formatação de preço ----

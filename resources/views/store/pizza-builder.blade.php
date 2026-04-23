@@ -56,41 +56,40 @@
             </div>
 
             <div class="flex justify-center mb-5">
-                <svg viewBox="0 0 200 200" class="w-56 h-56 drop-shadow-xl" aria-label="Pizza">
-                    <template x-for="(slice, index) in pizzaSlices" :key="index">
-                        <g @click="openFlavorPicker(index)" class="cursor-pointer">
-                            <path
-                                :d="slicePath(index)"
-                                :fill="slice.productId ? sliceColor(index) : '#ffffff22'"
-                                stroke="#fff"
-                                stroke-width="2"
-                                class="hover:opacity-80 transition-opacity"
-                            />
-                            <text
-                                x-show="!slice.productId"
-                                :x="sliceLabelPos(index).x"
-                                :y="sliceLabelPos(index).y"
-                                text-anchor="middle"
-                                dominant-baseline="middle"
-                                fill="white"
-                                font-size="18"
-                                pointer-events="none">+</text>
-                            <text
-                                x-show="slice.productId"
-                                :x="sliceLabelPos(index).x"
-                                :y="sliceLabelPos(index).y"
-                                text-anchor="middle"
-                                dominant-baseline="middle"
-                                fill="white"
-                                font-size="11"
-                                font-weight="bold"
-                                pointer-events="none"
-                                :x-text="sliceLabel(slice.productName)"></text>
-                        </g>
-                    </template>
-                    <circle cx="100" cy="100" r="22" fill="#7c2d12" stroke="#fff" stroke-width="2" />
-                    <text x="100" y="100" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="9" font-weight="bold">PIZZA</text>
-                </svg>
+                <div class="relative w-[260px] h-[260px]">
+                    <img
+                        src="https://suriani.com.br/image/cache/catalog/Imagens%20do%20site/000065[1]-550x550h.jpg"
+                        alt="Base da pizza"
+                        class="absolute inset-0 h-full w-full rounded-full object-cover shadow-2xl"
+                    >
+
+                    <svg viewBox="0 0 200 200" class="relative h-full w-full" aria-label="Pizza">
+                        <template x-for="(slice, index) in pizzaSlices" :key="index">
+                            <g>
+                                <path
+                                    :d="slicePath(index)"
+                                    :fill="sliceFill(index)"
+                                    :stroke="sliceStroke(index)"
+                                    :stroke-width="sliceStrokeWidth(index)"
+                                    :class="sliceClass(index)"
+                                    :style="sliceStyle(index)"
+                                    @click="openFlavorPicker(index)"
+                                />
+
+                                <text
+                                    :x="sliceLabelPos(index).x"
+                                    :y="sliceLabelPos(index).y"
+                                    text-anchor="middle"
+                                    dominant-baseline="middle"
+                                    class="fill-white text-[10px] font-bold pointer-events-none"
+                                    x-text="sliceLabel(slice.productName) || '+'"></text>
+                            </g>
+                        </template>
+
+                        <circle cx="100" cy="100" r="22" fill="#7c2d12" stroke="#fff" stroke-width="2" />
+                        <text x="100" y="100" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="9" font-weight="bold">PIZZA</text>
+                    </svg>
+                </div>
             </div>
 
             <div class="space-y-2 mb-5">
