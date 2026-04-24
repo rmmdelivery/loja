@@ -158,6 +158,8 @@ class AdminProductService
             $slug = $this->uniqueSizeSlug($name, $usedSlugs, $index + 1);
 
             $product->sizes()->create([
+                'organization_id' => $product->organization_id,
+                'unit_id' => $product->unit_id,
                 'name' => $name,
                 'type' => $size['type'] ?? null,
                 'slug' => $slug,

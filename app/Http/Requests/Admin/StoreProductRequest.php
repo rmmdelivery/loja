@@ -37,7 +37,7 @@ class StoreProductRequest extends FormRequest
             'sizes.*.slice_count' => ['nullable', 'integer', 'min:1', 'max:99'],
             'sizes.*.diameter_cm' => ['nullable', 'numeric', 'min:1', 'max:999.99'],
             'sizes.*.flavors_allowed' => ['nullable', 'integer', 'min:1', 'max:10'],
-            'sizes.*.price' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'sizes.*.price' => ['nullable', 'numeric', 'min:0', 'max:999'],
             'extra_category_ids' => ['nullable', 'array'],
             'extra_category_ids.*' => ['integer', 'exists:catalog_classes,id'],
             'extras' => ['nullable', 'array'],

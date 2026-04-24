@@ -55,12 +55,10 @@ class DailyPromotionController extends Controller
 
         $availableProductPriceOptions = ProductSize::query()
             ->select('slug', 'name')
+            ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
             ->where('active', true)
-            ->whereHas('product', static function ($query) use ($tenantContext) {
-                $query
-                    ->where('organization_id', $tenantContext->organizationId())
-                    ->where('unit_id', $tenantContext->unitId())
-                    ->where('active', true);
+            ->whereHas('product', static function ($query) {
+                $query->where('active', true);
             })
             ->orderBy('name')
             ->orderBy('slug')
@@ -129,6 +127,7 @@ class DailyPromotionController extends Controller
 
         if (filled($data['product_price_slug'] ?? null)) {
             $selectedPrice = ProductSize::query()
+                ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
                 ->where('product_id', $product->id)
                 ->where('active', true)
                 ->where('slug', (string) $data['product_price_slug'])
@@ -160,8 +159,18 @@ class DailyPromotionController extends Controller
             ]
         );
 
-        $promotion->products()->sync([$product->id]);
-        $promotion->beverages()->sync([$beverage->id]);
+        $promotion->products()->sync([
+            $product->id => [
+                'organization_id' => $tenantContext->organizationId(),
+                'unit_id' => $tenantContext->unitId(),
+            ],
+        ]);
+        $promotion->beverages()->sync([
+            $beverage->id => [
+                'organization_id' => $tenantContext->organizationId(),
+                'unit_id' => $tenantContext->unitId(),
+            ],
+        ]);
 
         return back()->with('success', 'Promocao do dia atualizada com sucesso.');
     }

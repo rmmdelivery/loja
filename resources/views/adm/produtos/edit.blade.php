@@ -321,7 +321,7 @@
 
                                                             <div class="w-24 shrink-0">
                                                                 <x-input-label x-bind:for="`edit-pizza-size-price-${index}`" value="Valor em reais" class="sr-only" />
-                                                                <x-text-input x-bind:id="`edit-pizza-size-price-${index}`" type="number" min="0" max="100" step="0.01" inputmode="decimal" class="block w-full" x-model="size.price" x-bind:readonly="size.locked" x-bind:class="size.locked ? 'bg-gray-50 text-gray-600' : ''" placeholder="100,00" />
+                                                                <x-text-input x-bind:id="`edit-pizza-size-price-${index}`" type="number" min="0" max="999" step="0.01" inputmode="decimal" class="block w-full" x-model="size.price" x-bind:readonly="size.locked" x-bind:class="size.locked ? 'bg-gray-50 text-gray-600' : ''" placeholder="999,00" />
                                                             </div>
                                                         </div>
 
