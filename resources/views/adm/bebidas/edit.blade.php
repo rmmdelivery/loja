@@ -47,7 +47,6 @@
                             <div>
                                 <x-input-label value="Marca" />
                                 <x-text-input
-                                <div class="mt-2 flex flex-wrap gap-2" data-volume-presets></div>
                                     name="brand"
                                     type="text"
                                     class="mt-1 block w-full"
@@ -72,17 +71,17 @@
                                 <x-input-error :messages="$errors->get('name')" class="mt-2" />
                             </div>
 
-                            {{-- SKU --}}
+                            {{-- Tipo de Garrafa --}}
                             <div>
-                                <x-input-label value="SKU (opcional)" />
-                                <x-text-input
-                                    name="sku"
-                                    type="text"
-                                    class="mt-1 block w-full"
-                                    placeholder="Ex.: BEB-001"
-                                    :value="old('sku', $bebida->sku)"
-                                />
-                                <x-input-error :messages="$errors->get('sku')" class="mt-2" />
+                                <x-input-label value="Tipo de embalagem (opcional)" />
+                                <select name="package_type" class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0" data-package-type>
+                                    <option value="">Selecione</option>
+                                    <option value="lata" @selected(old('package_type', $bebida->package_type) === 'lata')>Lata</option>
+                                    <option value="garrafa" @selected(old('package_type', $bebida->package_type) === 'garrafa')>Garrafa</option>
+                                    <option value="long_neck" @selected(old('package_type', $bebida->package_type) === 'long_neck')>Long neck</option>
+                                    <option value="pet" @selected(old('package_type', $bebida->package_type) === 'pet')>Garrafa PET</option>
+                                </select>
+                                <x-input-error :messages="$errors->get('package_type')" class="mt-2" />
                             </div>
 
                             {{-- Volume --}}
@@ -109,17 +108,17 @@
                                 <x-input-error :messages="$errors->get('volume_ml')" class="mt-2" />
                             </div>
 
-                            {{-- Tipo de Garrafa --}}
+                            {{-- SKU --}}
                             <div>
-                                <x-input-label value="Tipo de embalagem (opcional)" />
-                                <select name="package_type" class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0" data-package-type>
-                                    <option value="">Selecione</option>
-                                    <option value="lata" @selected(old('package_type', $bebida->package_type) === 'lata')>Lata</option>
-                                    <option value="garrafa" @selected(old('package_type', $bebida->package_type) === 'garrafa')>Garrafa</option>
-                                    <option value="long_neck" @selected(old('package_type', $bebida->package_type) === 'long_neck')>Long neck</option>
-                                    <option value="pet" @selected(old('package_type', $bebida->package_type) === 'pet')>Garrafa PET</option>
-                                </select>
-                                <x-input-error :messages="$errors->get('package_type')" class="mt-2" />
+                                <x-input-label value="SKU (opcional)" />
+                                <x-text-input
+                                    name="sku"
+                                    type="text"
+                                    class="mt-1 block w-full"
+                                    placeholder="Ex.: BEB-001"
+                                    :value="old('sku', $bebida->sku)"
+                                />
+                                <x-input-error :messages="$errors->get('sku')" class="mt-2" />
                             </div>
 
                             {{-- Preço --}}
