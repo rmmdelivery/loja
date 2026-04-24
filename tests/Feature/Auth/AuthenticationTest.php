@@ -247,3 +247,42 @@ test('admin from headquarters can authenticate in branch host of same organizati
     $this->assertAuthenticatedAs($admin);
     $response->assertRedirect('http://pizza-d.edbsystem.lvh.me/dashboard');
 });
+
+test('tenant user can authenticate from the base domain without redirecting to the unit slug', function () {
+    /** @var \Tests\TestCase $this */
+    $baseDomain = (string) config('tenancy.domains.development', 'edbsystem.lvh.me');
+
+    $org = Organization::create([
+        'name' => 'Pizza Base',
+        'slug' => 'pizza-base',
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $unit = Unit::create([
+        'organization_id' => $org->id,
+        'name' => 'Matriz',
+        'slug' => 'pizza-base',
+        'is_headquarters' => true,
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $admin = User::factory()->create([
+        'email' => 'base-domain-admin@example.com',
+        'cpf_cnpj' => '52998224725',
+        'role' => User::ROLE_ADM,
+        'organization_id' => $org->id,
+        'unit_id' => $unit->id,
+    ]);
+
+    $response = $this->post("http://{$baseDomain}/login", [
+        'email' => '529.982.247-25',
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticatedAs($admin);
+    $response->assertRedirect('/dashboard');
+
+    $this->get("http://{$baseDomain}/dashboard")->assertOk();
+});

@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Organization;
 use App\Models\Unit;
+use App\Models\User;
 use App\Support\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -47,14 +48,14 @@ class BindTenantContext
             $unitSlug = $subdomain;
         }
 
-        // Se usuário logado acessar host sem slug de unidade ou fora do host canônico, redireciona para o host da unidade.
+        // Fora do domínio base, mantém o host canônico da unidade do usuário autenticado.
         if ($user) {
             $unitSlug = (string) Unit::query()
                 ->where('organization_id', $user->organization_id)
                 ->whereKey($user->unit_id)
                 ->value('slug');
 
-            if ($unitSlug !== '' && $subdomain !== $unitSlug) {
+            if ($unitSlug !== '' && ! $isBaseDomainRequest && $subdomain !== $unitSlug) {
                 $isProduction = app()->environment('production');
                 $baseDomain = $isProduction
                     ? (string) config('tenancy.domains.production', 'ebdsystems.com')
@@ -74,6 +75,12 @@ class BindTenantContext
         }
 
         if (! $unitSlug && ! $orgSlug) {
+            if ($user) {
+                app()->instance(TenantContext::class, $this->resolveUserTenant($user));
+
+                return $next($request);
+            }
+
             app()->instance(TenantContext::class, $this->resolveFallbackTenant($userId));
 
             return $next($request);
@@ -152,5 +159,27 @@ class BindTenantContext
         }
 
         return new TenantContext($org->id, $unit->id, $userId);
+    }
+
+    private function resolveUserTenant(User $user): TenantContext
+    {
+        $organizationId = (int) ($user->organization_id ?? 0);
+        $unitId = (int) ($user->unit_id ?? 0);
+
+        if ($organizationId <= 0 || $unitId <= 0) {
+            return new TenantContext(0, 0, $user->id);
+        }
+
+        $unit = Unit::query()
+            ->active()
+            ->where('organization_id', $organizationId)
+            ->whereKey($unitId)
+            ->first();
+
+        if (! $unit) {
+            return new TenantContext(0, 0, $user->id);
+        }
+
+        return new TenantContext($organizationId, (int) $unit->id, $user->id);
     }
 }

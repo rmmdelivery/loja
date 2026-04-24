@@ -109,6 +109,10 @@ class AuthenticatedSessionController extends Controller
         $canonicalHost = strtolower("{$unitSlug}.{$baseDomain}");
         $currentHost = strtolower((string) $request->getHost());
 
+        if ($this->isBaseDomainRequest($currentHost)) {
+            return $safeTarget;
+        }
+
         // Se o login ocorreu em host de outra unidade da mesma organização,
         // preserva o host atual para evitar troca forçada para matriz.
         $currentHostTenant = $this->extractTenantFromHost($currentHost);
@@ -133,6 +137,32 @@ class AuthenticatedSessionController extends Controller
         }
 
         return "{$scheme}://{$canonicalHost}{$portSuffix}{$path}";
+    }
+
+    private function isBaseDomainRequest(string $host): bool
+    {
+        $normalizedHost = strtolower(trim(preg_replace('/^www\./', '', $host) ?? $host));
+
+        if ($normalizedHost === '' || ! str_contains($normalizedHost, '.')) {
+            return true;
+        }
+
+        return in_array($normalizedHost, $this->configuredBaseDomains(), true)
+            || in_array($normalizedHost, ['127.0.0.1', '::1'], true);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function configuredBaseDomains(): array
+    {
+        return collect(config('tenancy.domains', []))
+            ->flatten()
+            ->map(static fn($domain) => strtolower(trim((string) $domain)))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
     }
 
     /**
