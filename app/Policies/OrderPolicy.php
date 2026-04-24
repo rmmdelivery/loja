@@ -9,6 +9,8 @@ class OrderPolicy
 {
     public function view(User $user, Order $order): bool
     {
-        return $order->user_id === $user->id;
+        return $order->user_id === $user->id
+            && $order->organization_id === $user->organization_id
+            && $order->unit_id === $user->unit_id;
     }
 }
