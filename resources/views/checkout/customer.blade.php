@@ -74,6 +74,8 @@
                                 value="{{ old('phone', $phone) }}"
                                 class="mt-1 block w-full rounded-md border border-gray-400 bg-white shadow-sm focus:border-orange-500 focus:ring-orange-500 {{ $activeAddressState === 'matched' ? 'bg-gray-100' : '' }}"
                                 placeholder="(11) 99999-9999"
+                                inputmode="tel"
+                                autocomplete="tel"
                                 @if($activeAddressState === 'matched') style="background-color: rgb(243 244 246);" @endif
                                 @readonly($activeAddressState === 'matched')
                                 required
@@ -218,7 +220,7 @@
                             <div class="grid grid-cols-1 gap-4 sm:grid-cols-6">
                                 <div class="sm:col-span-2">
                                     <label class="block text-sm font-medium text-gray-700">CEP</label>
-                                    <input name="cep" type="text" value="{{ old('cep', (($addressAction ?? '') === 'edit' && $matchedAddress) ? $matchedAddress->cep : '') }}" placeholder="00000-000" class="mt-1 block w-full rounded-md border border-gray-400 bg-white shadow-sm focus:border-orange-500 focus:ring-orange-500" data-cep-input>
+                                    <input name="cep" type="text" value="{{ old('cep', (($addressAction ?? '') === 'edit' && $matchedAddress) ? $matchedAddress->cep : '') }}" placeholder="00000-000" class="mt-1 block w-full rounded-md border border-gray-400 bg-white shadow-sm focus:border-orange-500 focus:ring-orange-500" inputmode="numeric" autocomplete="postal-code" data-cep-input>
                                     <p class="mt-1 text-xs text-gray-500 hidden" data-cep-status></p>
                                 </div>
                                 <div class="sm:col-span-4">
@@ -227,7 +229,7 @@
                                 </div>
                                 <div class="sm:col-span-2">
                                     <label class="block text-sm font-medium text-gray-700">Número <span class="text-red-500">*</span></label>
-                                    <input name="numero" type="text" value="{{ old('numero', (($addressAction ?? '') === 'edit' && $matchedAddress) ? $matchedAddress->numero : '') }}" class="mt-1 block w-full rounded-md border border-gray-400 bg-white shadow-sm focus:border-orange-500 focus:ring-orange-500">
+                                    <input name="numero" type="text" value="{{ old('numero', (($addressAction ?? '') === 'edit' && $matchedAddress) ? $matchedAddress->numero : '') }}" class="mt-1 block w-full rounded-md border border-gray-400 bg-white shadow-sm focus:border-orange-500 focus:ring-orange-500" inputmode="numeric" autocomplete="off">
                                 </div>
                                 <div class="sm:col-span-3">
                                     <label class="block text-sm font-medium text-gray-700">Complemento</label>

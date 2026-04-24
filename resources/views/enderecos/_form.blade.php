@@ -33,7 +33,7 @@
     <div class="md:col-span-2">
         <x-input-label value="Celular com DDD" />
         <x-text-input name="phone" type="text" class="mt-1 block w-full"
-                      value="{{ old('phone', $address->phone ?? '') }}" placeholder="(11) 99999-9999" required />
+                      value="{{ old('phone', $address->phone ?? '') }}" placeholder="(11) 99999-9999" inputmode="tel" autocomplete="tel" required />
         <x-input-error :messages="$errors->get('phone')" class="mt-2" />
     </div>
 
@@ -47,7 +47,7 @@
     <div class="md:col-span-2">
         <x-input-label value="Número" />
         <x-text-input name="numero" type="text" class="mt-1 block w-full"
-                      value="{{ old('numero', $address->numero ?? '') }}" required />
+                      value="{{ old('numero', $address->numero ?? '') }}" inputmode="numeric" autocomplete="off" required />
         <x-input-error :messages="$errors->get('numero')" class="mt-2" />
     </div>
 
@@ -87,7 +87,7 @@
         <x-input-label value="CEP" />
         <x-text-input name="cep" type="text" class="mt-1 block w-full"
                       value="{{ old('cep', $address->cep ?? '') }}" placeholder="00000-000"
-                      pattern="\d{5}-?\d{3}" title="CEP no formato 00000-000" required />
+                      pattern="\d{5}-?\d{3}" title="CEP no formato 00000-000" inputmode="numeric" autocomplete="postal-code" required />
         <x-input-error :messages="$errors->get('cep')" class="mt-2" />
     </div>
 

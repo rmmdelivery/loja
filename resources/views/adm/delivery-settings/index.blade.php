@@ -46,7 +46,7 @@
                         <div class="grid grid-cols-1 gap-4 sm:grid-cols-6">
                             <div class="sm:col-span-2">
                                 <label class="block text-sm font-medium text-gray-700">CEP</label>
-                                <input name="cep" type="text" value="{{ old('cep', $storeAddress?->cep) }}" placeholder="00000-000" class="mt-1 block w-full rounded-md border border-gray-300 bg-white shadow-sm focus:border-orange-500 focus:ring-orange-500" data-cep-input required>
+                                <input name="cep" type="text" value="{{ old('cep', $storeAddress?->cep) }}" placeholder="00000-000" class="mt-1 block w-full rounded-md border border-gray-300 bg-white shadow-sm focus:border-orange-500 focus:ring-orange-500" inputmode="numeric" autocomplete="postal-code" data-cep-input required>
                                 <p class="mt-1 hidden text-xs text-gray-500" data-cep-status></p>
                             </div>
                             <div class="sm:col-span-4">
@@ -55,7 +55,7 @@
                             </div>
                             <div class="sm:col-span-2">
                                 <label class="block text-sm font-medium text-gray-700">Número</label>
-                                <input name="numero" type="text" value="{{ old('numero', $storeAddress?->numero) }}" class="mt-1 block w-full rounded-md border border-gray-300 bg-white shadow-sm focus:border-orange-500 focus:ring-orange-500" required>
+                                <input name="numero" type="text" value="{{ old('numero', $storeAddress?->numero) }}" class="mt-1 block w-full rounded-md border border-gray-300 bg-white shadow-sm focus:border-orange-500 focus:ring-orange-500" inputmode="numeric" autocomplete="off" required>
                             </div>
                             <div class="sm:col-span-2">
                                 <label class="block text-sm font-medium text-gray-700">Bairro</label>
