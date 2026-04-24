@@ -30,20 +30,21 @@
             <h1 class="text-2xl font-extrabold text-white mb-1">🍕 Monte sua pizza</h1>
             <p class="text-sm text-white/70 mb-5">Escolha o tamanho para começar</p>
 
-            <template x-if="templates.length === 0">
+            <template x-if="filteredTemplates.length === 0">
                 <p class="text-white/60 text-sm">Nenhum tamanho disponível no momento.</p>
             </template>
 
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                <template x-for="tmpl in templates" :key="tmpl.id">
+                <template x-for="tmpl in filteredTemplates" :key="tmpl._key">
                     <button
                         type="button"
                         @click="selectTemplate(tmpl)"
                         class="flex flex-col items-center gap-1 rounded-2xl border-2 border-white/20 bg-white/10 px-4 py-5 text-white hover:border-yellow-400 hover:bg-white/20 transition">
                         <span class="text-3xl">🍕</span>
                         <span class="text-sm font-extrabold" x-text="tmpl.name"></span>
-                        <span class="rounded-full bg-yellow-400/20 px-2 py-0.5 text-[11px] font-bold text-yellow-300" x-text="tmpl.flavor_count + ' sabores'"></span>
-                        <span class="text-[10px] text-white/50" x-text="tmpl.diameter_cm + ' cm'"></span>
+                        <span class="text-xs text-white/80" x-text="tmpl.slice_count + ' fatias'"></span>
+                        <span class="text-xs text-white/70" x-text="Number(tmpl.diameter_cm || 0).toFixed(2) + ' cm'"></span>
+                        <span class="rounded-full bg-yellow-400/20 px-2.5 py-1 text-sm font-extrabold text-yellow-300" x-text="tmpl.flavor_count + ' sabores'"></span>
                     </button>
                 </template>
             </div>

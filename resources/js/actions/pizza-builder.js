@@ -35,6 +35,65 @@ export function pizzaBuilderComponent({
         selectedAdditional: { id: 'none', name: '', price: 0 },
         isSubmitting: false,
 
+        get filteredTemplates() {
+            const sortByPriority = (a, b) => {
+                const aScore = (a.slice_count === 4 ? 0 : 100) + a.id;
+                const bScore = (b.slice_count === 4 ? 0 : 100) + b.id;
+                return aScore - bScore;
+            };
+
+            const pickFirst = (predicate) => [...this.templates]
+                .filter(predicate)
+                .sort(sortByPriority)[0] ?? null;
+
+            const mediaBase = pickFirst((template) =>
+                Number(template.diameter_cm) === 25 && Number(template.flavor_count) === 2
+            );
+
+            const grandeBase = pickFirst((template) =>
+                Number(template.diameter_cm) === 30 && Number(template.flavor_count) === 2
+            );
+
+            const bigBase = pickFirst((template) =>
+                Number(template.diameter_cm) === 40 && [2, 3].includes(Number(template.flavor_count))
+            );
+
+            return [
+                mediaBase ? {
+                    ...mediaBase,
+                    name: 'Media',
+                    slice_count: 4,
+                    diameter_cm: 25,
+                    flavor_count: 2,
+                    _key: `media-${mediaBase.id}`,
+                } : null,
+                grandeBase ? {
+                    ...grandeBase,
+                    name: 'Grande',
+                    slice_count: 4,
+                    diameter_cm: 30,
+                    flavor_count: 2,
+                    _key: `grande-${grandeBase.id}`,
+                } : null,
+                bigBase ? {
+                    ...bigBase,
+                    name: 'Big',
+                    slice_count: 4,
+                    diameter_cm: 40,
+                    flavor_count: 2,
+                    _key: `big-2-${bigBase.id}`,
+                } : null,
+                bigBase ? {
+                    ...bigBase,
+                    name: 'Big',
+                    slice_count: 4,
+                    diameter_cm: 40,
+                    flavor_count: 3,
+                    _key: `big-3-${bigBase.id}`,
+                } : null,
+            ].filter(Boolean);
+        },
+
         init() {
             this._images = {
                 plate: this.progressImages?.plate || '/images/prato.png',
@@ -181,6 +240,7 @@ export function pizzaBuilderComponent({
                     },
                     body: JSON.stringify({
                         template_id: this.selectedTemplate.id,
+                        selected_flavor_count: this.selectedTemplate.flavor_count,
                         selected_product_ids: this.pizzaSlices.map(s => s.productId),
                         selected_additional_id:
                             this.selectedAdditional.id !== 'none' ? this.selectedAdditional.id : null,
@@ -188,6 +248,15 @@ export function pizzaBuilderComponent({
                 });
 
                 const data = await resp.json();
+
+                if (!resp.ok) {
+                    const firstValidationError = data?.errors
+                        ? Object.values(data.errors)[0]?.[0]
+                        : null;
+                    const message = firstValidationError || data?.error || data?.message || 'Erro ao adicionar a pizza. Tente novamente.';
+                    alert(message);
+                    return;
+                }
 
                 if (data.ok) {
                     // Notifica o cart bar existente
@@ -203,7 +272,7 @@ export function pizzaBuilderComponent({
                     this.resetTemplate();
                     this.selectedAdditional = { id: 'none', name: '', price: 0 };
                 } else {
-                    alert(data.error ?? 'Erro ao adicionar a pizza. Tente novamente.');
+                    alert(data?.error || data?.message || 'Erro ao adicionar a pizza. Tente novamente.');
                 }
             } catch {
                 alert('Erro de rede. Verifique sua conexão e tente novamente.');
