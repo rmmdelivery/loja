@@ -43,6 +43,14 @@ export function pizzaBuilderComponent({
                 twoThirds: this.progressImages?.twoThirds || '/images/dois-terco.png',
                 full: this.progressImages?.full || '/images/inteira.png',
             };
+
+            // Precarrega os estados para evitar atraso na primeira troca.
+            Object.values(this._images).forEach((src) => {
+                if (!src) return;
+                const img = new Image();
+                img.decoding = 'async';
+                img.src = src;
+            });
         },
 
         // ---- getters ----

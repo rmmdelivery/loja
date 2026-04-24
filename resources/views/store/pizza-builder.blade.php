@@ -67,7 +67,10 @@
                 <div class="relative w-[260px] h-[260px]">
                     <img
                         :src="pizzaProgressImage"
-                        class="h-full w-full select-none object-contain pointer-events-none drop-shadow-2xl transition-all duration-100 ease-out"
+                        class="h-full w-full select-none object-contain pointer-events-none drop-shadow-2xl"
+                        loading="eager"
+                        fetchpriority="high"
+                        decoding="async"
                         alt="Progresso de montagem da pizza"
                     >
                 </div>
