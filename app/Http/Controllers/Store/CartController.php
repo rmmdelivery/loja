@@ -373,6 +373,16 @@ class CartController extends Controller
             ->where('organization_id', $product->organization_id)
             ->where('unit_id', $product->unit_id)
             ->where('catalog_class_id', $product->catalog_class_id)
+            ->where(function ($query) use ($product): void {
+                if ($product->catalog_subclass_id !== null) {
+                    $query->where('catalog_subclass_id', $product->catalog_subclass_id)
+                        ->orWhereNull('catalog_subclass_id');
+
+                    return;
+                }
+
+                $query->whereNull('catalog_subclass_id');
+            })
             ->whereKey((int) $normalizedAdditionalId)
             ->first();
 

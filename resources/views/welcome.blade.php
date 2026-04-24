@@ -301,7 +301,11 @@
                                                 'basePrice' => (float) $item->price,
                                                 'defaultDisplayPrice' => $defaultDisplayPrice,
                                                 'sizes' => $sizeOptions,
-                                                'additionals' => $productAdditionalsByClass[(string) $item->catalog_class_id] ?? [],
+                                                'additionals' => (
+                                                    $productAdditionalsByClass[(string) $item->catalog_class_id][(string) ($item->catalog_subclass_id ?? 0)]
+                                                    ?? $productAdditionalsByClass[(string) $item->catalog_class_id]['0']
+                                                    ?? []
+                                                ),
                                             ];
                                         @endphp
                                         @if($isVisibleOnWelcome)

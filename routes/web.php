@@ -108,16 +108,21 @@ Route::get('/', function (TenantContext $tenantContext, CartService $cartService
         ->where('active', true)
         ->orderBy('sort_order')
         ->orderBy('name')
-        ->get(['id', 'catalog_class_id', 'name', 'price'])
+        ->get(['id', 'catalog_class_id', 'catalog_subclass_id', 'name', 'price'])
         ->groupBy(fn(ProductAdditional $additional): string => (string) $additional->catalog_class_id)
         ->map(
             fn($items) => $items
-                ->map(static fn(ProductAdditional $additional): array => [
-                    'id' => (int) $additional->id,
-                    'name' => $additional->name,
-                    'price' => (float) $additional->price,
-                ])
-                ->values()
+                ->groupBy(static fn(ProductAdditional $additional): string => (string) ($additional->catalog_subclass_id ?? 0))
+                ->map(
+                    static fn($subclassItems) => $subclassItems
+                        ->map(static fn(ProductAdditional $additional): array => [
+                            'id' => (int) $additional->id,
+                            'name' => $additional->name,
+                            'price' => (float) $additional->price,
+                        ])
+                        ->values()
+                        ->all()
+                )
                 ->all()
         )
         ->all();
@@ -295,16 +300,21 @@ Route::get('/welcome', function (TenantContext $tenantContext, CartService $cart
         ->where('active', true)
         ->orderBy('sort_order')
         ->orderBy('name')
-        ->get(['id', 'catalog_class_id', 'name', 'price'])
+        ->get(['id', 'catalog_class_id', 'catalog_subclass_id', 'name', 'price'])
         ->groupBy(fn(ProductAdditional $additional): string => (string) $additional->catalog_class_id)
         ->map(
             fn($items) => $items
-                ->map(static fn(ProductAdditional $additional): array => [
-                    'id' => (int) $additional->id,
-                    'name' => $additional->name,
-                    'price' => (float) $additional->price,
-                ])
-                ->values()
+                ->groupBy(static fn(ProductAdditional $additional): string => (string) ($additional->catalog_subclass_id ?? 0))
+                ->map(
+                    static fn($subclassItems) => $subclassItems
+                        ->map(static fn(ProductAdditional $additional): array => [
+                            'id' => (int) $additional->id,
+                            'name' => $additional->name,
+                            'price' => (float) $additional->price,
+                        ])
+                        ->values()
+                        ->all()
+                )
                 ->all()
         )
         ->all();
