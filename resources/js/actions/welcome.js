@@ -32,6 +32,7 @@ export function initWelcomePage() {
   const modalTotalPrice = modalRoot?.querySelector('[data-modal-total-price]') || null;
   const modalSelectionSummary = modalRoot?.querySelector('[data-modal-selection-summary]') || null;
   const modalConfirm = modalRoot?.querySelector('[data-modal-confirm]') || null;
+  const modalHint = modalRoot?.querySelector('[data-modal-hint]') || null;
 
   let activeCategoryId = String(categoryButtons[0]?.getAttribute('data-category-filter') || 'all');
   let currentCartState = parseJsonValue(root.getAttribute('data-cart-state') || '') || {
@@ -47,7 +48,7 @@ export function initWelcomePage() {
     button: null,
     config: null,
     sizeId: '',
-    additionalId: 'none',
+    additionalId: '',
     mode: 'create',
   };
 
@@ -295,18 +296,26 @@ export function initWelcomePage() {
 
     const basePrice = Number(parsed.basePrice ?? parsed.defaultDisplayPrice ?? 0);
     const sizes = Array.isArray(parsed.sizes)
-      ? parsed.sizes.map((option) => normalizeOption(option)).filter(Boolean)
+      ? parsed.sizes
+        .map((option) => normalizeOption(option))
+        .filter((option) => option && Number(option.price || 0) > 0)
       : [];
     const normalizedSizes = sizes.length > 0
       ? sizes
-      : [{
-        id: 'base',
-        name: 'Tamanho padrao',
-        sliceCount: null,
-        diameterCm: null,
-        flavorsAllowed: null,
-        price: basePrice,
-      }];
+      : basePrice > 0
+        ? [{
+          id: 'base',
+          name: 'Tamanho padrao',
+          sliceCount: null,
+          diameterCm: null,
+          flavorsAllowed: null,
+          price: basePrice,
+        }]
+        : [];
+
+    if (normalizedSizes.length === 0) {
+      return null;
+    }
 
     return {
       id: String(parsed.id ?? ''),
@@ -548,15 +557,26 @@ export function initWelcomePage() {
     }
 
     const selectedSize = findOptionById(modalState.config.sizes, modalState.sizeId) || null;
-    const selectedAdditional = findOptionById(getModalAdditionalOptions(), modalState.additionalId) || getNoneAdditionalOption();
+    const selectedAdditional = modalState.additionalId !== '' ? (findOptionById(getModalAdditionalOptions(), modalState.additionalId) || null) : null;
     const total = Number(selectedSize?.price || 0) + Number(selectedAdditional?.price || 0);
-    const selectionText = selectedAdditional?.id === 'none'
-      ? `${getSizeDisplayName(selectedSize) || 'Selecione um tamanho'} • Sem adicional`
-      : `${getSizeDisplayName(selectedSize) || 'Selecione um tamanho'} • + ${selectedAdditional.name}`;
+    const sizeLabel = getSizeDisplayName(selectedSize) || 'Selecione um tamanho';
+    const additionalLabel = modalState.additionalId === ''
+      ? 'Selecione um adicional'
+      : (selectedAdditional?.id === 'none' ? 'Sem adicional' : `+ ${selectedAdditional?.name ?? ''}`);
+    const selectionText = `${sizeLabel} • ${additionalLabel}`;
 
     modalTotalPrice.textContent = formatCurrency(total);
     modalSelectionSummary.textContent = selectionText;
     modalConfirm.disabled = !selectedSize;
+
+    const hint = !selectedSize
+      ? 'Selecione um tamanho para continuar'
+      : '';
+
+    if (modalHint) {
+      modalHint.textContent = hint;
+      modalHint.classList.toggle('hidden', hint === '');
+    }
     modalConfirm.textContent = `Adicionar • ${formatCurrency(total)}`;
   }
 
@@ -584,7 +604,7 @@ export function initWelcomePage() {
       : getDefaultSizeId(config);
     modalState.additionalId = selection && additionalIds.includes(String(selection.additionalId || 'none'))
       ? String(selection.additionalId || 'none')
-      : 'none';
+      : '';
 
     if (modalImage) {
       modalImage.src = config.image || '/images/todos.png';
@@ -620,7 +640,7 @@ export function initWelcomePage() {
     modalState.button = null;
     modalState.config = null;
     modalState.sizeId = '';
-    modalState.additionalId = 'none';
+    modalState.additionalId = '';
     modalState.mode = 'create';
   }
 
@@ -787,6 +807,36 @@ export function initWelcomePage() {
 
       if (event.target.closest('[data-modal-confirm]')) {
         event.preventDefault();
+
+        if (modalState.additionalId === '') {
+          const section = modalRoot.querySelector('[data-modal-additional-section]');
+
+          if (section) {
+            section.classList.add('ring-2', 'ring-orange-500');
+
+            section.animate([
+              { transform: 'translateX(0)' },
+              { transform: 'translateX(-4px)' },
+              { transform: 'translateX(4px)' },
+              { transform: 'translateX(0)' },
+            ], {
+              duration: 300,
+              iterations: 1,
+            });
+
+            window.setTimeout(() => {
+              section.classList.remove('ring-2', 'ring-orange-500');
+            }, 600);
+          }
+
+          if (modalHint) {
+            modalHint.textContent = '';
+            modalHint.classList.add('hidden');
+          }
+
+          return;
+        }
+
         await confirmProductModal();
       }
     });

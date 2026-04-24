@@ -274,6 +274,7 @@
                                     @else
                                         @php
                                             $sizeOptions = $item->sizes
+                                                ->filter(static fn ($size): bool => (float) $size->price > 0)
                                                 ->map(static fn ($size): array => [
                                                     'id' => (int) $size->id,
                                                     'name' => $size->name,
@@ -289,6 +290,8 @@
                                                 ? (float) collect($sizeOptions)->min('price')
                                                 : (float) $item->price;
 
+                                            $isVisibleOnWelcome = $defaultDisplayPrice > 0;
+
                                             $productConfig = [
                                                 'id' => (int) $item->id,
                                                 'name' => $item->name,
@@ -300,6 +303,7 @@
                                                 'additionals' => $productAdditionalsByClass[(string) $item->catalog_class_id] ?? [],
                                             ];
                                         @endphp
+                                        @if($isVisibleOnWelcome)
                                         <article
                                             class="produto flex gap-3 bg-white rounded-xl border border-gray-100 p-3 shadow-sm hover:shadow-md transition"
                                             data-product-card
@@ -351,6 +355,7 @@
                                                 </button>
                                             </div>
                                         </article>
+                                        @endif
                                     @endif
                                 @endforeach
                             </div>
@@ -444,6 +449,8 @@
             </div>
 
             <div class="flex gap-2 border-t border-gray-100 px-4 py-3">
+                <p class="hidden w-full pb-1 text-center text-xs font-semibold text-orange-500" data-modal-hint></p>
+                <div class="flex w-full gap-2">
                 <button type="button" class="inline-flex items-center justify-center rounded-2xl border border-gray-200 px-4 py-3 text-sm font-bold text-gray-700 transition hover:bg-gray-50" data-modal-close>
                     Fechar
                 </button>
@@ -451,7 +458,8 @@
                 <button type="button" class="inline-flex flex-1 items-center justify-center rounded-2xl bg-orange-500 px-4 py-3 text-sm font-extrabold text-white shadow-lg shadow-orange-500/20 transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-orange-300" data-modal-confirm>
                     Confirmar item
                 </button>
-            </div>
+                    </div>
+                </div>
         </div>
     </div>
 </div>

@@ -277,6 +277,10 @@
                                         <x-input-error :messages="$errors->get('description')" class="mt-2" />
                                     </div>
 
+                                    <div class="md:col-span-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                                        Somente tamanhos com preço acima de R$ 0,00 aparecem na vitrine.
+                                    </div>
+
                                     <div class="md:col-span-2" x-show="isSizeClassSelected" x-transition.opacity.duration.150ms>
                                         <div id="pizza_sizes_box" class="rounded-lg border border-amber-200 bg-amber-50 p-3">
                                             <div class="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
