@@ -63,12 +63,12 @@ class Beverage extends Model
             return $this->image_url;
         }
 
-        return 'https://picsum.photos/seed/beverage/200/200';
+        return asset('images/bebidas.png');
     }
 
     public function scopeTenant(Builder $query, int $organizationId, int $unitId): Builder
     {
         return $query->where('organization_id', $organizationId)
-                     ->where('unit_id', $unitId);
+            ->where('unit_id', $unitId);
     }
 }

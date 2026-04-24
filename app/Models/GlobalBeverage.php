@@ -41,6 +41,6 @@ class GlobalBeverage extends Model
             return (string) $this->image_url;
         }
 
-        return 'https://picsum.photos/seed/globalbebida/80/80';
+        return asset('images/bebidas.png');
     }
 }

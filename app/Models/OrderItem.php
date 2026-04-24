@@ -54,7 +54,7 @@ class OrderItem extends Model
             return (string) $this->beverage->cover_url;
         }
 
-        return 'https://picsum.photos/seed/placeholder/96/96';
+        return asset('images/todos.png');
     }
 
     public function getDisplaySubtitleAttribute(): ?string

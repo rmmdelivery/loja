@@ -75,7 +75,7 @@ class Product extends Model
      * URL da capa do produto:
      * 1) usa arquivo local (storage/app/public/...) se existir
      * 2) senão usa image_url
-     * 3) senão cai num placeholder
+     * 3) senão cai no placeholder padrão da aplicação
      */
     public function getCoverUrlAttribute(): string
     {
@@ -99,7 +99,7 @@ class Product extends Model
             return $imageUrl;
         }
 
-        return 'https://picsum.photos/seed/p' . $this->id . '/640/480';
+        return asset('images/todos.png');
     }
 
     public function getDisplayPriceAttribute(): float
