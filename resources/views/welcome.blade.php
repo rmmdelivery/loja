@@ -37,7 +37,7 @@
                         <div class="w-[180px] sm:w-[220px]">
                             <img
                                 src="{{ $promoProduct?->cover_url ?? asset('images/todos.png') }}"
-                                class="w-full aspect-square object-contain drop-shadow-2xl"
+                                class="w-full aspect-square object-contain mix-blend-multiply drop-shadow-2xl"
                                 alt="{{ $promoProduct?->name ?? 'Pizza destaque' }}"
                                 loading="eager"
                                 fetchpriority="high"
@@ -97,7 +97,7 @@
                     <div class="w-[220px] sm:w-[250px] lg:w-[280px]">
                         <img
                             src="{{ $promoProduct?->cover_url ?? asset('images/todos.png') }}"
-                            class="w-full aspect-square object-contain drop-shadow-2xl"
+                            class="w-full aspect-square object-contain mix-blend-multiply drop-shadow-2xl"
                             alt="{{ $promoProduct?->name ?? 'Pizza destaque' }}"
                             loading="eager"
                             fetchpriority="high"
