@@ -150,6 +150,7 @@ final class PizzaBuilderService
      *
      * @param array{
      *   template_id: int,
+     *   selected_flavor_count?: int,
      *   selected_product_ids: int[],
      *   selected_additional_id: ?string
      * } $validated
@@ -166,7 +167,11 @@ final class PizzaBuilderService
             ->where('active', true)
             ->findOrFail((int) $validated['template_id']);
 
-        $flavorsAllowed  = $this->resolveFlavorCount($template->name);
+        $requestedFlavorCount = isset($validated['selected_flavor_count'])
+            ? (int) $validated['selected_flavor_count']
+            : null;
+
+        $flavorsAllowed  = $requestedFlavorCount ?? $this->resolveFlavorCount($template->name);
         $selectedIds     = array_map('intval', (array) ($validated['selected_product_ids'] ?? []));
         $additionalIdRaw = trim((string) ($validated['selected_additional_id'] ?? 'none'));
 

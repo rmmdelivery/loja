@@ -63,7 +63,8 @@ final class PizzaBuilderDomain
      */
     public function buildSummary(string $templateName, array $flavorNames, string $additionalName): string
     {
-        $base = $templateName . ': ' . implode(' + ', $flavorNames);
+        $flavorCount = count($flavorNames);
+        $base = sprintf('%s (%d sabores): %s', $templateName, $flavorCount, implode(' + ', $flavorNames));
 
         if ($additionalName !== '') {
             return $base . ' | Extra: ' . $additionalName;

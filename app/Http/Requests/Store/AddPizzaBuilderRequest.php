@@ -15,9 +15,11 @@ class AddPizzaBuilderRequest extends FormRequest
     {
         return [
             'template_id'           => ['required', 'integer', 'min:1'],
+            'selected_flavor_count' => ['nullable', 'integer', 'in:2,3'],
             'selected_product_ids'  => ['required', 'array', 'min:1', 'max:6'],
             'selected_product_ids.*' => ['required', 'integer', 'min:1'],
-            'selected_additional_id' => ['nullable', 'string', 'max:50'],
+            // Pode vir como null, string ("none") ou numero do adicional.
+            'selected_additional_id' => ['nullable'],
         ];
     }
 }

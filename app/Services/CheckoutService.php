@@ -85,6 +85,8 @@ class CheckoutService
                         trim((string) ($cartItem['additional_name'] ?? '')),
                     ]);
                     $sizeLabel = implode(' • ', $parts) ?: null;
+                } elseif ($itemType === 'pizza_builder') {
+                    $sizeLabel = trim((string) ($cartItem['summary'] ?? '')) ?: null;
                 } elseif ($itemType === 'promotion_combo') {
                     $sizeLabel = trim((string) ($cartItem['size_label'] ?? '')) ?: null;
                 }

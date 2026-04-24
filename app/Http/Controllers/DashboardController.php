@@ -69,11 +69,15 @@ class DashboardController extends Controller
                         $className = trim((string) ($item->product?->catalogClass?->name ?? ''));
                         $displayName = $className !== '' ? $className . ' - ' . $baseName : $baseName;
 
+                        $sizeLabel = trim((string) ($item->size_label ?? ''));
+
                         return [
                             'qty'        => (int) $item->quantity,
                             'name'       => $displayName,
                             'type'       => $itemType,
-                            'size_label' => $this->normalizeKitchenSizeLabel($item->size_label),
+                            'size_label' => $itemType === 'pizza_builder'
+                                ? ($sizeLabel !== '' ? $sizeLabel : null)
+                                : $this->normalizeKitchenSizeLabel($item->size_label),
                         ];
                     })
                     ->values()
