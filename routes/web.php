@@ -142,7 +142,7 @@ Route::get('/', function (TenantContext $tenantContext, CartService $cartService
         ])
         ->orderBy('sort_order')
         ->orderBy('name')
-        ->get(['id', 'name']);
+        ->get(['id', 'name', 'slug']);
 
     $feedSections = $categorias->flatMap(function ($categoria) use ($produtos) {
         $productsByClass = $produtos
@@ -171,6 +171,7 @@ Route::get('/', function (TenantContext $tenantContext, CartService $cartService
                 return [
                     'category_id' => (string) $categoria->id,
                     'category_name' => $categoria->name,
+                    'category_slug' => $categoria->slug,
                     'subclass_name' => $subclass->name,
                     'kind' => 'product',
                     'items' => $items,
@@ -186,6 +187,7 @@ Route::get('/', function (TenantContext $tenantContext, CartService $cartService
             $sections->push([
                 'category_id' => (string) $categoria->id,
                 'category_name' => $categoria->name,
+                'category_slug' => $categoria->slug,
                 'subclass_name' => 'Outros',
                 'kind' => 'product',
                 'items' => $otherItems,
@@ -203,6 +205,7 @@ Route::get('/', function (TenantContext $tenantContext, CartService $cartService
         $feedSections->prepend([
             'category_id' => 'sem-categoria',
             'category_name' => 'Destaques',
+            'category_slug' => null,
             'subclass_name' => 'Produtos',
             'kind' => 'product',
             'items' => $uncategorizedProducts,
@@ -213,6 +216,7 @@ Route::get('/', function (TenantContext $tenantContext, CartService $cartService
         $feedSections->push([
             'category_id' => 'bebidas',
             'category_name' => 'Bebidas',
+            'category_slug' => 'bebidas',
             'subclass_name' => 'Bebidas',
             'kind' => 'beverage',
             'items' => $bebidas->values(),
@@ -325,7 +329,7 @@ Route::get('/welcome', function (TenantContext $tenantContext, CartService $cart
         ])
         ->orderBy('sort_order')
         ->orderBy('name')
-        ->get(['id', 'name']);
+        ->get(['id', 'name', 'slug']);
 
     $feedSections = $categorias->flatMap(function ($categoria) use ($produtos) {
         $productsByClass = $produtos
@@ -354,6 +358,7 @@ Route::get('/welcome', function (TenantContext $tenantContext, CartService $cart
                 return [
                     'category_id' => (string) $categoria->id,
                     'category_name' => $categoria->name,
+                    'category_slug' => $categoria->slug,
                     'subclass_name' => $subclass->name,
                     'kind' => 'product',
                     'items' => $items,
@@ -369,6 +374,7 @@ Route::get('/welcome', function (TenantContext $tenantContext, CartService $cart
             $sections->push([
                 'category_id' => (string) $categoria->id,
                 'category_name' => $categoria->name,
+                'category_slug' => $categoria->slug,
                 'subclass_name' => 'Outros',
                 'kind' => 'product',
                 'items' => $otherItems,
@@ -386,6 +392,7 @@ Route::get('/welcome', function (TenantContext $tenantContext, CartService $cart
         $feedSections->prepend([
             'category_id' => 'sem-categoria',
             'category_name' => 'Destaques',
+            'category_slug' => null,
             'subclass_name' => 'Produtos',
             'kind' => 'product',
             'items' => $uncategorizedProducts,
@@ -396,6 +403,7 @@ Route::get('/welcome', function (TenantContext $tenantContext, CartService $cart
         $feedSections->push([
             'category_id' => 'bebidas',
             'category_name' => 'Bebidas',
+            'category_slug' => 'bebidas',
             'subclass_name' => 'Bebidas',
             'kind' => 'beverage',
             'items' => $bebidas->values(),

@@ -321,7 +321,9 @@ export function initWelcomePage() {
       id: String(parsed.id ?? ''),
       name: String(parsed.name ?? 'Produto'),
       description: String(parsed.description ?? ''),
+      classSlug: String(parsed.classSlug ?? ''),
       image: String(parsed.image ?? ''),
+      hasConfiguredSizes: sizes.length > 0,
       basePrice,
       defaultDisplayPrice: Number(parsed.defaultDisplayPrice ?? basePrice),
       sizes: normalizedSizes,
@@ -333,6 +335,75 @@ export function initWelcomePage() {
 
   function findOptionById(options, optionId) {
     return options.find((option) => String(option.id) === String(optionId)) || null;
+  }
+
+  function shouldAddDirectly(config) {
+    if (!config) {
+      return false;
+    }
+
+    if (String(config.classSlug || '') === 'pizzas') {
+      return false;
+    }
+
+    return Array.isArray(config.sizes)
+      && config.sizes.length === 1
+      && Array.isArray(config.additionals)
+      && config.additionals.length === 0;
+  }
+
+  async function addProductDirectly(button) {
+    const config = readProductConfig(button);
+
+    if (!config) {
+      return false;
+    }
+
+    const selectedSize = config.sizes[0] || null;
+    if (!selectedSize) {
+      return false;
+    }
+
+    const currentQuantity = Number(button.dataset.quantity || 0);
+    const nextQuantity = currentQuantity + 1;
+    const payload = config.hasConfiguredSizes
+      ? {
+        selected_size_id: Number(selectedSize.id),
+        selected_additional_id: 'none',
+      }
+      : {};
+
+    setButtonPending(button, true);
+    applyOptimisticCountDelta(1);
+    updateItemQuantity(button, nextQuantity);
+
+    try {
+      await persistAdd(button, 1, payload);
+
+      if (config.hasConfiguredSizes) {
+        storeButtonSelection(button, {
+          sizeId: String(selectedSize.id),
+          sizeName: getSizeDisplayName(selectedSize),
+          sizePrice: Number(selectedSize.price || 0),
+          additionalId: 'none',
+          additionalName: 'Sem adicional',
+          additionalPrice: 0,
+          unitPrice: Number(selectedSize.price || 0),
+        });
+      } else {
+        clearButtonSelection(button);
+      }
+    } catch (error) {
+      console.error(error);
+      applyOptimisticCountDelta(-1);
+      updateItemQuantity(button, currentQuantity);
+      return false;
+    } finally {
+      syncCartCount();
+      setButtonPending(button, false);
+    }
+
+    return true;
   }
 
   function getSelectionLabel(selection) {
@@ -917,6 +988,13 @@ export function initWelcomePage() {
       }
 
       if (addButton.dataset.itemKind === 'product') {
+        const config = readProductConfig(addButton);
+
+        if (shouldAddDirectly(config)) {
+          await addProductDirectly(addButton);
+          return;
+        }
+
         openProductModal(addButton, 'create');
         return;
       }

@@ -296,6 +296,7 @@
                                                 'id' => (int) $item->id,
                                                 'name' => $item->name,
                                                 'description' => $item->description,
+                                                'classSlug' => $section['category_slug'] ?? null,
                                                 'image' => $item->cover_url ?? asset('images/todos.png'),
                                                 'basePrice' => (float) $item->price,
                                                 'defaultDisplayPrice' => $defaultDisplayPrice,

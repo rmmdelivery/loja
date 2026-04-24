@@ -110,12 +110,7 @@
                                 </div>
                             </div>
 
-                            <div class="mt-2 grid grid-cols-3 gap-2 text-xs">
-                                <div>
-                                    <div class="text-gray-500">Preço</div>
-                                    <div class="font-medium">R$ {{ number_format($p->price, 2, ',', '.') }}</div>
-                                </div>
-                                <div></div>
+                            <div class="mt-2 grid grid-cols-1 gap-2 text-xs">
                                 <div class="text-right">
                                     @if($p->active)
                                         <span class="inline-flex items-center rounded-full bg-green-50 text-green-700 px-2 py-0.5">ativo</span>
@@ -153,7 +148,6 @@
                         <thead class="bg-gray-50">
                         <tr>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Produto</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Preço</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Ativo</th>
                             <th class="px-4 py-3"></th>
                         </tr>
@@ -170,7 +164,6 @@
                                         </div>
                                     </div>
                                 </td>
-                                <td class="px-4 py-3 whitespace-nowrap">R$ {{ number_format($p->price, 2, ',', '.') }}</td>
                                 <td class="px-4 py-3 whitespace-nowrap">
                                     @if($p->active)
                                         <span class="text-xs rounded-full bg-green-50 text-green-700 px-2 py-1">ativo</span>
@@ -189,7 +182,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="px-4 py-10 text-center text-gray-500">Nenhum produto.</td></tr>
+                            <tr><td colspan="3" class="px-4 py-10 text-center text-gray-500">Nenhum produto.</td></tr>
                         @endforelse
                         </tbody>
                     </table>
