@@ -321,9 +321,9 @@
                         const offsetX = (TARGET_SIZE - newWidth) / 2;
                         const offsetY = (TARGET_SIZE - newHeight) / 2;
 
-                        // Fundo branco
-                        ctx.fillStyle = '#FFFFFF';
-                        ctx.fillRect(0, 0, TARGET_SIZE, TARGET_SIZE);
+                        const outputType = ['image/png', 'image/webp'].includes(file.type)
+                            ? file.type
+                            : 'image/jpeg';
 
                         // Desenha a imagem redimensionada e centralizada
                         ctx.drawImage(img, offsetX, offsetY, newWidth, newHeight);
@@ -333,13 +333,13 @@
                             (blob) => {
                                 if (blob) {
                                     // Cria um novo arquivo com a imagem redimensionada
-                                    const resizedFile = new File([blob], file.name, { type: 'image/jpeg' });
+                                    const resizedFile = new File([blob], file.name, { type: outputType });
                                     resolve(resizedFile);
                                 } else {
                                     resolve(file);
                                 }
                             },
-                            'image/jpeg',
+                            outputType,
                             QUALITY
                         );
                     };
