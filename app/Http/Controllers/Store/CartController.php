@@ -196,7 +196,7 @@ class CartController extends Controller
             }
 
             if ($this->isCartEmpty($cart)) {
-                return $this->redirectToTenantWelcome($tenantContext);
+                return $this->redirectToTenantHome($tenantContext);
             }
 
             return back();
@@ -220,7 +220,7 @@ class CartController extends Controller
         }
 
         if ($this->isCartEmpty($cart)) {
-            return $this->redirectToTenantWelcome($tenantContext);
+            return $this->redirectToTenantHome($tenantContext);
         }
 
         return back();
@@ -240,7 +240,7 @@ class CartController extends Controller
             }
 
             if ($this->isCartEmpty($cart)) {
-                return $this->redirectToTenantWelcome($tenantContext);
+                return $this->redirectToTenantHome($tenantContext);
             }
 
             return back();
@@ -265,7 +265,7 @@ class CartController extends Controller
         }
 
         if ($this->isCartEmpty($cart)) {
-            return $this->redirectToTenantWelcome($tenantContext);
+            return $this->redirectToTenantHome($tenantContext);
         }
 
         return back();
@@ -275,21 +275,21 @@ class CartController extends Controller
     {
         $this->cartService->clear();
 
-        return $this->redirectToTenantWelcome($tenantContext);
+        return $this->redirectToTenantHome($tenantContext);
     }
 
-    private function redirectToTenantWelcome(TenantContext $tenantContext): RedirectResponse
+    private function redirectToTenantHome(TenantContext $tenantContext): RedirectResponse
     {
-        $canonicalUrl = $this->resolveTenantWelcomeUrl($tenantContext);
+        $canonicalUrl = $this->resolveTenantHomeUrl($tenantContext);
 
         if (is_string($canonicalUrl) && $canonicalUrl !== '') {
             return redirect()->away($canonicalUrl);
         }
 
-        return redirect()->route('welcome');
+        return redirect()->route('home');
     }
 
-    private function resolveTenantWelcomeUrl(TenantContext $tenantContext): ?string
+    private function resolveTenantHomeUrl(TenantContext $tenantContext): ?string
     {
         if (! $tenantContext->isResolved()) {
             return null;
@@ -315,7 +315,7 @@ class CartController extends Controller
             ? config('tenancy.ports.production')
             : config('tenancy.ports.development');
         $portSuffix = ! empty($port) ? ":{$port}" : '';
-        $path = (string) route('welcome', [], false);
+        $path = (string) route('home', [], false);
 
         return "{$scheme}://{$unitSlug}.{$baseDomain}{$portSuffix}{$path}";
     }

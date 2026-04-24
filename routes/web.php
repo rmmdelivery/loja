@@ -640,10 +640,10 @@ Route::get('/produto/{ref}', [ProductPublicController::class, 'show'])
 | Carrinho (público)
 |--------------------------------------------------------------------------
 */
-Route::prefix('carrinho')->group(function () {
+Route::prefix('carrinho')->middleware('tenant.context')->group(function () {
     Route::get('/',                   [CartController::class, 'index'])->name('cart.index');
     Route::post('/adicionar/{produto}', [CartController::class, 'add'])->name('cart.add');
-    Route::post('/adicionar-combo-promocao', [CartController::class, 'addPromotionCombo'])->middleware('tenant.context')->name('cart.add-promotion-combo');
+    Route::post('/adicionar-combo-promocao', [CartController::class, 'addPromotionCombo'])->name('cart.add-promotion-combo');
     Route::patch('/alterar/{produto}',  [CartController::class, 'update'])->name('cart.update');
     Route::delete('/remover/{produto}', [CartController::class, 'remove'])->name('cart.remove');
     Route::post('/limpar',              [CartController::class, 'clear'])->name('cart.clear');
