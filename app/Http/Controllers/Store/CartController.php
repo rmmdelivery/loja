@@ -14,6 +14,7 @@ use App\Services\CartService;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use NumberFormatter;
 use Symfony\Component\HttpFoundation\Response;
 
 class CartController extends Controller
@@ -98,7 +99,11 @@ class CartController extends Controller
             return redirect()->route('home')->with('status', 'Configure produto e bebida na promocao do dia.');
         }
 
-        $comboName = sprintf('Combo do Dia: %s + %s %s', $product->name, $beverage->brand, $beverage->name);
+        $comboName = sprintf(
+            'Combo do Dia: %s + %s',
+            $product->name,
+            $this->formatPromotionComboBeverageLabel($beverage)
+        );
         $comboImage = $product->cover_url;
         $comboSizeLabel = $this->resolvePromotionComboSizeLabel($promotion, $product, $beverage);
 
@@ -113,6 +118,65 @@ class CartController extends Controller
         );
 
         return redirect()->route('cart.index')->with('status', 'Combo promocional adicionado ao carrinho.');
+    }
+
+    private function normalizePromotionComboBeverageName(string $brand, string $name): string
+    {
+        $brand = trim($brand);
+        $name = trim($name);
+
+        if ($brand === '' || $name === '') {
+            return $name;
+        }
+
+        $pattern = '/^' . preg_quote($brand, '/') . '[\s\-:]+/iu';
+        $normalizedName = preg_replace($pattern, '', $name);
+        $normalizedName = is_string($normalizedName) ? trim($normalizedName) : $name;
+
+        return $normalizedName !== '' ? $normalizedName : $name;
+    }
+
+    private function formatPromotionComboBeverageLabel(Beverage $beverage): string
+    {
+        $name = $this->normalizePromotionComboBeverageName((string) $beverage->brand, (string) $beverage->name);
+        $packageType = $this->formatPromotionComboPackageType((string) $beverage->package_type);
+        $volume = $this->formatPromotionComboVolume((int) ($beverage->volume_ml ?? 0));
+
+        return trim(implode(' ', array_filter([$name, $packageType, $volume])));
+    }
+
+    private function formatPromotionComboPackageType(string $packageType): string
+    {
+        return match (trim($packageType)) {
+            'lata' => 'Lata',
+            'garrafa' => 'Garrafa',
+            'long_neck' => 'Long neck',
+            'pet' => 'Garrafa PET',
+            default => '',
+        };
+    }
+
+    private function formatPromotionComboVolume(int $volumeMl): string
+    {
+        if ($volumeMl <= 0) {
+            return '';
+        }
+
+        if ($volumeMl >= 1000) {
+            $liters = $volumeMl / 1000;
+            $formatted = NumberFormatter::create('pt_BR', NumberFormatter::DECIMAL);
+
+            if ($formatted) {
+                $formatted->setAttribute(NumberFormatter::MIN_FRACTION_DIGITS, 0);
+                $formatted->setAttribute(NumberFormatter::MAX_FRACTION_DIGITS, 2);
+
+                return trim($formatted->format($liters) . ' L');
+            }
+
+            return rtrim(rtrim(number_format($liters, 2, '.', ''), '0'), '.') . ' L';
+        }
+
+        return $volumeMl . ' ml';
     }
 
     public function update(UpdateCartItemRequest $request, string $produto)
