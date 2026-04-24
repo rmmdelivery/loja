@@ -1,128 +1,131 @@
 <x-guest-layout>
-    <form method="POST" action="{{ route('register') }}">
+    <form method="POST" action="{{ route('register') }}" class="space-y-6">
         @csrf
+
+        <!-- ALERTA FORTE -->
+        <div class="bg-red-50 border border-red-200 text-red-700 rounded-lg p-4 text-sm">
+            <strong>Atenção:</strong> este cadastro é exclusivo para empresas.<br>
+            Clientes não precisam criar conta para realizar pedidos.
+        </div>
+
+        <!-- Header -->
+        <div class="text-center">
+            <div class="inline-block bg-gray-100 text-gray-700 text-xs px-3 py-1 rounded-full mb-2">
+                SOMENTE EMPRESAS
+            </div>
+
+            <h1 class="text-xl font-semibold text-gray-800">
+                Cadastro da sua empresa
+            </h1>
+
+            <p class="text-sm text-gray-500 mt-1">
+                Crie sua loja e comece a receber pedidos online.
+            </p>
+        </div>
 
         <!-- Name -->
         <div>
-            <x-input-label for="name" :value="__('Name')" />
-            <x-text-input id="name" class="block mt-1 w-full" type="text" name="name" :value="old('name')" required autofocus autocomplete="name" />
+            <x-input-label for="name" :value="'Responsável pela empresa'" />
+            <x-text-input id="name" class="block mt-1 w-full"
+                type="text"
+                name="name"
+                :value="old('name')"
+                required
+                autofocus
+                placeholder="Ex: João Silva" />
             <x-input-error :messages="$errors->get('name')" class="mt-2" />
         </div>
 
-        <!-- Email Address -->
-        <div class="mt-4">
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autocomplete="username" />
+        <!-- Email -->
+        <div>
+            <x-input-label for="email" :value="'Email da empresa'" />
+            <x-text-input id="email" class="block mt-1 w-full"
+                type="email"
+                name="email"
+                :value="old('email')"
+                required
+                placeholder="Ex: contato@suaempresa.com" />
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
-        <div class="mt-4">
-            <x-input-label for="cpf_cnpj" :value="__('CPF')" />
-            <x-text-input id="cpf_cnpj" class="block mt-1 w-full" type="text" name="cpf_cnpj" :value="old('cpf_cnpj')" required autocomplete="off" maxlength="18" inputmode="numeric" />
-            <p class="text-xs text-gray-500 mt-1">Digite um CPF valido com 11 digitos.</p>
+        <!-- CPF -->
+        <div>
+            <x-input-label for="cpf_cnpj" :value="'CPF do responsável legal'" />
+            <x-text-input id="cpf_cnpj" class="block mt-1 w-full"
+                type="text"
+                name="cpf_cnpj"
+                :value="old('cpf_cnpj')"
+                required
+                maxlength="18"
+                placeholder="000.000.000-00" />
+            <p class="text-xs text-gray-500 mt-1">
+                Usado apenas para validação da empresa.
+            </p>
             <x-input-error :messages="$errors->get('cpf_cnpj')" class="mt-2" />
         </div>
 
-        <!-- Organization Name -->
-        <div class="mt-4">
-            <x-input-label for="organization_name" :value="__('Nome da Organização')" />
-            <x-text-input id="organization_name" class="block mt-1 w-full" type="text" name="organization_name" :value="old('organization_name')" required autocomplete="organization" />
+        <!-- Empresa -->
+        <div>
+            <x-input-label for="organization_name" :value="'Nome da empresa'" />
+            <x-text-input id="organization_name" class="block mt-1 w-full"
+                type="text"
+                name="organization_name"
+                :value="old('organization_name')"
+                required
+                placeholder="Ex: Pizzaria Bella Massa" />
             <x-input-error :messages="$errors->get('organization_name')" class="mt-2" />
         </div>
 
-        <!-- Organization Slug -->
-        <div class="mt-4">
-            <x-input-label for="organization_slug" :value="__('Slug de Acesso')" />
-            <x-text-input id="organization_slug" class="block mt-1 w-full" type="text" name="organization_slug" :value="old('organization_slug')" required autocomplete="off" autocapitalize="none" spellcheck="false" />
-            <p class="text-xs text-gray-500 mt-1">{{ __('Apenas letras, números e hífens. Será usado na URL principal da loja e da matriz: slug.ebdsystem.com.br') }}</p>
+        <!-- Slug -->
+        <div>
+            <x-input-label for="organization_slug" :value="'Link da sua loja'" />
+            <x-text-input id="organization_slug" class="block mt-1 w-full"
+                type="text"
+                name="organization_slug"
+                :value="old('organization_slug')"
+                required
+                placeholder="Ex: bellamassa" />
+            <p class="text-xs text-gray-500 mt-1">
+                Sua loja ficará em:<br>
+                <strong>bellamassa.ebdsystem.com.br</strong>
+            </p>
             <x-input-error :messages="$errors->get('organization_slug')" class="mt-2" />
         </div>
 
         <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-
+        <div>
+            <x-input-label for="password" :value="'Senha'" />
             <x-text-input id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="new-password" />
-
+                type="password"
+                name="password"
+                required />
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
-        <!-- Confirm Password -->
-        <div class="mt-4">
-            <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
-
+        <!-- Confirm -->
+        <div>
+            <x-input-label for="password_confirmation" :value="'Confirmar senha'" />
             <x-text-input id="password_confirmation" class="block mt-1 w-full"
-                            type="password"
-                            name="password_confirmation" required autocomplete="new-password" />
-
+                type="password"
+                name="password_confirmation"
+                required />
             <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
         </div>
 
-        <div class="flex items-center justify-end mt-4">
-            <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('login') }}">
-                {{ __('Já cadastrado?') }}
-            </a>
-
-            <x-primary-button class="ms-4">
-                {{ __('Cadastre-se') }}
+        <!-- CTA -->
+        <div class="flex flex-col gap-3 pt-2">
+            <x-primary-button class="w-full justify-center text-base py-3">
+                Criar conta da empresa
             </x-primary-button>
+
+            <p class="text-xs text-gray-500 text-center">
+                Este acesso é destinado exclusivamente a lojistas e empresas.
+            </p>
+
+            <a class="text-center text-sm text-gray-600 hover:text-gray-900"
+               href="{{ route('login') }}">
+                Já tenho acesso empresarial
+            </a>
         </div>
     </form>
-
-    <script>
-        (() => {
-            const field = document.getElementById('cpf_cnpj');
-            const slugField = document.getElementById('organization_slug');
-            if (!field) return;
-
-            const onlyDigits = (value) => value.replace(/\D+/g, '');
-
-            const formatCpf = (digits) => digits
-                .replace(/(\d{3})(\d)/, '$1.$2')
-                .replace(/(\d{3})(\d)/, '$1.$2')
-                .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
-
-            const validCpf = (cpf) => {
-                if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
-                for (let t = 9; t < 11; t++) {
-                    let sum = 0;
-                    for (let c = 0; c < t; c++) sum += Number(cpf[c]) * ((t + 1) - c);
-                    const digit = ((10 * sum) % 11) % 10;
-                    if (Number(cpf[t]) !== digit) return false;
-                }
-                return true;
-            };
-
-            const validate = () => {
-                const digits = onlyDigits(field.value);
-                if (digits.length === 11 && validCpf(digits)) {
-                    field.setCustomValidity('');
-                    return true;
-                }
-
-                field.setCustomValidity('Informe um CPF valido.');
-                return false;
-            };
-
-            field.addEventListener('input', () => {
-                const digits = onlyDigits(field.value).slice(0, 11);
-                field.value = formatCpf(digits);
-                field.setCustomValidity('');
-            });
-
-            field.form?.addEventListener('submit', (event) => {
-                if (!validate()) {
-                    event.preventDefault();
-                    field.reportValidity();
-                }
-            });
-
-            slugField?.addEventListener('input', () => {
-                slugField.value = slugField.value.toLowerCase();
-            });
-        })();
-    </script>
 </x-guest-layout>
