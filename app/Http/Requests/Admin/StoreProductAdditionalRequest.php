@@ -20,8 +20,8 @@ class StoreProductAdditionalRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'extra_category_ids' => ['required', 'array', 'min:1'],
-            'extra_category_ids.*' => ['integer', 'exists:catalog_classes,id'],
+            'extra_subclass_ids' => ['required', 'array', 'min:1'],
+            'extra_subclass_ids.*' => ['integer', 'exists:catalog_subclasses,id'],
             'extras' => ['required', 'array'],
             'extras.*' => ['nullable', 'array'],
             'extras.*.*.name' => ['nullable', 'string', 'max:20', 'required_with:extras.*.*.price'],
@@ -62,7 +62,7 @@ class StoreProductAdditionalRequest extends FormRequest
             ->where('active', true)
             ->where('slug', '!=', 'bebidas')
             ->with([
-                'subclasses' => fn ($query) => $query->where('active', true)->orderBy('name'),
+                'subclasses' => fn($query) => $query->where('active', true)->orderBy('name'),
             ])
             ->orderBy('name')
             ->get();
@@ -71,10 +71,11 @@ class StoreProductAdditionalRequest extends FormRequest
             ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
             ->where('active', true)
             ->orderBy('catalog_class_id')
+            ->orderBy('catalog_subclass_id')
             ->orderBy('sort_order')
             ->orderBy('id')
-            ->get(['catalog_class_id', 'name', 'price'])
-            ->groupBy(fn (ProductAdditional $additional): string => (string) $additional->catalog_class_id)
+            ->get(['catalog_class_id', 'catalog_subclass_id', 'name', 'price'])
+            ->groupBy(fn(ProductAdditional $additional): string => (string) $additional->catalog_subclass_id)
             ->map(static function ($items): array {
                 return $items->map(static function (ProductAdditional $additional): array {
                     return [

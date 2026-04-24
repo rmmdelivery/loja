@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\CatalogClass;
+use App\Models\CatalogSubclass;
 use App\Models\Product;
 use App\Models\ProductAdditional;
 use DomainException;
@@ -51,7 +52,7 @@ class AdminProductService
      * @param array<string, mixed> $data
      * @param array<int, array{name:string,slice_count:?int,diameter_cm:?float,flavors_allowed:?int,price:?float}> $sizes
      * @param array<string, mixed> $extras
-     * @param array<int, int|string> $extraCatalogClassIds
+     * @param array<int, int|string> $extraCatalogSubclassIds
      */
     public function create(
         array $data,
@@ -60,7 +61,7 @@ class AdminProductService
         int $unitId,
         array $sizes = [],
         array $extras = [],
-        array $extraCatalogClassIds = []
+        array $extraCatalogSubclassIds = []
     ): Product {
         $data['active'] = (bool) ($data['active'] ?? false);
         $data['price'] = $this->normalizeMoney($data['price'] ?? 0);
@@ -72,22 +73,22 @@ class AdminProductService
 
         $this->applyImageSelection($data, $image, null, $organizationId, $unitId, (string) $data['name']);
 
-        return DB::transaction(function () use ($data, $sizes, $extras, $extraCatalogClassIds, $organizationId, $unitId): Product {
+        return DB::transaction(function () use ($data, $sizes, $extras, $extraCatalogSubclassIds, $organizationId, $unitId): Product {
             $product = Product::create($data);
             $this->syncSizes($product, $sizes);
-            $this->syncAdditionals($extras, $extraCatalogClassIds, $organizationId, $unitId);
+            $this->syncAdditionals($extras, $extraCatalogSubclassIds, $organizationId, $unitId);
             return $product;
         });
     }
 
     /**
      * @param array<string, mixed> $extras
-     * @param array<int, int|string> $extraCatalogClassIds
+     * @param array<int, int|string> $extraCatalogSubclassIds
      */
-    public function storeAdditionals(array $extras, array $extraCatalogClassIds, int $organizationId, int $unitId): void
+    public function storeAdditionals(array $extras, array $extraCatalogSubclassIds, int $organizationId, int $unitId): void
     {
-        DB::transaction(function () use ($extras, $extraCatalogClassIds, $organizationId, $unitId): void {
-            $this->syncAdditionals($extras, $extraCatalogClassIds, $organizationId, $unitId);
+        DB::transaction(function () use ($extras, $extraCatalogSubclassIds, $organizationId, $unitId): void {
+            $this->syncAdditionals($extras, $extraCatalogSubclassIds, $organizationId, $unitId);
         });
     }
 
@@ -340,33 +341,37 @@ class AdminProductService
 
     /**
      * @param array<string, mixed> $extras
-     * @param array<int, int|string> $submittedCatalogClassIds
+     * @param array<int, int|string> $submittedCatalogSubclassIds
      */
-    private function syncAdditionals(array $extras, array $submittedCatalogClassIds, int $organizationId, int $unitId): void
+    private function syncAdditionals(array $extras, array $submittedCatalogSubclassIds, int $organizationId, int $unitId): void
     {
-        $catalogClassIds = collect($submittedCatalogClassIds)
+        $catalogSubclassIds = collect($submittedCatalogSubclassIds)
             ->map(static fn($value): int => (int) $value)
             ->filter(static fn(int $value): bool => $value > 0)
             ->unique()
             ->values();
 
-        if ($catalogClassIds->isEmpty()) {
+        if ($catalogSubclassIds->isEmpty()) {
             return;
         }
 
-        $validCatalogClassIds = CatalogClass::query()
+        $validSubclasses = CatalogSubclass::query()
             ->tenant($organizationId, $unitId)
-            ->whereIn('id', $catalogClassIds)
-            ->pluck('id')
-            ->map(static fn($value): int => (int) $value)
+            ->whereIn('id', $catalogSubclassIds)
+            ->get(['id', 'catalog_class_id']);
+
+        $subclassToClassMap = $validSubclasses
+            ->mapWithKeys(static fn(CatalogSubclass $subclass): array => [
+                (int) $subclass->id => (int) $subclass->catalog_class_id,
+            ])
             ->all();
 
-        foreach ($validCatalogClassIds as $catalogClassId) {
-            $rows = $this->normalizeAdditionalRows($extras[(string) $catalogClassId] ?? $extras[$catalogClassId] ?? []);
+        foreach ($subclassToClassMap as $catalogSubclassId => $catalogClassId) {
+            $rows = $this->normalizeAdditionalRows($extras[(string) $catalogSubclassId] ?? $extras[$catalogSubclassId] ?? []);
 
             ProductAdditional::query()
                 ->tenant($organizationId, $unitId)
-                ->where('catalog_class_id', $catalogClassId)
+                ->where('catalog_subclass_id', $catalogSubclassId)
                 ->delete();
 
             foreach ($rows as $index => $row) {
@@ -374,6 +379,7 @@ class AdminProductService
                     'organization_id' => $organizationId,
                     'unit_id' => $unitId,
                     'catalog_class_id' => $catalogClassId,
+                    'catalog_subclass_id' => $catalogSubclassId,
                     'name' => $row['name'],
                     'price' => $row['price'],
                     'sort_order' => ($index + 1) * 10,

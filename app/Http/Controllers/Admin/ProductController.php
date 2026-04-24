@@ -119,19 +119,19 @@ class ProductController extends Controller
     public function storeAdditionals(StoreProductAdditionalRequest $request, TenantContext $tenantContext): \Symfony\Component\HttpFoundation\Response
     {
         $extras = (array) $request->input('extras', []);
-        $extraCategoryIds = array_values(array_map(static fn($value): int => (int) $value, (array) $request->input('extra_category_ids', [])));
+        $extraSubclassIds = array_values(array_map(static fn($value): int => (int) $value, (array) $request->input('extra_subclass_ids', [])));
 
         try {
             $this->adminProductService->storeAdditionals(
                 $extras,
-                $extraCategoryIds,
+                $extraSubclassIds,
                 $tenantContext->organizationId(),
                 $tenantContext->unitId(),
             );
 
             $submissionReport = $this->buildSubmissionReport($request, $tenantContext, 'sucesso', [
                 'additionals' => [
-                    'catalog_class_ids' => $extraCategoryIds,
+                    'catalog_subclass_ids' => $extraSubclassIds,
                     'total_rows' => collect($extras)->sum(static fn($rows) => is_array($rows) ? count($rows) : 0),
                 ],
             ]);
@@ -387,10 +387,11 @@ class ProductController extends Controller
             ->tenant($organizationId, $unitId)
             ->where('active', true)
             ->orderBy('catalog_class_id')
+            ->orderBy('catalog_subclass_id')
             ->orderBy('sort_order')
             ->orderBy('id')
-            ->get(['catalog_class_id', 'name', 'price'])
-            ->groupBy(fn(ProductAdditional $additional): string => (string) $additional->catalog_class_id)
+            ->get(['catalog_class_id', 'catalog_subclass_id', 'name', 'price'])
+            ->groupBy(fn(ProductAdditional $additional): string => (string) $additional->catalog_subclass_id)
             ->map(static function ($items): array {
                 return $items->map(static function (ProductAdditional $additional): array {
                     return [

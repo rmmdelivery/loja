@@ -30,15 +30,29 @@
             <div class="space-y-4">
                 <div class="grid grid-cols-1 gap-3 xl:grid-cols-[220px_minmax(0,1fr)] xl:items-center">
                     <div>
-                        <x-input-label for="extra_category_select" value="Selecione" />
+                        <x-input-label for="extra_category_select" value="Classe" />
                         <select
                             id="extra_category_select"
                             x-model="extraCategory"
+                            @change="setExtraCategory($event.target.value)"
                             class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0"
                             x-bind:disabled="categoryOptions.length === 0"
                         >
-                            <option value="">Selecione:</option>
+                            <option value="">Selecione a classe:</option>
                             <template x-for="option in categoryOptions" :key="option.value">
+                                <option x-bind:value="option.value" x-text="option.label"></option>
+                            </template>
+                        </select>
+
+                        <x-input-label for="extra_subclass_select" value="Subclasse" class="mt-3" />
+                        <select
+                            id="extra_subclass_select"
+                            x-model="extraSubclass"
+                            class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0"
+                            x-bind:disabled="filteredSubclassOptions.length === 0"
+                        >
+                            <option value="">Selecione a subclasse:</option>
+                            <template x-for="option in filteredSubclassOptions" :key="option.value">
                                 <option x-bind:value="option.value" x-text="option.label"></option>
                             </template>
                         </select>
@@ -85,25 +99,31 @@
                 <div class="rounded-lg border border-gray-200 bg-gray-50 p-4">
                     <div class="flex items-center justify-between gap-3">
                         <p class="text-sm font-semibold text-gray-900">
-                            Lista: <span x-text="categoryLabel(extraCategory)"></span>
+                                Lista: <span x-text="subclassLabel(extraSubclass)"></span>
                         </p>
-                        <span class="text-xs text-gray-500" x-text="extraCategory && extras[extraCategory] ? `${extras[extraCategory].length} item(ns)` : '0 item(ns)'"></span>
+                            <span class="text-xs text-gray-500" x-text="extraSubclass && extras[extraSubclass] ? `${extras[extraSubclass].length} item(ns)` : '0 item(ns)'"></span>
                     </div>
 
                     <ol class="mt-3 space-y-2 text-sm text-gray-700">
                         <template x-if="!extraCategory">
                             <li class="rounded-md border border-dashed border-gray-300 px-3 py-2 text-gray-500">
-                                Selecione uma classe para visualizar os adicionais.
+                                Selecione uma classe para visualizar as subclasses.
                             </li>
                         </template>
 
-                        <template x-if="extraCategory && extras[extraCategory] && extras[extraCategory].length === 0">
+                        <template x-if="extraCategory && !extraSubclass">
                             <li class="rounded-md border border-dashed border-gray-300 px-3 py-2 text-gray-500">
-                                Nenhum adicional cadastrado nesta classe.
+                                Selecione uma subclasse para visualizar os adicionais.
                             </li>
                         </template>
 
-                        <template x-for="(item, index) in (extraCategory && extras[extraCategory] ? extras[extraCategory] : [])" :key="`${extraCategory}-${index}`">
+                        <template x-if="extraSubclass && extras[extraSubclass] && extras[extraSubclass].length === 0">
+                            <li class="rounded-md border border-dashed border-gray-300 px-3 py-2 text-gray-500">
+                                Nenhum adicional cadastrado nesta subclasse.
+                            </li>
+                        </template>
+
+                        <template x-for="(item, index) in (extraSubclass && extras[extraSubclass] ? extras[extraSubclass] : [])" :key="`${extraSubclass}-${index}`">
                             <li class="flex items-center justify-between gap-3 rounded-md border border-gray-200 bg-white px-3 py-2">
                                 <div class="min-w-0">
                                     <span class="font-medium" x-text="`${index + 1}. ${item.name || 'Sem nome'}`"></span>
@@ -113,7 +133,7 @@
                                 <button
                                     type="button"
                                     class="inline-flex h-8 items-center justify-center rounded-md border border-gray-300 px-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
-                                    @click="removeExtra(extraCategory, index)"
+                                    @click="removeExtra(extraSubclass, index)"
                                 >
                                     Remover
                                 </button>
@@ -122,13 +142,13 @@
                     </ol>
                 </div>
 
-                <template x-for="category in Object.keys(extras)" :key="`${category}-hidden`">
+                <template x-for="subclass in Object.keys(extras)" :key="`${subclass}-hidden`">
                     <div>
-                        <input type="hidden" name="extra_category_ids[]" x-bind:value="category">
-                        <template x-for="(item, index) in extras[category]" :key="`${category}-input-${index}`">
+                        <input type="hidden" name="extra_subclass_ids[]" x-bind:value="subclass">
+                        <template x-for="(item, index) in extras[subclass]" :key="`${subclass}-input-${index}`">
                             <div>
-                                <input type="hidden" x-bind:name="`extras[${category}][${index}][name]`" x-bind:value="item.name">
-                                <input type="hidden" x-bind:name="`extras[${category}][${index}][price]`" x-bind:value="item.price">
+                                <input type="hidden" x-bind:name="`extras[${subclass}][${index}][name]`" x-bind:value="item.name">
+                                <input type="hidden" x-bind:name="`extras[${subclass}][${index}][price]`" x-bind:value="item.price">
                             </div>
                         </template>
                     </div>

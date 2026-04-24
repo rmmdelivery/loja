@@ -12,6 +12,7 @@ class ProductAdditional extends Model
         'organization_id',
         'unit_id',
         'catalog_class_id',
+        'catalog_subclass_id',
         'name',
         'price',
         'sort_order',
@@ -27,6 +28,11 @@ class ProductAdditional extends Model
     public function catalogClass(): BelongsTo
     {
         return $this->belongsTo(CatalogClass::class, 'catalog_class_id');
+    }
+
+    public function catalogSubclass(): BelongsTo
+    {
+        return $this->belongsTo(CatalogSubclass::class, 'catalog_subclass_id');
     }
 
     public function scopeTenant(Builder $query, int $organizationId, int $unitId): Builder

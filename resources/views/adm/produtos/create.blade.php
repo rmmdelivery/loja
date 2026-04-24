@@ -84,14 +84,29 @@
                     ->values()
                     ->all();
 
+                $extraSubclassOptions = collect($classes ?? [])
+                    ->flatMap(static function ($class) {
+                        return collect($class->subclasses ?? [])->map(static function ($subclass) use ($class): array {
+                            return [
+                                'value' => (string) $subclass->id,
+                                'label' => (string) $subclass->name,
+                                'classValue' => (string) $class->id,
+                                'classLabel' => (string) $class->name,
+                            ];
+                        });
+                    })
+                    ->values()
+                    ->all();
+
                 $oldExtras = old('extras', request('extras', []));
                 $storedExtras = $storedAdditionals ?? [];
                 $defaultExtraCategory = (string) (data_get($extraCategoryOptions, '0.value') ?? '');
+                $defaultExtraSubclass = (string) (collect($extraSubclassOptions)->firstWhere('classValue', $defaultExtraCategory)['value'] ?? '');
 
-                $normalizedExtras = collect($extraCategoryOptions)
+                $normalizedExtras = collect($extraSubclassOptions)
                     ->mapWithKeys(static function (array $option) use ($oldExtras, $storedExtras): array {
-                        $category = (string) ($option['value'] ?? '');
-                        $rows = data_get($oldExtras, $category, data_get($storedExtras, $category, []));
+                        $subclass = (string) ($option['value'] ?? '');
+                        $rows = data_get($oldExtras, $subclass, data_get($storedExtras, $subclass, []));
 
                         if (!is_array($rows)) {
                             $rows = [];
@@ -115,7 +130,7 @@
                             ];
                         }, $rows)));
 
-                        return [$category => $normalizedRows];
+                        return [$subclass => $normalizedRows];
                     })
                     ->all();
 
@@ -197,7 +212,9 @@
                     catalogClassId: @js((string) old('catalog_class_id', request('catalog_class_id'))),
                     classSlugById: @js($classSlugById),
                     categoryOptions: @js($extraCategoryOptions),
+                    subclassOptions: @js($extraSubclassOptions),
                     extraCategory: @js($defaultExtraCategory),
+                    extraSubclass: @js($defaultExtraSubclass),
                     sizeTemplatesByClass: @js($normalizedSizeTemplatesByClass),
                     extraDraft: {
                         name: '',
@@ -226,8 +243,16 @@
                     setActiveCard(card) {
                         this.activeCard = card;
                     },
+                    setExtraCategory(category) {
+                        this.extraCategory = category;
+                        const firstSubclass = this.filteredSubclassOptions[0]?.value || '';
+                        this.extraSubclass = firstSubclass;
+                    },
+                    get filteredSubclassOptions() {
+                        return this.subclassOptions.filter((option) => option.classValue === this.extraCategory);
+                    },
                     addExtra() {
-                        if (!this.extraCategory || !this.extras[this.extraCategory]) {
+                        if (!this.extraSubclass || !this.extras[this.extraSubclass]) {
                             return;
                         }
 
@@ -238,7 +263,7 @@
                             return;
                         }
 
-                        this.extras[this.extraCategory].push({ name, price });
+                        this.extras[this.extraSubclass].push({ name, price });
                         this.extraDraft = { name: '', price: '' };
                     },
                     removeExtra(category, index) {
@@ -263,6 +288,10 @@
                     },
                     categoryLabel(category) {
                         return this.categoryOptions.find((option) => option.value === category)?.label ?? category;
+                    },
+                    subclassLabel(subclass) {
+                        const option = this.subclassOptions.find((item) => item.value === subclass);
+                        return option ? `${option.classLabel} • ${option.label}` : subclass;
                     }
                 }"
                 class="space-y-4"
