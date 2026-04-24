@@ -33,7 +33,7 @@
                         </div>
                     @endif
 
-                    <form method="POST" action="{{ route('adm.bebidas.store') }}" enctype="multipart/form-data">
+                    <form method="POST" action="{{ route('adm.bebidas.store') }}" enctype="multipart/form-data" data-smart-volume-form="create-beverage">
                         @csrf
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -81,29 +81,36 @@
                             {{-- Volume --}}
                             <div>
                                 <x-input-label value="Volume (ml)" />
-                                <x-text-input
-                                    name="volume_ml"
-                                    type="number"
-                                    min="1"
-                                    max="10000"
-                                    class="mt-1 block w-full"
-                                    placeholder="Ex.: 350"
-                                    :value="old('volume_ml')"
-                                />
+                                <div class="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_120px]">
+                                    <x-text-input
+                                        type="number"
+                                        min="0.01"
+                                        step="1"
+                                        inputmode="decimal"
+                                        class="block w-full"
+                                        placeholder="Ex.: 350"
+                                        data-volume-value
+                                    />
+                                    <select class="rounded-md border-gray-300 focus:border-gray-400 focus:ring-0" data-volume-unit>
+                                        <option value="ml">ml</option>
+                                        <option value="l">litros</option>
+                                    </select>
+                                </div>
+                                <input type="hidden" name="volume_ml" value="{{ old('volume_ml') }}" data-volume-ml>
+                                <p class="mt-1 text-xs text-gray-500" data-volume-help></p>
+                                <div class="mt-2 flex flex-wrap gap-2" data-volume-presets></div>
                                 <x-input-error :messages="$errors->get('volume_ml')" class="mt-2" />
                             </div>
 
                             {{-- Tipo de Garrafa --}}
                             <div>
                                 <x-input-label value="Tipo de embalagem (opcional)" />
-                                <select name="package_type" class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0">
+                                <select name="package_type" class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0" data-package-type>
                                     <option value="">Selecione</option>
                                     <option value="lata" @selected(old('package_type') === 'lata')>Lata</option>
                                     <option value="garrafa" @selected(old('package_type') === 'garrafa')>Garrafa</option>
                                     <option value="long_neck" @selected(old('package_type') === 'long_neck')>Long neck</option>
-                                    <option value="pet" @selected(old('package_type') === 'pet')>PET</option>
-                                    <option value="vidro" @selected(old('package_type') === 'vidro')>Vidro</option>
-                                    <option value="outro" @selected(old('package_type') === 'outro')>Outro</option>
+                                    <option value="pet" @selected(old('package_type') === 'pet')>Garrafa PET</option>
                                 </select>
                                 <x-input-error :messages="$errors->get('package_type')" class="mt-2" />
                             </div>
@@ -192,3 +199,212 @@
         </div>
     </div>
 </x-app-layout>
+
+<script>
+(() => {
+    const form = document.querySelector('[data-smart-volume-form="create-beverage"]');
+    if (!form) return;
+
+    const packageSelect = form.querySelector('[data-package-type]');
+    const valueInput = form.querySelector('[data-volume-value]');
+    const unitSelect = form.querySelector('[data-volume-unit]');
+    const hiddenMlInput = form.querySelector('[data-volume-ml]');
+    const helpText = form.querySelector('[data-volume-help]');
+    const presetsContainer = form.querySelector('[data-volume-presets]');
+
+    if (!packageSelect || !valueInput || !unitSelect || !hiddenMlInput || !helpText || !presetsContainer) return;
+
+    const defaultUnitByPackage = {
+        lata: 'ml',
+        long_neck: 'ml',
+        garrafa: 'l',
+        pet: 'l',
+        vidro: 'ml',
+        outro: 'ml',
+        '': 'ml',
+    };
+
+    const hintByPackage = {
+        lata: 'Para lata, normalmente usamos ml (ex.: 350 ml).',
+        long_neck: 'Long neck costuma ser em ml (ex.: 355 ml).',
+        garrafa: 'Para garrafa, sugerimos litros (ex.: 2 ou 1.5).',
+        pet: 'Para garrafa PET, sugerimos litros (ex.: 2 ou 1.5).',
+        vidro: 'Vidro costuma variar bastante, ml funciona melhor (ex.: 200 ml).',
+        outro: 'Escolha a unidade que fizer mais sentido para o produto.',
+        '': 'Escolha o tipo de embalagem para sugerirmos a melhor unidade.',
+    };
+
+    const presetByPackage = {
+        lata: [
+            { value: 269, unit: 'ml', label: '269 ml' },
+            { value: 350, unit: 'ml', label: '350 ml' },
+            { value: 473, unit: 'ml', label: '473 ml' },
+        ],
+        long_neck: [
+            { value: 275, unit: 'ml', label: '275 ml' },
+            { value: 330, unit: 'ml', label: '330 ml' },
+            { value: 355, unit: 'ml', label: '355 ml' },
+        ],
+        garrafa: [
+            { value: 600, unit: 'ml', label: '600 ml' },
+            { value: 1, unit: 'l', label: '1 L' },
+            { value: 1.5, unit: 'l', label: '1.5 L' },
+            { value: 2, unit: 'l', label: '2 L' },
+        ],
+        pet: [
+            { value: 1, unit: 'l', label: '1 L' },
+            { value: 1.5, unit: 'l', label: '1.5 L' },
+            { value: 2, unit: 'l', label: '2 L' },
+            { value: 3, unit: 'l', label: '3 L' },
+        ],
+        vidro: [
+            { value: 200, unit: 'ml', label: '200 ml' },
+            { value: 290, unit: 'ml', label: '290 ml' },
+            { value: 600, unit: 'ml', label: '600 ml' },
+            { value: 1, unit: 'l', label: '1 L' },
+        ],
+        outro: [
+            { value: 350, unit: 'ml', label: '350 ml' },
+            { value: 600, unit: 'ml', label: '600 ml' },
+            { value: 1, unit: 'l', label: '1 L' },
+            { value: 1.5, unit: 'l', label: '1.5 L' },
+            { value: 2, unit: 'l', label: '2 L' },
+        ],
+        '': [
+            { value: 350, unit: 'ml', label: '350 ml' },
+            { value: 600, unit: 'ml', label: '600 ml' },
+            { value: 1, unit: 'l', label: '1 L' },
+            { value: 1.5, unit: 'l', label: '1.5 L' },
+            { value: 2, unit: 'l', label: '2 L' },
+        ],
+    };
+
+    function parseNumber(value) {
+        const normalized = String(value || '').replace(',', '.').trim();
+        const parsed = Number(normalized);
+        return Number.isFinite(parsed) ? parsed : null;
+    }
+
+    function inferUnit(packageType, volumeMl) {
+        if ((packageType === 'garrafa' || packageType === 'pet') && Number(volumeMl || 0) >= 1000) {
+            return 'l';
+        }
+
+        return defaultUnitByPackage[packageType] || 'ml';
+    }
+
+    function formatDisplayFromMl(volumeMl, unit) {
+        if (!Number.isFinite(volumeMl) || volumeMl <= 0) {
+            return '';
+        }
+
+        const converted = unit === 'l' ? volumeMl / 1000 : volumeMl;
+        return Number.isInteger(converted) ? String(converted) : String(Number(converted.toFixed(2)));
+    }
+
+    function applyUnitConstraints() {
+        const isLiter = unitSelect.value === 'l';
+        valueInput.step = isLiter ? '0.01' : '1';
+        valueInput.min = isLiter ? '0.1' : '1';
+        valueInput.max = isLiter ? '10' : '10000';
+        valueInput.placeholder = isLiter ? 'Ex.: 2 ou 1.5' : 'Ex.: 350';
+    }
+
+    function syncHiddenMl() {
+        const displayValue = parseNumber(valueInput.value);
+
+        if (displayValue === null || displayValue <= 0) {
+            hiddenMlInput.value = '';
+            return;
+        }
+
+        const mlValue = unitSelect.value === 'l'
+            ? Math.round(displayValue * 1000)
+            : Math.round(displayValue);
+
+        hiddenMlInput.value = String(mlValue);
+    }
+
+    function presetToMl(preset) {
+        return preset.unit === 'l'
+            ? Math.round(Number(preset.value) * 1000)
+            : Math.round(Number(preset.value));
+    }
+
+    function renderPresetButtons() {
+        const packageType = String(packageSelect.value || '');
+        const presets = presetByPackage[packageType] || presetByPackage[''];
+        const currentMl = parseNumber(hiddenMlInput.value);
+
+        presetsContainer.innerHTML = '';
+
+        presets.forEach((preset) => {
+            const btn = document.createElement('button');
+            const presetMl = presetToMl(preset);
+            const isActive = Number(currentMl || 0) === presetMl;
+
+            btn.type = 'button';
+            btn.textContent = preset.label;
+            btn.className = [
+                'rounded-full border px-2.5 py-1 text-xs font-semibold transition',
+                isActive
+                    ? 'border-orange-500 bg-orange-50 text-orange-700'
+                    : 'border-gray-300 bg-white text-gray-700 hover:border-orange-300 hover:text-orange-700',
+            ].join(' ');
+
+            btn.addEventListener('click', () => {
+                unitSelect.value = preset.unit;
+                applyUnitConstraints();
+                valueInput.value = String(preset.value);
+                syncHiddenMl();
+                renderPresetButtons();
+            });
+
+            presetsContainer.appendChild(btn);
+        });
+    }
+
+    function updateHelp() {
+        helpText.textContent = hintByPackage[String(packageSelect.value || '')] || hintByPackage[''];
+    }
+
+    function setUnitByPackage() {
+        const currentMl = parseNumber(hiddenMlInput.value);
+        const nextUnit = inferUnit(String(packageSelect.value || ''), currentMl);
+        unitSelect.value = nextUnit;
+        applyUnitConstraints();
+        valueInput.value = formatDisplayFromMl(currentMl, nextUnit);
+        renderPresetButtons();
+    }
+
+    const initialMl = parseNumber(hiddenMlInput.value);
+    const initialUnit = inferUnit(String(packageSelect.value || ''), initialMl);
+    unitSelect.value = initialUnit;
+    applyUnitConstraints();
+    valueInput.value = formatDisplayFromMl(initialMl, initialUnit);
+    updateHelp();
+    renderPresetButtons();
+
+    packageSelect.addEventListener('change', () => {
+        setUnitByPackage();
+        updateHelp();
+    });
+
+    unitSelect.addEventListener('change', () => {
+        applyUnitConstraints();
+        const currentMl = parseNumber(hiddenMlInput.value);
+        valueInput.value = formatDisplayFromMl(currentMl, unitSelect.value);
+        syncHiddenMl();
+        renderPresetButtons();
+    });
+
+    valueInput.addEventListener('input', () => {
+        syncHiddenMl();
+        renderPresetButtons();
+    });
+
+    form.addEventListener('submit', () => {
+        syncHiddenMl();
+    });
+})();
+</script>
