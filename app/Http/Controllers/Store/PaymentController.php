@@ -37,7 +37,11 @@ class PaymentController extends Controller
                         'unit_id' => $unit->id,
                     ]);
 
-                    abort(503, 'Pix indisponivel no momento. A loja nao possui conexao ativa com o Mercado Pago.');
+                    return view('checkout.pix-mercado-pago', [
+                        'order' => $order,
+                        'paymentData' => [],
+                        'paymentUnavailableMessage' => 'Sistema temporariamente sem cadastro do Mercado Pago. Tente novamente em instantes.',
+                    ]);
                 }
 
                 $paymentData = $this->mercadoPagoService->createPixPayment($unit, $order);
@@ -68,7 +72,12 @@ class PaymentController extends Controller
                 'order_id' => $order->id,
                 'error' => $e->getMessage(),
             ]);
-            abort(502, $this->buildUserFacingPaymentError($e));
+
+            return view('checkout.pix-mercado-pago', [
+                'order' => $order->fresh(['items.product', 'items.beverage', 'payment']),
+                'paymentData' => [],
+                'paymentUnavailableMessage' => 'Sistema temporariamente sem cadastro do Mercado Pago. ' . $this->buildUserFacingPaymentError($e),
+            ]);
         }
     }
 

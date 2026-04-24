@@ -2,6 +2,7 @@
 
 @section('content')
 @php
+    $paymentUnavailableMessage = trim((string) ($paymentUnavailableMessage ?? ''));
     $qrCodeBase64 = data_get($paymentData, 'qr_code_base64');
     $qrCode = data_get($paymentData, 'qr_code');
     $copyAndPaste = data_get($paymentData, 'copy_and_paste', $qrCode);
@@ -83,9 +84,28 @@
                 💳 Complete o Pagamento
             </h2>
 
+            @if($paymentUnavailableMessage !== '')
+                <div class="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-900">
+                    <p class="font-semibold">Aviso</p>
+                    <p class="mt-1 text-sm">{{ $paymentUnavailableMessage }}</p>
+                    <a
+                        href="{{ route('welcome') }}"
+                        class="mt-3 inline-flex items-center rounded-md border border-amber-300 bg-white px-3 py-2 text-sm font-medium text-amber-900 transition hover:bg-amber-100"
+                    >
+                        Voltar para a vitrine
+                    </a>
+                </div>
+            @endif
+
             <div class="bg-white p-8 rounded-lg mb-6">
                 <!-- QR Code -->
-                @if($qrCodeBase64)
+                @if($paymentUnavailableMessage !== '')
+                    <div class="text-center mb-2">
+                        <p class="text-sm text-gray-600">
+                            O pagamento via PIX está temporariamente indisponível para esta loja.
+                        </p>
+                    </div>
+                @elseif($qrCodeBase64)
                     <div class="text-center mb-6">
                         <img
                             src="data:image/png;base64,{{ $qrCodeBase64 }}"
@@ -139,16 +159,18 @@
             </div>
 
             <!-- Checklist de Pagamento -->
-            <div class="bg-blue-50 border border-blue-200 p-4 rounded">
-                <h3 class="font-semibold text-blue-800 mb-3">✅ Como Pagar</h3>
-                <ul class="space-y-2 text-sm text-blue-800">
-                    <li>1️⃣ Abra seu app de banco ou carteira digital</li>
-                    <li>2️⃣ Escolha a opção <strong>PIX</strong></li>
-                    <li>3️⃣ Digitalize o QR Code com sua câmera</li>
-                    <li>4️⃣ Confirme a transferência</li>
-                    <li>5️⃣ Acesse seu pedido quando receber a confirmação</li>
-                </ul>
-            </div>
+            @if($paymentUnavailableMessage === '')
+                <div class="bg-blue-50 border border-blue-200 p-4 rounded">
+                    <h3 class="font-semibold text-blue-800 mb-3">✅ Como Pagar</h3>
+                    <ul class="space-y-2 text-sm text-blue-800">
+                        <li>1️⃣ Abra seu app de banco ou carteira digital</li>
+                        <li>2️⃣ Escolha a opção <strong>PIX</strong></li>
+                        <li>3️⃣ Digitalize o QR Code com sua câmera</li>
+                        <li>4️⃣ Confirme a transferência</li>
+                        <li>5️⃣ Acesse seu pedido quando receber a confirmação</li>
+                    </ul>
+                </div>
+            @endif
 
             <!-- Status -->
             @if($order->payment_status === 'pending')
@@ -176,7 +198,7 @@
 </div>
 
 <!-- Auto-refresh a cada 5 segundos se pagamento pendente -->
-@if($order->payment_status === 'pending')
+@if($order->payment_status === 'pending' && $paymentUnavailableMessage === '')
     <script>
         setTimeout(() => {
             location.reload();

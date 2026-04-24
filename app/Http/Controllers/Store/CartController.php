@@ -10,6 +10,7 @@ use App\Models\ProductAdditional;
 use App\Models\Product;
 use App\Models\ProductSize;
 use App\Models\Beverage;
+use App\Models\Unit;
 use App\Services\CartService;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
@@ -28,13 +29,14 @@ class CartController extends Controller
         return view('cart.index', compact('cart'));
     }
 
-    public function add(AddCartItemRequest $request, string $produto)
+    public function add(AddCartItemRequest $request, string $produto, TenantContext $tenantContext)
     {
         $itemKind = (string) $request->validated('item_kind', '');
         $item = match ($itemKind) {
-            'product' => Product::find($produto),
-            'beverage' => Beverage::find($produto),
-            default => Product::find($produto) ?? Beverage::find($produto),
+            'product' => Product::tenant($tenantContext->organizationId(), $tenantContext->unitId())->find($produto),
+            'beverage' => Beverage::tenant($tenantContext->organizationId(), $tenantContext->unitId())->find($produto),
+            default => Product::tenant($tenantContext->organizationId(), $tenantContext->unitId())->find($produto)
+                ?? Beverage::tenant($tenantContext->organizationId(), $tenantContext->unitId())->find($produto),
         };
 
         if (!$item) {
@@ -181,7 +183,7 @@ class CartController extends Controller
         return $volumeMl . ' ml';
     }
 
-    public function update(UpdateCartItemRequest $request, string $produto)
+    public function update(UpdateCartItemRequest $request, string $produto, TenantContext $tenantContext)
     {
         if ($this->isCartLineKey($produto)) {
             $cart = $this->cartService->updateByKey($produto, (int) $request->validated('qty'));
@@ -194,14 +196,15 @@ class CartController extends Controller
             }
 
             if ($this->isCartEmpty($cart)) {
-                return redirect()->route('welcome');
+                return $this->redirectToTenantWelcome($tenantContext);
             }
 
             return back();
         }
 
         // Tenta carregar como Product primeiro, depois como Beverage
-        $item = Product::find($produto) ?? Beverage::find($produto);
+        $item = Product::tenant($tenantContext->organizationId(), $tenantContext->unitId())->find($produto)
+            ?? Beverage::tenant($tenantContext->organizationId(), $tenantContext->unitId())->find($produto);
 
         if (!$item) {
             abort(404, 'Produto ou bebida não encontrada.');
@@ -217,13 +220,13 @@ class CartController extends Controller
         }
 
         if ($this->isCartEmpty($cart)) {
-            return redirect()->route('welcome');
+            return $this->redirectToTenantWelcome($tenantContext);
         }
 
         return back();
     }
 
-    public function remove(string $produto): Response|JsonResponse|RedirectResponse
+    public function remove(string $produto, TenantContext $tenantContext): Response|JsonResponse|RedirectResponse
     {
         if ($this->isCartLineKey($produto)) {
             $this->cartService->removeByKey($produto);
@@ -237,14 +240,15 @@ class CartController extends Controller
             }
 
             if ($this->isCartEmpty($cart)) {
-                return redirect()->route('welcome');
+                return $this->redirectToTenantWelcome($tenantContext);
             }
 
             return back();
         }
 
         // Tenta carregar como Product primeiro, depois como Beverage
-        $item = Product::find($produto) ?? Beverage::find($produto);
+        $item = Product::tenant($tenantContext->organizationId(), $tenantContext->unitId())->find($produto)
+            ?? Beverage::tenant($tenantContext->organizationId(), $tenantContext->unitId())->find($produto);
 
         if (!$item) {
             abort(404, 'Produto ou bebida não encontrada.');
@@ -261,17 +265,59 @@ class CartController extends Controller
         }
 
         if ($this->isCartEmpty($cart)) {
-            return redirect()->route('welcome');
+            return $this->redirectToTenantWelcome($tenantContext);
         }
 
         return back();
     }
 
-    public function clear()
+    public function clear(TenantContext $tenantContext)
     {
         $this->cartService->clear();
 
+        return $this->redirectToTenantWelcome($tenantContext);
+    }
+
+    private function redirectToTenantWelcome(TenantContext $tenantContext): RedirectResponse
+    {
+        $canonicalUrl = $this->resolveTenantWelcomeUrl($tenantContext);
+
+        if (is_string($canonicalUrl) && $canonicalUrl !== '') {
+            return redirect()->away($canonicalUrl);
+        }
+
         return redirect()->route('welcome');
+    }
+
+    private function resolveTenantWelcomeUrl(TenantContext $tenantContext): ?string
+    {
+        if (! $tenantContext->isResolved()) {
+            return null;
+        }
+
+        $unitSlug = (string) Unit::query()
+            ->where('organization_id', $tenantContext->organizationId())
+            ->whereKey($tenantContext->unitId())
+            ->value('slug');
+
+        if ($unitSlug === '') {
+            return null;
+        }
+
+        $isProduction = app()->environment('production');
+        $baseDomain = $isProduction
+            ? (string) config('tenancy.domains.production', 'ebdsystems.com')
+            : (string) config('tenancy.domains.development', 'ebdsystems.lvh.me');
+        $scheme = $isProduction
+            ? (string) config('tenancy.schemes.production', 'https')
+            : (string) config('tenancy.schemes.development', 'http');
+        $port = $isProduction
+            ? config('tenancy.ports.production')
+            : config('tenancy.ports.development');
+        $portSuffix = ! empty($port) ? ":{$port}" : '';
+        $path = (string) route('welcome', [], false);
+
+        return "{$scheme}://{$unitSlug}.{$baseDomain}{$portSuffix}{$path}";
     }
 
     private function isCartLineKey(string $produto): bool
