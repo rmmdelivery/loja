@@ -93,13 +93,22 @@ class CheckoutService
 
                 $isBeverage = $itemType === 'beverage';
                 $isCombo    = $itemType === 'promotion_combo';
+                $isPizzaBuilder = $itemType === 'pizza_builder';
+
+                $productId = (!$isBeverage && !$isCombo && !$isPizzaBuilder && isset($line['id']) && is_numeric($line['id']) && (int) $line['id'] > 0)
+                    ? (int) $line['id']
+                    : null;
+
+                $beverageId = ($isBeverage && isset($line['id']) && is_numeric($line['id']) && (int) $line['id'] > 0)
+                    ? (int) $line['id']
+                    : null;
 
                 OrderItem::create([
                     'organization_id' => $tenantContext->organizationId(),
                     'unit_id'         => $tenantContext->unitId(),
                     'order_id'        => $order->id,
-                    'product_id'      => ($isBeverage || $isCombo) ? null : $line['id'],
-                    'beverage_id'     => $isBeverage ? $line['id'] : null,
+                    'product_id'      => $productId,
+                    'beverage_id'     => $beverageId,
                     'item_name'       => (string) ($cartItem['name'] ?? ''),
                     'item_type'       => $itemType,
                     'size_label'      => $sizeLabel,

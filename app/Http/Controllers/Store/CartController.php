@@ -13,6 +13,7 @@ use App\Models\Beverage;
 use App\Services\CartService;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 class CartController extends Controller
@@ -116,12 +117,7 @@ class CartController extends Controller
 
     public function update(UpdateCartItemRequest $request, string $produto)
     {
-        if (
-            str_starts_with($produto, 'combo-')
-            || str_starts_with($produto, 'configured-')
-            || str_starts_with($produto, 'product-')
-            || str_starts_with($produto, 'beverage-')
-        ) {
+        if ($this->isCartLineKey($produto)) {
             $cart = $this->cartService->updateByKey($produto, (int) $request->validated('qty'));
 
             if ($request->expectsJson()) {
@@ -129,6 +125,10 @@ class CartController extends Controller
                     'ok' => true,
                     'cart' => $cart,
                 ]);
+            }
+
+            if ($this->isCartEmpty($cart)) {
+                return redirect()->route('welcome');
             }
 
             return back();
@@ -150,24 +150,28 @@ class CartController extends Controller
             ]);
         }
 
+        if ($this->isCartEmpty($cart)) {
+            return redirect()->route('welcome');
+        }
+
         return back();
     }
 
-    public function remove(string $produto): Response|JsonResponse
+    public function remove(string $produto): Response|JsonResponse|RedirectResponse
     {
-        if (
-            str_starts_with($produto, 'combo-')
-            || str_starts_with($produto, 'configured-')
-            || str_starts_with($produto, 'product-')
-            || str_starts_with($produto, 'beverage-')
-        ) {
+        if ($this->isCartLineKey($produto)) {
             $this->cartService->removeByKey($produto);
+            $cart = $this->cartService->getCart();
 
             if (request()->expectsJson()) {
                 return response()->json([
                     'ok' => true,
-                    'cart' => $this->cartService->getCart(),
+                    'cart' => $cart,
                 ]);
+            }
+
+            if ($this->isCartEmpty($cart)) {
+                return redirect()->route('welcome');
             }
 
             return back();
@@ -181,12 +185,17 @@ class CartController extends Controller
         }
 
         $this->cartService->remove($item);
+        $cart = $this->cartService->getCart();
 
         if (request()->expectsJson()) {
             return response()->json([
                 'ok' => true,
-                'cart' => $this->cartService->getCart(),
+                'cart' => $cart,
             ]);
+        }
+
+        if ($this->isCartEmpty($cart)) {
+            return redirect()->route('welcome');
         }
 
         return back();
@@ -196,7 +205,31 @@ class CartController extends Controller
     {
         $this->cartService->clear();
 
-        return back();
+        return redirect()->route('welcome');
+    }
+
+    private function isCartLineKey(string $produto): bool
+    {
+        return str_starts_with($produto, 'combo-')
+            || str_starts_with($produto, 'configured-')
+            || str_starts_with($produto, 'product-')
+            || str_starts_with($produto, 'beverage-')
+            || str_starts_with($produto, 'pizza-builder-');
+    }
+
+    /**
+     * @param array{items?: array<int|string, mixed>, count?: int} $cart
+     */
+    private function isCartEmpty(array $cart): bool
+    {
+        $count = (int) ($cart['count'] ?? 0);
+        if ($count <= 0) {
+            return true;
+        }
+
+        $items = $cart['items'] ?? [];
+
+        return ! is_array($items) || $items === [];
     }
 
     /**
