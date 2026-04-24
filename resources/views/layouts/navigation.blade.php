@@ -217,7 +217,7 @@
                 @guest
                 @if($isWelcomePage)
                     <div class="flex items-center gap-2">
-                        <a href="{{ route('login') }}" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 text-gray-700 hover:text-red-600" aria-label="Entrar">
+                        <a href="https://ebdsystems.com/login" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 text-gray-700 hover:text-red-600" aria-label="Entrar">
                             👤
                         </a>
                     </div>
