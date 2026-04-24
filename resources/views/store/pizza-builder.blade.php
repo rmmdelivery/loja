@@ -22,11 +22,6 @@
                 Voltar para vitrine
             </a>
             <div class="flex items-center gap-2">
-                @if (auth()->user()?->hasRole('desenvolvedor') && Route::has('adm.pizza-builder.images.index'))
-                    <a href="{{ route('adm.pizza-builder.images.index') }}" class="rounded-xl bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition">
-                        Configurar imagens
-                    </a>
-                @endif
                 <a href="{{ route('cart.index') }}" class="rounded-xl bg-white/15 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/25 transition">Ver carrinho</a>
             </div>
         </div>
@@ -47,7 +42,7 @@
                         class="flex flex-col items-center gap-1 rounded-2xl border-2 border-white/20 bg-white/10 px-4 py-5 text-white hover:border-yellow-400 hover:bg-white/20 transition">
                         <span class="text-3xl">🍕</span>
                         <span class="text-sm font-extrabold" x-text="tmpl.name"></span>
-                        <span class="rounded-full bg-yellow-400/20 px-2 py-0.5 text-[11px] font-bold text-yellow-300" x-text="tmpl.flavors_allowed + (tmpl.flavors_allowed === 1 ? ' sabor' : ' sabores')"></span>
+                        <span class="rounded-full bg-yellow-400/20 px-2 py-0.5 text-[11px] font-bold text-yellow-300" x-text="tmpl.flavor_count + ' sabores'"></span>
                         <span class="text-[10px] text-white/50" x-text="tmpl.diameter_cm + ' cm'"></span>
                     </button>
                 </template>

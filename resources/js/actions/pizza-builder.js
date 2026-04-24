@@ -61,7 +61,7 @@ export function pizzaBuilderComponent({
 
         get totalPizzaPrice() {
             if (!this.selectedTemplate || this.pizzaSlices.length === 0) return 0;
-            const N = this.selectedTemplate.flavors_allowed;
+            const N = this.selectedTemplate.flavor_count;
             return this.pizzaSlices.reduce((sum, s) => sum + (s.fullPrice || 0) / N, 0);
         },
 
@@ -81,7 +81,7 @@ export function pizzaBuilderComponent({
             if (!this.selectedTemplate) return images.plate;
 
             const filled = this.pizzaSlices.filter((s) => s.productId).length;
-            const N = this.selectedTemplate.flavors_allowed;
+            const N = this.selectedTemplate.flavor_count;
 
             if (N === 2) {
                 if (filled === 0) return images.plate;
@@ -112,7 +112,7 @@ export function pizzaBuilderComponent({
 
         selectTemplate(tmpl) {
             this.selectedTemplate = tmpl;
-            this.pizzaSlices = Array.from({ length: tmpl.flavors_allowed }, () => ({
+            this.pizzaSlices = Array.from({ length: tmpl.flavor_count }, () => ({
                 productId: null,
                 productName: '',
                 fullPrice: 0,
@@ -141,7 +141,7 @@ export function pizzaBuilderComponent({
 
         selectFlavor(product) {
             if (this.slotBeingSelected === null) return;
-            const N = this.selectedTemplate.flavors_allowed;
+            const N = this.selectedTemplate.flavor_count;
             const fullPrice = product.pricesByFlavors[N] ?? product.basePrice;
 
             // Cria novo array para garantir reatividade do Alpine
@@ -227,7 +227,7 @@ export function pizzaBuilderComponent({
 
         formatFlavorPrice(product) {
             if (!this.selectedTemplate) return '';
-            const N = this.selectedTemplate.flavors_allowed;
+            const N = this.selectedTemplate.flavor_count;
             const full = product.pricesByFlavors[N] ?? product.basePrice;
             const frac = full / N;
             return `${this.formatCurrency(frac)} por fatia`;
@@ -235,7 +235,7 @@ export function pizzaBuilderComponent({
 
         formatSlicePrice(fullPrice) {
             if (!this.selectedTemplate) return '';
-            const N = this.selectedTemplate.flavors_allowed;
+            const N = this.selectedTemplate.flavor_count;
             return this.formatCurrency(fullPrice / N);
         },
     };

@@ -5,12 +5,9 @@ namespace App\Services;
 use App\Domain\PizzaBuilder\PizzaBuilderDomain;
 use App\Models\CatalogClass;
 use App\Models\PizzaSizeTemplate;
-use App\Models\PlatformSetting;
 use App\Models\Product;
 use App\Models\ProductAdditional;
 use App\Support\Tenancy\TenantContext;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 final class PizzaBuilderService
 {
@@ -23,7 +20,7 @@ final class PizzaBuilderService
      * Retorna templates ativos e sabores disponíveis (classe pizza) para o tenant.
      *
      * @return array{
-     *   templates: array<int, array{id:int,name:string,flavors_allowed:int,slice_count:int,diameter_cm:float}>,
+     *   templates: array<int, array{id:int,name:string,flavor_count:int,slice_count:int,diameter_cm:float}>,
      *   products: array<int, array{id:int,name:string,image:?string,basePrice:float,pricesByFlavors:array<int,float>}>,
      *   pizzaClassId: ?int,
      *   additionals: array<int, array{id:int,name:string,price:float}>,
@@ -49,17 +46,17 @@ final class PizzaBuilderService
             ->where('organization_id', $orgId)
             ->where('unit_id', $unitId)
             ->where('active', true)
-            ->where('flavors_allowed', '>', 1)
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get(['id', 'name', 'flavors_allowed', 'slice_count', 'diameter_cm', 'catalog_class_id'])
             ->map(fn($t): array => [
                 'id'              => (int) $t->id,
                 'name'            => $t->name,
-                'flavors_allowed' => (int) $t->flavors_allowed,
+                'flavor_count'    => $this->resolveFlavorCount($t->name),
                 'slice_count'     => (int) $t->slice_count,
                 'diameter_cm'     => (float) $t->diameter_cm,
             ])
+            ->filter(fn(array $t): bool => in_array((int) $t['flavor_count'], [2, 3], true))
             ->values()
             ->all();
 
@@ -75,11 +72,11 @@ final class PizzaBuilderService
             : ($pizzaClass?->id ? (int) $pizzaClass->id : null);
 
         $progressImages = [
-            'plate' => $this->publicImageUrl((string) PlatformSetting::getValue($this->imageKey($orgId, $unitId, 'plate'), '/images/prato.png')),
-            'half' => $this->publicImageUrl((string) PlatformSetting::getValue($this->imageKey($orgId, $unitId, 'half'), '/images/meia.png')),
-            'oneThird' => $this->publicImageUrl((string) PlatformSetting::getValue($this->imageKey($orgId, $unitId, 'one_third'), '/images/um-terco.png')),
-            'twoThirds' => $this->publicImageUrl((string) PlatformSetting::getValue($this->imageKey($orgId, $unitId, 'two_thirds'), '/images/dois-terco.png')),
-            'full' => $this->publicImageUrl((string) PlatformSetting::getValue($this->imageKey($orgId, $unitId, 'full'), '/images/inteira.png')),
+            'plate' => '/images/prato.png',
+            'half' => '/images/meia.png',
+            'oneThird' => '/images/um-terco.png',
+            'twoThirds' => '/images/dois-terco.png',
+            'full' => '/images/inteira.png',
         ];
 
         if ($pizzaClassId === null) {
@@ -144,24 +141,6 @@ final class PizzaBuilderService
         ];
     }
 
-    private function imageKey(int $organizationId, int $unitId, string $state): string
-    {
-        return sprintf('pizza_builder.images.org_%d.unit_%d.%s', $organizationId, $unitId, $state);
-    }
-
-    private function publicImageUrl(string $path): string
-    {
-        if ($path === '') {
-            return '';
-        }
-
-        if (Str::startsWith($path, ['http://', 'https://', '/'])) {
-            return $path;
-        }
-
-        return asset('storage/' . ltrim($path, '/'));
-    }
-
     /**
      * Valida a seleção, calcula preço fracionado e adiciona ao carrinho.
      *
@@ -187,12 +166,12 @@ final class PizzaBuilderService
             ->where('active', true)
             ->findOrFail((int) $validated['template_id']);
 
-        $flavorsAllowed  = (int) $template->flavors_allowed;
+        $flavorsAllowed  = $this->resolveFlavorCount($template->name);
         $selectedIds     = array_map('intval', (array) ($validated['selected_product_ids'] ?? []));
         $additionalIdRaw = trim((string) ($validated['selected_additional_id'] ?? 'none'));
 
-        if ($flavorsAllowed <= 1) {
-            throw new \DomainException('Este tamanho não permite montagem de múltiplos sabores.');
+        if (! in_array($flavorsAllowed, [2, 3], true)) {
+            throw new \DomainException('Este tamanho suporta somente 2 ou 3 sabores.');
         }
 
         $this->domain->validateSlotCount($flavorsAllowed, $selectedIds);
@@ -264,5 +243,28 @@ final class PizzaBuilderService
             'cart'    => $cart,
             'lineKey' => $lineKey,
         ];
+    }
+
+    private function resolveFlavorCount(string $templateName): int
+    {
+        $normalized = mb_strtolower(trim($templateName));
+
+        if (str_contains($normalized, 'meio a meio') || str_contains($normalized, '1/2')) {
+            return 2;
+        }
+
+        if (
+            str_contains($normalized, '3 sabores')
+            || str_contains($normalized, 'tres sabores')
+            || str_contains($normalized, '3 sabor')
+            || str_contains($normalized, '1/3')
+            || str_contains($normalized, 'terco')
+            || str_contains($normalized, 'terço')
+        ) {
+            return 3;
+        }
+
+        // Regra fixa padrão: quando não houver marcador no nome, assume meio a meio.
+        return 2;
     }
 }
