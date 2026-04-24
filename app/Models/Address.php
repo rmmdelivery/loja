@@ -42,8 +42,8 @@ class Address extends Model
 
     public function scopeTenant(Builder $query, int $organizationId, int $unitId): Builder
     {
-        return $query->where('organization_id', $organizationId)
-                     ->where('unit_id', $unitId);
+        return $query->where($this->qualifyColumn('organization_id'), $organizationId)
+            ->where($this->qualifyColumn('unit_id'), $unitId);
     }
 
     public function scopePreferredByPhone(Builder $query, int $organizationId, int $unitId, string $phoneDigits): Builder

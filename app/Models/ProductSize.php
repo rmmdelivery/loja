@@ -67,7 +67,7 @@ class ProductSize extends Model
             return $query->whereRaw('1 = 0');
         }
 
-        return $query->where('organization_id', $organizationId)
-            ->where('unit_id', $unitId);
+        return $query->where($this->qualifyColumn('organization_id'), $organizationId)
+            ->where($this->qualifyColumn('unit_id'), $unitId);
     }
 }
