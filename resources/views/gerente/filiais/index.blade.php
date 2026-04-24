@@ -51,7 +51,7 @@
                                 class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                                 required
                             >
-                            <p class="text-xs text-gray-500 mt-1">Use apenas letras minúsculas, números e hífens.</p>
+                            <p class="text-xs text-gray-500 mt-1">Use apenas letras minúsculas e números (sem espaços e sem caracteres especiais).</p>
                             <p class="text-xs text-gray-500 mt-1">
                                 URL final: {{ $tenantScheme }}://<em>slug-da-filial</em>.{{ $tenantBaseDomain }}{{ $tenantPortSuffix }}/gerente/filiais
                             </p>

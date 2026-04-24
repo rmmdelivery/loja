@@ -4,6 +4,7 @@ namespace App\Http\Requests\Manager;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Str;
 
 class StoreUnitRequest extends FormRequest
 {
@@ -20,16 +21,25 @@ class StoreUnitRequest extends FormRequest
                 'required',
                 'string',
                 'max:100',
-                'regex:/^[a-z0-9-]+$/',
+                'regex:/^[a-z0-9]+$/',
                 Rule::unique('units', 'slug'),
             ],
         ];
     }
 
+    protected function prepareForValidation(): void
+    {
+        $slug = (string) $this->input('unit_slug', '');
+
+        $this->merge([
+            'unit_slug' => Str::lower(trim($slug)),
+        ]);
+    }
+
     public function messages(): array
     {
         return [
-            'unit_slug.regex' => 'O slug da filial deve conter apenas letras minúsculas, números e hífens.',
+            'unit_slug.regex' => 'O slug da filial deve conter apenas letras minúsculas e números (sem caracteres especiais).',
             'unit_slug.unique' => 'Este slug de filial já está em uso.',
         ];
     }
