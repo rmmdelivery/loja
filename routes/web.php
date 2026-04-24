@@ -59,6 +59,13 @@ Route::get('/', function (TenantContext $tenantContext, CartService $cartService
     $organizationId = $tenantContext->organizationId();
     $unitId = $tenantContext->unitId();
     $welcomeCart = $cartService->getCart();
+    $hasVisibleProductPrice = static function (Product $product): bool {
+        if ($product->sizes->isNotEmpty()) {
+            return $product->sizes->contains(static fn($size): bool => (float) $size->price > 0);
+        }
+
+        return (float) $product->price > 0;
+    };
 
     if ($organizationId <= 0 || $unitId <= 0) {
         return view('welcome', [
@@ -85,7 +92,9 @@ Route::get('/', function (TenantContext $tenantContext, CartService $cartService
         ])
         ->latest()
         ->take(10000)
-        ->get();
+        ->get()
+        ->filter($hasVisibleProductPrice)
+        ->values();
 
     $bebidas = Beverage::where('active', true)
         ->where('organization_id', $organizationId)
@@ -225,7 +234,7 @@ Route::get('/', function (TenantContext $tenantContext, CartService $cartService
         ])
         ->first();
 
-    $promoProduct = $promotion?->products?->first();
+    $promoProduct = $produtos->firstWhere('id', $promotion?->products?->first()?->id);
     $promoBeverage = $promotion?->beverages?->first();
     $promoProductPriceSlug = null;
 
@@ -247,6 +256,13 @@ Route::get('/', function (TenantContext $tenantContext, CartService $cartService
 // Página Welcome para clientes após registro
 Route::get('/welcome', function (TenantContext $tenantContext, CartService $cartService) {
     $welcomeCart = $cartService->getCart();
+    $hasVisibleProductPrice = static function (Product $product): bool {
+        if ($product->sizes->isNotEmpty()) {
+            return $product->sizes->contains(static fn($size): bool => (float) $size->price > 0);
+        }
+
+        return (float) $product->price > 0;
+    };
 
     $produtos = Product::query()
         ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
@@ -259,7 +275,9 @@ Route::get('/welcome', function (TenantContext $tenantContext, CartService $cart
         ])
         ->latest()
         ->take(10000)
-        ->get();
+        ->get()
+        ->filter($hasVisibleProductPrice)
+        ->values();
 
     $bebidas = Beverage::where('active', true)
         ->where('organization_id', $tenantContext->organizationId())
@@ -399,7 +417,7 @@ Route::get('/welcome', function (TenantContext $tenantContext, CartService $cart
         ])
         ->first();
 
-    $promoProduct = $promotion?->products?->first();
+    $promoProduct = $produtos->firstWhere('id', $promotion?->products?->first()?->id);
     $promoBeverage = $promotion?->beverages?->first();
     $promoProductPriceSlug = null;
 
@@ -505,6 +523,8 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
             ->name('produtos.pizza-sizes.index');
         Route::post('/produtos/tamanhos-pizza', [PizzaSizeLibraryController::class, 'store'])
             ->name('produtos.pizza-sizes.store');
+        Route::put('/produtos/tamanhos-pizza/{pizzaSizeTemplate}', [PizzaSizeLibraryController::class, 'update'])
+            ->name('produtos.pizza-sizes.update');
 
         Route::resource('produtos', AdminProductController::class)
             ->except(['store'])

@@ -207,6 +207,7 @@ class ProductController extends Controller
             ->map(static function ($size): array {
                 return [
                     'name' => (string) $size->name,
+                    'type' => (string) ($size->type ?? ''),
                     'slice_count' => $size->slice_count === null ? '' : (string) $size->slice_count,
                     'diameter_cm' => $size->diameter_cm === null ? '' : number_format((float) $size->diameter_cm, 2, '.', ''),
                     'flavors_allowed' => $size->flavors_allowed === null ? '' : (string) $size->flavors_allowed,

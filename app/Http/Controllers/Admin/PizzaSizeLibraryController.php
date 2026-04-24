@@ -8,11 +8,20 @@ use App\Models\PizzaSizeTemplate;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class PizzaSizeLibraryController extends Controller
 {
+    private const PIZZA_SIZE_ORDER = [
+        'Broto' => 10,
+        'Pequena' => 20,
+        'Media' => 30,
+        'Grande' => 40,
+        'Big' => 50,
+    ];
+
     public function index(TenantContext $tenantContext): View
     {
         $organizationId = $tenantContext->organizationId();
@@ -38,7 +47,19 @@ class PizzaSizeLibraryController extends Controller
             ->where('active', true)
             ->orderBy('sort_order')
             ->orderBy('id')
-            ->get()
+            ->get();
+
+        $selectedClass = $classes->firstWhere('id', $selectedClassId);
+        $isPizzaClass = $selectedClass !== null
+            && in_array((string) $selectedClass->slug, ['pizza', 'pizzas'], true);
+
+        if ($isPizzaClass) {
+            $sizes = $sizes
+                ->filter(fn(PizzaSizeTemplate $size): bool => array_key_exists(trim((string) $size->name), self::PIZZA_SIZE_ORDER))
+                ->sortBy(fn(PizzaSizeTemplate $size): int => self::PIZZA_SIZE_ORDER[trim((string) $size->name)]);
+        }
+
+        $sizes = $sizes
             ->map(static function (PizzaSizeTemplate $size): array {
                 return [
                     'id' => (int) $size->id,
@@ -50,10 +71,6 @@ class PizzaSizeLibraryController extends Controller
                 ];
             })
             ->values();
-
-        $selectedClass = $classes->firstWhere('id', $selectedClassId);
-        $isPizzaClass = $selectedClass !== null
-            && in_array((string) $selectedClass->slug, ['pizza', 'pizzas'], true);
 
         return view('adm.produtos.pizza-sizes.index', [
             'classes' => $classes,
@@ -93,6 +110,12 @@ class PizzaSizeLibraryController extends Controller
 
         $isPizzaClass = $selectedClass !== null
             && in_array((string) $selectedClass->slug, ['pizza', 'pizzas'], true);
+
+        if ($isPizzaClass) {
+            throw ValidationException::withMessages([
+                'catalog_class_id' => 'Para pizza, os tamanhos sao fixos e so podem ser editados.',
+            ]);
+        }
 
         $rules = ['name' => ['required', 'string', 'max:80']];
 
@@ -158,5 +181,56 @@ class PizzaSizeLibraryController extends Controller
         return redirect()
             ->route('adm.produtos.pizza-sizes.index', ['class_id' => $classId])
             ->with('success', 'Tamanho global salvo com sucesso.');
+    }
+
+    public function update(Request $request, PizzaSizeTemplate $pizzaSizeTemplate, TenantContext $tenantContext): RedirectResponse
+    {
+        $organizationId = $tenantContext->organizationId();
+        $unitId = $tenantContext->unitId();
+
+        abort_unless(
+            (int) $pizzaSizeTemplate->organization_id === $organizationId
+                && (int) $pizzaSizeTemplate->unit_id === $unitId,
+            404
+        );
+
+        $selectedClass = CatalogClass::query()
+            ->where('id', $pizzaSizeTemplate->catalog_class_id)
+            ->where('organization_id', $organizationId)
+            ->where('unit_id', $unitId)
+            ->first(['slug']);
+
+        $isPizzaClass = $selectedClass !== null
+            && in_array((string) $selectedClass->slug, ['pizza', 'pizzas'], true);
+
+        if (! $isPizzaClass) {
+            abort(404);
+        }
+
+        $sizeName = trim((string) $pizzaSizeTemplate->name);
+
+        if (! array_key_exists($sizeName, self::PIZZA_SIZE_ORDER)) {
+            throw ValidationException::withMessages([
+                'size' => 'Somente os tamanhos fixos de pizza podem ser editados nesta tela.',
+            ]);
+        }
+
+        $payload = $request->validate([
+            'slice_count' => ['required', 'integer', 'min:1', 'max:99'],
+            'diameter_cm' => ['required', 'numeric', 'min:1', 'max:999.99'],
+            'flavors_allowed' => ['required', 'integer', 'min:1', 'max:10'],
+        ]);
+
+        $pizzaSizeTemplate->forceFill([
+            'slice_count' => (int) $payload['slice_count'],
+            'diameter_cm' => (float) $payload['diameter_cm'],
+            'flavors_allowed' => (int) $payload['flavors_allowed'],
+            'sort_order' => self::PIZZA_SIZE_ORDER[$sizeName],
+            'active' => true,
+        ])->save();
+
+        return redirect()
+            ->route('adm.produtos.pizza-sizes.index', ['class_id' => $pizzaSizeTemplate->catalog_class_id])
+            ->with('success', 'Tamanho de pizza atualizado com sucesso.');
     }
 }
