@@ -168,14 +168,19 @@
                                             name="image"
                                             type="file"
                                             accept="image/*"
+                                            id="beverage_image_file"
                                             class="mt-1 block w-full rounded-md border-gray-300 file:mr-3 file:rounded-md file:border file:border-gray-300 file:bg-white file:px-3 file:py-2 file:text-sm"
                                         />
+                                        <p class="mt-1 text-xs text-gray-500">
+                                            A imagem será redimensionada para 800x800 pixels automaticamente
+                                        </p>
                                     </div>
                                     <div>
                                         <label class="text-sm text-gray-600">URL</label>
                                         <x-text-input
                                             name="image_url"
                                             type="url"
+                                            id="beverage_image_url"
                                             class="mt-1 block w-full"
                                             placeholder="https://exemplo.com/imagem.jpg"
                                             :value="old('image_url', $bebida->image_url)"
@@ -433,6 +438,106 @@
 
     form.addEventListener('submit', () => {
         syncHiddenMl();
+    });
+})();
+
+// Image resizer script
+(() => {
+    const fileInput = document.getElementById('beverage_image_file');
+    const urlInput = document.getElementById('beverage_image_url');
+
+    if (!fileInput || !urlInput) {
+        return;
+    }
+
+    const TARGET_SIZE = 800;
+    const QUALITY = 0.85;
+
+    /**
+     * Redimensiona uma imagem mantendo a proporção
+     */
+    function resizeImage(file) {
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+
+                    if (!ctx) {
+                        resolve(file);
+                        return;
+                    }
+
+                    // Calcula o novo tamanho mantendo proporção
+                    const { width, height } = img;
+                    const ratio = width / height;
+
+                    let newWidth = TARGET_SIZE;
+                    let newHeight = TARGET_SIZE;
+
+                    if (ratio > 1) {
+                        newHeight = Math.round(TARGET_SIZE / ratio);
+                    } else {
+                        newWidth = Math.round(TARGET_SIZE * ratio);
+                    }
+
+                    canvas.width = TARGET_SIZE;
+                    canvas.height = TARGET_SIZE;
+
+                    // Desenha imagem centralizada no canvas
+                    const offsetX = (TARGET_SIZE - newWidth) / 2;
+                    const offsetY = (TARGET_SIZE - newHeight) / 2;
+
+                    // Fundo branco
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillRect(0, 0, TARGET_SIZE, TARGET_SIZE);
+
+                    // Desenha a imagem redimensionada e centralizada
+                    ctx.drawImage(img, offsetX, offsetY, newWidth, newHeight);
+
+                    // Converte para blob
+                    canvas.toBlob(
+                        (blob) => {
+                            if (blob) {
+                                // Cria um novo arquivo com a imagem redimensionada
+                                const resizedFile = new File([blob], file.name, { type: 'image/jpeg' });
+                                resolve(resizedFile);
+                            } else {
+                                resolve(file);
+                            }
+                        },
+                        'image/jpeg',
+                        QUALITY
+                    );
+                };
+                img.onerror = () => {
+                    resolve(file);
+                };
+                img.src = String(event.target?.result || '');
+            };
+            reader.onerror = () => {
+                resolve(file);
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    fileInput.addEventListener('change', async () => {
+        const [file] = fileInput.files || [];
+
+        if (!file) {
+            return;
+        }
+
+        // Redimensiona a imagem
+        const resizedFile = await resizeImage(file);
+
+        // Cria um DataTransfer para atualizar o FileList
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(resizedFile);
+        fileInput.files = dataTransfer.files;
     });
 })();
 </script>
