@@ -207,7 +207,9 @@ class CheckoutController extends Controller
 
         if ($volumeMl >= 1000) {
             $liters = $volumeMl / 1000;
-            $formatted = NumberFormatter::create('pt_BR', NumberFormatter::DECIMAL);
+            $formatted = class_exists(NumberFormatter::class)
+                ? NumberFormatter::create('pt_BR', NumberFormatter::DECIMAL)
+                : null;
 
             if ($formatted) {
                 $formatted->setAttribute(NumberFormatter::MIN_FRACTION_DIGITS, 0);
