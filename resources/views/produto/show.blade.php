@@ -33,7 +33,7 @@
                                     loading="lazy"
                                     decoding="async"
                                     fetchpriority="low"
-                                    data-fallback-src="https://picsum.photos/seed/p{{ $product->id }}/800/800"
+                                    data-fallback-src="{{ asset('images/todos.png') }}"
                                     data-fallback-alt="Imagem de exemplo"
                                     class="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
                                 >
@@ -128,7 +128,7 @@
                                                         alt="{{ $p->name }}"
                                                         loading="lazy"
                                                         decoding="async"
-                                                        data-fallback-src="https://picsum.photos/seed/p{{ $p->id }}/640/480"
+                                                        data-fallback-src="{{ asset('images/todos.png') }}"
                                                         class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                                                     >
                                                 </div>
@@ -154,7 +154,7 @@
                                                     alt="{{ $p->name }}"
                                                     loading="lazy"
                                                     decoding="async"
-                                                    data-fallback-src="https://picsum.photos/seed/p{{ $p->id }}/640/480"
+                                                    data-fallback-src="{{ asset('images/todos.png') }}"
                                                     class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                                                 >
                                             </div>

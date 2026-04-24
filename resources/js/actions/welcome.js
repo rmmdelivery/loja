@@ -587,7 +587,7 @@ export function initWelcomePage() {
       : 'none';
 
     if (modalImage) {
-      modalImage.src = config.image || 'https://picsum.photos/seed/product-modal/120/120';
+      modalImage.src = config.image || '/images/todos.png';
       modalImage.alt = config.name;
     }
 

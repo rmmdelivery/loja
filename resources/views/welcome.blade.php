@@ -11,7 +11,7 @@
     <div class="pointer-events-none absolute -top-40 -right-40 h-[500px] w-[500px] rounded-full bg-orange-500/20 blur-3xl -z-10"></div>
     <div class="pointer-events-none absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-red-400/10 blur-2xl -z-10"></div>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12 lg:py-14">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 lg:py-9">
         <div class="flex flex-col lg:flex-row lg:items-center gap-5 lg:gap-12">
             <div class="flex-1 min-w-0 order-1">
                 <div class="flex flex-col items-start gap-1 text-xs font-semibold uppercase tracking-widest text-yellow-300">
@@ -34,10 +34,10 @@
 
                 <div class="mt-4 flex items-end justify-center gap-3 sm:gap-4 lg:hidden">
                     <div class="relative z-10">
-                        <div class="rounded-2xl overflow-hidden shadow-2xl ring-1 ring-white/10 w-[210px] sm:w-[280px]">
+                        <div class="w-[180px] sm:w-[220px]">
                             <img
-                                src="{{ $promoProduct?->cover_url ?? 'https://picsum.photos/seed/pizza/680/500' }}"
-                                class="w-full h-40 sm:h-56 object-cover"
+                                src="{{ $promoProduct?->cover_url ?? asset('images/todos.png') }}"
+                                class="w-full aspect-square object-contain drop-shadow-2xl"
                                 alt="{{ $promoProduct?->name ?? 'Pizza destaque' }}"
                                 loading="eager"
                                 fetchpriority="high"
@@ -94,10 +94,10 @@
 
             <div class="hidden lg:flex order-2 flex-shrink-0 items-end justify-center lg:justify-end gap-3 lg:gap-4">
                 <div class="relative z-10">
-                    <div class="rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl ring-1 ring-white/10 w-[220px] sm:w-[300px] lg:w-[340px]">
+                    <div class="w-[220px] sm:w-[250px] lg:w-[280px]">
                         <img
-                            src="{{ $promoProduct?->cover_url ?? 'https://picsum.photos/seed/pizza/680/500' }}"
-                            class="w-full h-44 sm:h-60 lg:h-64 object-cover"
+                            src="{{ $promoProduct?->cover_url ?? asset('images/todos.png') }}"
+                            class="w-full aspect-square object-contain drop-shadow-2xl"
                             alt="{{ $promoProduct?->name ?? 'Pizza destaque' }}"
                             loading="eager"
                             fetchpriority="high"
@@ -293,7 +293,7 @@
                                                 'id' => (int) $item->id,
                                                 'name' => $item->name,
                                                 'description' => $item->description,
-                                                'image' => $item->cover_url ?? 'https://picsum.photos/200',
+                                                'image' => $item->cover_url ?? asset('images/todos.png'),
                                                 'basePrice' => (float) $item->price,
                                                 'defaultDisplayPrice' => $defaultDisplayPrice,
                                                 'sizes' => $sizeOptions,
@@ -307,7 +307,7 @@
                                             data-search-text="{{ trim(implode(' ', array_filter([$section['category_name'], $section['subclass_name'], $item->name, $item->description]))) }}"
                                         >
                                             <img
-                                                src="{{ $item->cover_url ?? 'https://picsum.photos/200' }}"
+                                                src="{{ $item->cover_url ?? asset('images/todos.png') }}"
                                                 alt="{{ $item->name }}"
                                                 class="w-24 h-24 object-cover rounded-lg"
                                                 loading="lazy"
@@ -403,7 +403,7 @@
     <div class="relative flex min-h-full items-end justify-center p-4 sm:items-center">
         <div class="w-full max-w-sm overflow-hidden rounded-[24px] bg-white shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="welcome-product-modal-title">
             <div class="flex items-start gap-3 border-b border-gray-100 px-4 py-3">
-                <img src="https://picsum.photos/seed/product-modal/120/120" alt="" class="h-14 w-14 rounded-2xl object-cover" data-modal-product-image>
+                <img src="{{ asset('images/todos.png') }}" alt="" class="h-14 w-14 rounded-2xl object-cover" data-modal-product-image>
 
                 <div class="min-w-0 flex-1 pt-0.5">
                     <h3 id="welcome-product-modal-title" class="text-[15px] font-extrabold leading-tight text-gray-900" data-modal-product-name></h3>

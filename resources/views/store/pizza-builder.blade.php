@@ -119,7 +119,7 @@
                         type="button"
                         @click="selectFlavor(product)"
                         class="w-full flex items-center gap-3 px-4 py-3 hover:bg-red-50 transition text-left">
-                        <img :src="product.image || 'https://picsum.photos/seed/pizza/80/80'" class="h-10 w-10 rounded-lg object-cover flex-shrink-0" alt="">
+                        <img :src="product.image || '/images/todos.png'" class="h-10 w-10 rounded-lg object-cover flex-shrink-0" alt="">
                         <div class="flex-1 min-w-0">
                             <p class="text-sm font-bold text-gray-900 truncate" x-text="product.name"></p>
                             <p class="text-xs text-gray-500" x-text="formatFlavorPrice(product)"></p>

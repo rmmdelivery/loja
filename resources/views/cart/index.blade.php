@@ -38,7 +38,7 @@
                                          data-price="{{ number_format((float)($it['price'] ?? 0), 2, '.', '') }}">
                                         <div class="flex items-start gap-2.5">
                                             <img
-                                                src="{{ $it['image'] ?? 'https://picsum.photos/seed/placeholder/96/96' }}"
+                                                src="{{ $it['image'] ?? asset('images/todos.png') }}"
                                                 class="h-14 w-14 rounded-xl border border-gray-200 object-cover sm:h-20 sm:w-20"
                                                 alt="{{ $it['name'] ?? 'Produto' }}"
                                                 loading="lazy"
