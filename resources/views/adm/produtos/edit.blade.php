@@ -491,8 +491,10 @@
                                             const offsetY = (TARGET_SIZE - newHeight) / 2;
 
                                             const outputType = ['image/png', 'image/webp'].includes(file.type)
-                                                ? file.type
+                                                ? 'image/webp'
                                                 : 'image/jpeg';
+                                            const outputExtension = outputType === 'image/webp' ? 'webp' : 'jpg';
+                                            const outputName = file.name.replace(/\.[^.]+$/, '') + '.' + outputExtension;
 
                                             // Desenha a imagem redimensionada e centralizada
                                             ctx.drawImage(img, offsetX, offsetY, newWidth, newHeight);
@@ -502,14 +504,14 @@
                                                 (blob) => {
                                                     if (blob) {
                                                         // Cria um novo arquivo com a imagem redimensionada
-                                                        const resizedFile = new File([blob], file.name, { type: outputType });
+                                                        const resizedFile = new File([blob], outputName, { type: outputType });
                                                         resolve(resizedFile);
                                                     } else {
                                                         resolve(file);
                                                     }
                                                 },
                                                 outputType,
-                                                QUALITY
+                                                outputType === 'image/webp' ? 0.8 : QUALITY
                                             );
                                         };
                                         img.onerror = () => {
