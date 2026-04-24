@@ -238,7 +238,7 @@
                                 class="mt-1 block w-full text-sm file:mr-3 file:rounded-md file:border file:border-gray-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium hover:file:bg-gray-50"
                             >
                             <p class="mt-1 text-xs text-gray-500">
-                                A imagem será redimensionada para 800x800 pixels automaticamente
+                                A imagem será redimensionada para 1254x1254 pixels automaticamente
                             </p>
                             <x-input-error :messages="$errors->get('image')" class="mt-2" />
                         </div>
@@ -281,7 +281,7 @@
 
         const initialPreview = preview.getAttribute('src') || 'https://picsum.photos/seed/placeholder/640/640';
         const placeholder = 'https://picsum.photos/seed/placeholder/640/640';
-        const TARGET_SIZE = 800;
+        const TARGET_SIZE = 1254;
         const QUALITY = 0.85;
 
         /**
