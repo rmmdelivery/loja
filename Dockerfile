@@ -39,10 +39,11 @@ RUN apt-get update \
     libpng-dev \
     libjpeg62-turbo-dev \
     libfreetype6-dev \
+    libwebp-dev \
     default-mysql-client \
     git \
     unzip \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && docker-php-ext-install -j"$(nproc)" gd pdo_mysql \
     && rm -rf /var/lib/apt/lists/*
 
