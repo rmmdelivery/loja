@@ -3,6 +3,7 @@ export function initUiActions() {
   bindConfirmActions();
   bindClipboardActions();
   bindImageFallbacks();
+  bindZoomableImages();
   bindAlertActions();
 }
 
@@ -82,6 +83,145 @@ function bindImageFallbacks() {
     },
     true,
   );
+}
+
+function bindZoomableImages() {
+  if (document.body.dataset.zoomImagesBound === '1') return;
+  document.body.dataset.zoomImagesBound = '1';
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const enterDurationMs = 190;
+  const exitDurationMs = 160;
+  let isVisible = false;
+
+  const overlay = document.createElement('div');
+  overlay.className = 'fixed inset-0 z-[100] hidden items-center justify-center bg-black/80 p-4 sm:p-8';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-label', 'Visualizacao ampliada da imagem');
+
+  const zoomedImage = document.createElement('img');
+  zoomedImage.className = 'max-h-[92vh] max-w-[92vw] rounded-2xl object-contain shadow-2xl';
+  zoomedImage.alt = '';
+
+  overlay.appendChild(zoomedImage);
+  document.body.appendChild(overlay);
+
+  function animateOpen() {
+    if (prefersReducedMotion) {
+      return;
+    }
+
+    overlay.animate([
+      { opacity: 0 },
+      { opacity: 1 },
+    ], {
+      duration: enterDurationMs,
+      easing: 'ease-out',
+    });
+
+    zoomedImage.animate([
+      { transform: 'scale(0.96)', opacity: 0 },
+      { transform: 'scale(1)', opacity: 1 },
+    ], {
+      duration: enterDurationMs,
+      easing: 'ease-out',
+    });
+  }
+
+  function animateClose(onComplete) {
+    if (prefersReducedMotion) {
+      onComplete();
+      return;
+    }
+
+    overlay.style.pointerEvents = 'none';
+
+    const fade = overlay.animate([
+      { opacity: 1 },
+      { opacity: 0 },
+    ], {
+      duration: exitDurationMs,
+      easing: 'ease-in',
+      fill: 'forwards',
+    });
+
+    zoomedImage.animate([
+      { transform: 'scale(1)', opacity: 1 },
+      { transform: 'scale(0.97)', opacity: 0 },
+    ], {
+      duration: exitDurationMs,
+      easing: 'ease-in',
+      fill: 'forwards',
+    });
+
+    fade.addEventListener('finish', () => {
+      overlay.style.pointerEvents = '';
+      onComplete();
+    }, { once: true });
+  }
+
+  function resetOverlayState() {
+    zoomedImage.src = '';
+    zoomedImage.srcset = '';
+    zoomedImage.sizes = '';
+    zoomedImage.alt = '';
+    document.body.classList.remove('overflow-hidden');
+  }
+
+  function closeOverlay() {
+    if (!isVisible) {
+      return;
+    }
+
+    isVisible = false;
+
+    animateClose(() => {
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+      resetOverlayState();
+    });
+  }
+
+  function openOverlay(image) {
+    if (!(image instanceof HTMLImageElement)) {
+      return;
+    }
+
+    const resolvedSrc = image.currentSrc || image.src || '';
+    if (resolvedSrc === '') {
+      return;
+    }
+
+    zoomedImage.src = resolvedSrc;
+    zoomedImage.srcset = image.srcset || '';
+    zoomedImage.sizes = image.sizes || '';
+    zoomedImage.alt = image.alt || 'Imagem ampliada';
+
+    overlay.classList.remove('hidden');
+    overlay.classList.add('flex');
+    document.body.classList.add('overflow-hidden');
+    isVisible = true;
+    animateOpen();
+  }
+
+  document.addEventListener('click', (event) => {
+    const targetImage = event.target.closest('img[data-zoomable-image]');
+    if (targetImage instanceof HTMLImageElement) {
+      event.preventDefault();
+      openOverlay(targetImage);
+      return;
+    }
+
+    if (event.target === overlay || event.target === zoomedImage) {
+      event.preventDefault();
+      closeOverlay();
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && isVisible) {
+      closeOverlay();
+    }
+  });
 }
 
 function bindAlertActions() {

@@ -39,9 +39,10 @@
                                         <div class="flex items-start gap-2.5">
                                             <img
                                                 src="{{ $it['image'] ?? asset('images/todos.png') }}"
-                                                class="h-14 w-14 rounded-xl border border-gray-200 object-cover sm:h-20 sm:w-20"
+                                                class="h-14 w-14 rounded-xl border border-gray-200 object-cover sm:h-20 sm:w-20 cursor-zoom-in"
                                                 alt="{{ $it['name'] ?? 'Produto' }}"
                                                 loading="lazy"
+                                                data-zoomable-image
                                             >
                                             <div class="min-w-0 flex-1">
                                                 <div class="truncate text-sm font-semibold text-gray-900 sm:text-base">{{ $it['name'] }}</div>
