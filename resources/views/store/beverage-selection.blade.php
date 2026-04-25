@@ -4,9 +4,12 @@
         {{-- BARRA DE PIZZA SELECIONADA --}}
         <div class="bg-gradient-to-r from-red-800 to-orange-700 text-white">
             <div class="mx-auto max-w-2xl px-4 py-5 sm:px-6">
-                <a href="{{ url('/') }}" class="mb-3 inline-flex items-center gap-1.5 text-sm text-white/70 hover:text-white transition">
+                <a
+                    href="{{ $bebidas->isNotEmpty() ? url('/') : route('cart.index') }}"
+                    class="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-white/80 transition-colors duration-100 hover:text-white"
+                >
                     <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd"/></svg>
-                    Voltar ao cardápio
+                    {{ $bebidas->isNotEmpty() ? 'Voltar ao cardápio' : 'Voltar ao carrinho' }}
                 </a>
 
                 <div class="flex items-center gap-4">

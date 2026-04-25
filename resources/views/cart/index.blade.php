@@ -23,7 +23,7 @@
             @if(empty($cart['items']))
                 <div class="bg-white shadow-sm sm:rounded-lg p-5 text-gray-600">
                     Seu carrinho está vazio.
-                    <a href="{{ url('/') }}" class="text-indigo-600 hover:text-indigo-700 font-medium">Voltar à vitrine</a>.
+                    <a href="{{ url('/') }}" class="font-semibold text-gray-800 underline decoration-gray-300 underline-offset-2 transition-colors duration-100 hover:text-red-700 hover:decoration-red-300">Voltar à vitrine</a>.
                 </div>
             @else
                 <div class="rounded-[28px] bg-white p-4 shadow-sm ring-1 ring-gray-100 sm:rounded-3xl sm:p-5">
@@ -39,10 +39,9 @@
                                         <div class="flex items-start gap-2.5">
                                             <img
                                                 src="{{ $it['image'] ?? asset('images/todos.png') }}"
-                                                class="h-14 w-14 rounded-xl border border-gray-200 object-cover sm:h-20 sm:w-20 cursor-zoom-in"
+                                                class="h-14 w-14 rounded-xl border border-gray-200 object-cover sm:h-20 sm:w-20"
                                                 alt="{{ $it['name'] ?? 'Produto' }}"
                                                 loading="lazy"
-                                                data-zoomable-image
                                             >
                                             <div class="min-w-0 flex-1">
                                                 <div class="truncate text-sm font-semibold text-gray-900 sm:text-base">{{ $it['name'] }}</div>
@@ -94,7 +93,7 @@
                             {{-- Ações de lista --}}
                             <div class="mt-5 flex flex-col xs:flex-row xs:items-center gap-2">
                                 <a href="{{ url('/') }}"
-                                   class="w-full xs:w-auto inline-flex items-center justify-center text-sm font-semibold text-gray-500 transition hover:text-gray-800 focus:outline-none">
+                                   class="w-full xs:w-auto inline-flex items-center justify-center text-sm font-semibold text-gray-700 transition-colors duration-100 hover:text-red-700 focus:outline-none">
                                     ← Continuar comprando
                                 </a>
                             </div>

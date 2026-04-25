@@ -39,11 +39,10 @@
                                 src="{{ $promoProduct?->cover_url ?? asset('images/todos.png') }}"
                                 srcset="{{ $promoProduct?->cover_srcset ?? '' }}"
                                 sizes="(min-width: 640px) 220px, 180px"
-                                class="w-full aspect-square object-contain mix-blend-multiply drop-shadow-2xl cursor-zoom-in"
+                                class="w-full aspect-square object-contain mix-blend-multiply drop-shadow-2xl"
                                 alt="{{ $promoProduct?->name ?? 'Pizza destaque' }}"
                                 loading="eager"
                                 fetchpriority="high"
-                                data-zoomable-image
                             >
                         </div>
                     </div>
@@ -55,10 +54,9 @@
                                     src="{{ $promoBeverage->cover_url }}"
                                     srcset="{{ $promoBeverage->cover_srcset }}"
                                     sizes="(min-width: 640px) 104px, 84px"
-                                    class="w-full h-24 sm:h-34 object-cover cursor-zoom-in"
+                                    class="w-full h-24 sm:h-34 object-cover"
                                     alt="{{ $promoBeverage->name }}"
                                     loading="eager"
-                                    data-zoomable-image
                                 >
                                 <div class="bg-white px-2 py-1.5 text-center">
                                     <p class="text-[11px] font-bold text-gray-900 truncate">{{ $promoBeverage->name }}</p>
@@ -105,11 +103,10 @@
                             src="{{ $promoProduct?->cover_url ?? asset('images/todos.png') }}"
                             srcset="{{ $promoProduct?->cover_srcset ?? '' }}"
                             sizes="(min-width: 1024px) 280px, (min-width: 640px) 250px, 220px"
-                            class="w-full aspect-square object-contain mix-blend-multiply drop-shadow-2xl cursor-zoom-in"
+                            class="w-full aspect-square object-contain mix-blend-multiply drop-shadow-2xl"
                             alt="{{ $promoProduct?->name ?? 'Pizza destaque' }}"
                             loading="eager"
                             fetchpriority="high"
-                            data-zoomable-image
                         >
                     </div>
                 </div>
@@ -121,10 +118,9 @@
                                 src="{{ $promoBeverage->cover_url }}"
                                 srcset="{{ $promoBeverage->cover_srcset }}"
                                 sizes="(min-width: 1024px) 120px, (min-width: 640px) 110px, 90px"
-                                class="w-full h-28 sm:h-36 lg:h-40 object-cover cursor-zoom-in"
+                                class="w-full h-28 sm:h-36 lg:h-40 object-cover"
                                 alt="{{ $promoBeverage->name }}"
                                 loading="eager"
-                                data-zoomable-image
                             >
                             <div class="bg-white px-2 py-1.5 text-center">
                                 <p class="text-[11px] font-bold text-gray-900 truncate">{{ $promoBeverage->name }}</p>
@@ -160,11 +156,13 @@
                 </button>
             @endforeach
 
-            <button type="button" data-category-filter="bebidas"
-                class="categoria-btn bg-gray-100 px-3 py-1 rounded-full text-sm"
-                aria-pressed="false">
-                Bebidas
-            </button>
+            @if(isset($bebidas) && $bebidas->isNotEmpty())
+                <button type="button" data-category-filter="bebidas"
+                    class="categoria-btn bg-gray-100 px-3 py-1 rounded-full text-sm"
+                    aria-pressed="false">
+                    Bebidas
+                </button>
+            @endif
 
         </div>
 
@@ -238,9 +236,8 @@
                                                 srcset="{{ $item->cover_srcset }}"
                                                 sizes="96px"
                                                 alt="{{ $item->name }}"
-                                                class="w-24 h-24 object-cover rounded-lg cursor-zoom-in"
+                                                class="w-24 h-24 object-cover rounded-lg"
                                                 loading="lazy"
-                                                data-zoomable-image
                                             >
 
                                             <div class="flex-1 min-w-0">
@@ -336,9 +333,8 @@
                                                 srcset="{{ $item->cover_srcset ?? '' }}"
                                                 sizes="96px"
                                                 alt="{{ $item->name }}"
-                                                class="w-24 h-24 object-cover rounded-lg cursor-zoom-in"
+                                                class="w-24 h-24 object-cover rounded-lg"
                                                 loading="lazy"
-                                                data-zoomable-image
                                             >
 
                                             <div class="flex-1 min-w-0">
