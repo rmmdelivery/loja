@@ -1,5 +1,5 @@
 import { toMoneyBRL } from '../core/money';
-import { buildScopedSessionCacheKey, readSessionCache, writeSessionCache } from '../core/session-cache';
+import { buildScopedSessionCacheKey, readSessionCache, removeSessionCache, removeSessionCacheByPrefix, writeSessionCache } from '../core/session-cache';
 
 export function initCartPage() {
     const root = document.querySelector('[data-cart-page]');
@@ -58,13 +58,22 @@ export function initCartPage() {
     function setCurrentCartState(cart) {
         currentCartState = normalizeCartState(cart);
         root.setAttribute('data-cart-state', JSON.stringify(currentCartState));
+
+        if (Number(currentCartState.count || 0) <= 0) {
+            removeSessionCache(sharedCartCacheKey);
+        }
+
         persistCartSnapshot(false);
     }
 
     function persistCartSnapshot(includeScroll = true) {
-        writeSessionCache(sharedCartCacheKey, {
-            cartState: currentCartState,
-        });
+        if (Number(currentCartState.count || 0) > 0) {
+            writeSessionCache(sharedCartCacheKey, {
+                cartState: currentCartState,
+            });
+        } else {
+            removeSessionCache(sharedCartCacheKey);
+        }
 
         writeSessionCache(cartPageCacheKey, {
             cartState: currentCartState,
@@ -425,13 +434,15 @@ export function initCartPage() {
     }
 
     window.addEventListener('pagehide', () => {
-        persistCartSnapshot(true);
+        removeSessionCache(sharedCartCacheKey);
+        removeSessionCache(cartPageCacheKey);
+        removeSessionCacheByPrefix(['welcome:page:']);
     });
 
-    document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') {
-            persistCartSnapshot(true);
-        }
+    window.addEventListener('beforeunload', () => {
+        removeSessionCache(sharedCartCacheKey);
+        removeSessionCache(cartPageCacheKey);
+        removeSessionCacheByPrefix(['welcome:page:']);
     });
 
     window.addEventListener('scroll', syncSummaryShadow, { passive: true });

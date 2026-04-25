@@ -33,7 +33,7 @@
                     $hasBeverageInCart = $cartItems->contains(function ($item) {
                         $type = (string) ($item['type'] ?? '');
 
-                        return in_array($type, ['beverage', 'promotion_combo'], true);
+                        return $type === 'beverage';
                     });
                 @endphp
                 <div class="rounded-[28px] bg-white p-4 shadow-sm ring-1 ring-gray-100 sm:rounded-3xl sm:p-5">

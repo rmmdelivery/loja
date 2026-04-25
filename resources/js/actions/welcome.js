@@ -1,4 +1,4 @@
-import { buildScopedSessionCacheKey, readSessionCache, writeSessionCache } from '../core/session-cache';
+import { buildScopedSessionCacheKey, readSessionCache, removeSessionCache, removeSessionCacheByPrefix, writeSessionCache } from '../core/session-cache';
 
 export function initWelcomePage() {
   const root = document.querySelector('[data-welcome-page]');
@@ -18,6 +18,7 @@ export function initWelcomePage() {
   const addUrlTemplate = String(root.getAttribute('data-cart-add-url-template') || '');
   const updateUrlTemplate = String(root.getAttribute('data-cart-update-url-template') || '');
   const removeUrlTemplate = String(root.getAttribute('data-cart-remove-url-template') || '');
+  const addPromoComboUrl = String(root.getAttribute('data-cart-add-promo-combo-url') || '');
   const categoryButtons = Array.from(root.querySelectorAll('[data-category-filter]'));
   const productsList = root.querySelector('[data-products-list]');
   const welcomePageCacheKey = buildScopedSessionCacheKey('welcome:page', `${window.location.origin}${window.location.pathname}`);
@@ -60,7 +61,8 @@ export function initWelcomePage() {
   const modalSelectionSummary = modalRoot?.querySelector('[data-modal-selection-summary]') || null;
   const modalConfirm = modalRoot?.querySelector('[data-modal-confirm]') || null;
   const modalHint = modalRoot?.querySelector('[data-modal-hint]') || null;
-  const restoredCartState = normalizeCartState(cachedSharedCart?.cartState || cachedWelcomeView?.cartState || parseJsonValue(root.getAttribute('data-cart-state') || ''));
+  const serverCartState = parseJsonValue(root.getAttribute('data-cart-state') || '');
+  const restoredCartState = normalizeCartState(serverCartState || cachedSharedCart?.cartState || cachedWelcomeView?.cartState);
 
   let activeCategoryId = String(categoryButtons[0]?.getAttribute('data-category-filter') || 'all');
   let currentCartState = restoredCartState;
@@ -81,6 +83,10 @@ export function initWelcomePage() {
   let snapshotTimer = 0;
 
   root.setAttribute('data-cart-state', JSON.stringify(currentCartState));
+
+  if (Number(currentCartState.count || 0) <= 0) {
+    removeSessionCache(sharedCartCacheKey);
+  }
 
   function normalizeText(value) {
     return String(value || '')
@@ -386,11 +392,31 @@ export function initWelcomePage() {
     return response;
   }
 
+  async function persistPromotionComboAdd(qty = 1) {
+    if (!addPromoComboUrl) {
+      return null;
+    }
+
+    const response = await sendCartRequest(addPromoComboUrl, 'POST', { qty });
+
+    if (response?.cart) {
+      setCurrentCartState(response.cart);
+    }
+
+    return response;
+  }
+
   function setCurrentCartState(cart) {
     currentCartState = normalizeCartState(cart);
 
     root.setAttribute('data-cart-state', JSON.stringify(currentCartState));
-    persistSharedCartState();
+    if (Number(currentCartState.count || 0) <= 0) {
+      removeSessionCache(sharedCartCacheKey);
+      hydrateButtonsFromCart();
+    } else {
+      persistSharedCartState();
+    }
+
     scheduleWelcomeSnapshot();
   }
 
@@ -1112,6 +1138,7 @@ export function initWelcomePage() {
 
   window.addEventListener('pageshow', async () => {
     await applyCategoryFilterFromUrl();
+    hydrateButtonsFromCart();
     applyFilters();
   });
 
@@ -1126,15 +1153,14 @@ export function initWelcomePage() {
     });
   }
 
-  window.addEventListener('pagehide', () => {
-    persistWelcomeSnapshot(true);
-  });
+  function clearWelcomeNavigationCaches() {
+    removeSessionCache(welcomePageCacheKey);
+    removeSessionCache(sharedCartCacheKey);
+    removeSessionCacheByPrefix(['welcome:page:']);
+  }
 
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') {
-      persistWelcomeSnapshot(true);
-    }
-  });
+  window.addEventListener('beforeunload', clearWelcomeNavigationCaches);
+  window.addEventListener('pagehide', clearWelcomeNavigationCaches);
 
   if (modalRoot) {
     modalRoot.addEventListener('click', async (event) => {
@@ -1212,6 +1238,34 @@ export function initWelcomePage() {
   }
 
   root.addEventListener('click', async (event) => {
+    const promoComboButton = event.target.closest('[data-add-promo-combo]');
+    if (promoComboButton) {
+      event.preventDefault();
+
+      if (promoComboButton.dataset.pending === '1') {
+        return;
+      }
+
+      setButtonPending(promoComboButton, true);
+
+      try {
+        await persistPromotionComboAdd(1);
+        hydrateButtonsFromCart();
+        syncCartCount();
+      } catch (error) {
+        console.error(error);
+
+        const fallbackForm = promoComboButton.closest('form');
+        if (fallbackForm) {
+          fallbackForm.submit();
+        }
+      } finally {
+        setButtonPending(promoComboButton, false);
+      }
+
+      return;
+    }
+
     const addButton = event.target.closest('[data-add-to-cart]');
     if (addButton) {
       event.preventDefault();

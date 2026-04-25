@@ -62,3 +62,33 @@ export function removeSessionCache(key) {
         return false;
     }
 }
+
+export function removeSessionCacheByPrefix(prefixes) {
+    const normalizedPrefixes = Array.isArray(prefixes)
+        ? prefixes
+            .map((prefix) => String(prefix || '').trim())
+            .filter((prefix) => prefix !== '')
+        : [];
+
+    if (normalizedPrefixes.length === 0) {
+        return 0;
+    }
+
+    try {
+        const keysToRemove = [];
+
+        for (let index = 0; index < window.sessionStorage.length; index += 1) {
+            const key = String(window.sessionStorage.key(index) || '');
+            const shouldRemove = normalizedPrefixes.some((prefix) => key.startsWith(prefix));
+
+            if (shouldRemove) {
+                keysToRemove.push(key);
+            }
+        }
+
+        keysToRemove.forEach((key) => window.sessionStorage.removeItem(key));
+        return keysToRemove.length;
+    } catch {
+        return 0;
+    }
+}

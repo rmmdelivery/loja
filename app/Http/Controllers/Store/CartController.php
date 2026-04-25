@@ -117,7 +117,7 @@ class CartController extends Controller
         $comboImage = $product->cover_url;
         $comboSizeLabel = $this->resolvePromotionComboSizeLabel($promotion, $product, $beverage);
 
-        $this->cartService->addPromotionCombo(
+        $cart = $this->cartService->addPromotionCombo(
             (int) $promotion->id,
             $comboName,
             (float) $promotion->combo_price,
@@ -126,6 +126,13 @@ class CartController extends Controller
             (int) $product->id,
             $comboSizeLabel
         );
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'cart' => $cart,
+            ]);
+        }
 
         return redirect()->route('cart.index')->with('status', 'Combo promocional adicionado ao carrinho.');
     }

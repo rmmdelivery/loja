@@ -1,8 +1,22 @@
+import { buildScopedSessionCacheKey, removeSessionCache, removeSessionCacheByPrefix } from '../core/session-cache';
+
 export function initCheckoutCustomerPage() {
     const root = document.querySelector('[data-checkout-customer-page]');
     if (!root) {
         return;
     }
+
+    const checkoutAddressCacheKey = buildScopedSessionCacheKey('checkout:address', `${window.location.origin}${window.location.pathname}`);
+    const checkoutPageCacheKey = buildScopedSessionCacheKey('checkout:page', `${window.location.origin}${window.location.pathname}`);
+
+    const clearCheckoutAddressCaches = () => {
+        removeSessionCache(checkoutAddressCacheKey);
+        removeSessionCache(checkoutPageCacheKey);
+        removeSessionCacheByPrefix(['checkout:address:', 'checkout:page:']);
+    };
+
+    window.addEventListener('beforeunload', clearCheckoutAddressCaches);
+    window.addEventListener('pagehide', clearCheckoutAddressCaches);
 
     const fulfillmentForm = root.querySelector('[data-fulfillment-form]');
     if (fulfillmentForm) {
