@@ -380,38 +380,69 @@ class AdminProductService
 
     /**
      * @param array<string, mixed> $extras
-     * @param array<int, int|string> $submittedCatalogSubclassIds
+     * @param array<int, int|string> $submittedCatalogTargetIds
      */
-    private function syncAdditionals(array $extras, array $submittedCatalogSubclassIds, int $organizationId, int $unitId): void
+    private function syncAdditionals(array $extras, array $submittedCatalogTargetIds, int $organizationId, int $unitId): void
     {
-        $catalogSubclassIds = collect($submittedCatalogSubclassIds)
+        $catalogTargetIds = collect($submittedCatalogTargetIds)
             ->map(static fn($value): int => (int) $value)
             ->filter(static fn(int $value): bool => $value > 0)
             ->unique()
             ->values();
 
-        if ($catalogSubclassIds->isEmpty()) {
+        if ($catalogTargetIds->isEmpty()) {
             return;
         }
 
         $validSubclasses = CatalogSubclass::query()
             ->tenant($organizationId, $unitId)
-            ->whereIn('id', $catalogSubclassIds)
+            ->whereIn('id', $catalogTargetIds)
             ->get(['id', 'catalog_class_id']);
 
-        $subclassToClassMap = $validSubclasses
-            ->mapWithKeys(static fn(CatalogSubclass $subclass): array => [
-                (int) $subclass->id => (int) $subclass->catalog_class_id,
+        $targets = $validSubclasses
+            ->map(static fn(CatalogSubclass $subclass): array => [
+                'lookup_id' => (int) $subclass->id,
+                'catalog_class_id' => (int) $subclass->catalog_class_id,
+                'catalog_subclass_id' => (int) $subclass->id,
             ])
-            ->all();
+            ->keyBy('lookup_id');
 
-        foreach ($subclassToClassMap as $catalogSubclassId => $catalogClassId) {
-            $rows = $this->normalizeAdditionalRows($extras[(string) $catalogSubclassId] ?? $extras[$catalogSubclassId] ?? []);
+        $missingClassIds = $catalogTargetIds
+            ->reject(static fn(int $targetId): bool => $targets->has($targetId))
+            ->values();
 
-            ProductAdditional::query()
+        if ($missingClassIds->isNotEmpty()) {
+            $validClasses = CatalogClass::query()
                 ->tenant($organizationId, $unitId)
-                ->where('catalog_subclass_id', $catalogSubclassId)
-                ->delete();
+                ->whereIn('id', $missingClassIds)
+                ->get(['id']);
+
+            foreach ($validClasses as $catalogClass) {
+                $targets->put((int) $catalogClass->id, [
+                    'lookup_id' => (int) $catalogClass->id,
+                    'catalog_class_id' => (int) $catalogClass->id,
+                    'catalog_subclass_id' => null,
+                ]);
+            }
+        }
+
+        foreach ($targets->sortKeys() as $target) {
+            $lookupId = (int) $target['lookup_id'];
+            $catalogClassId = (int) $target['catalog_class_id'];
+            $catalogSubclassId = $target['catalog_subclass_id'];
+            $rows = $this->normalizeAdditionalRows($extras[(string) $lookupId] ?? $extras[$lookupId] ?? []);
+
+            $existingQuery = ProductAdditional::query()
+                ->tenant($organizationId, $unitId)
+                ->where('catalog_class_id', $catalogClassId);
+
+            if ($catalogSubclassId === null) {
+                $existingQuery->whereNull('catalog_subclass_id');
+            } else {
+                $existingQuery->where('catalog_subclass_id', $catalogSubclassId);
+            }
+
+            $existingQuery->delete();
 
             foreach ($rows as $index => $row) {
                 ProductAdditional::create([

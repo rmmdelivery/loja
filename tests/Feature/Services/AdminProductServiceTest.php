@@ -2,6 +2,7 @@
 
 use App\Models\Organization;
 use App\Models\CatalogClass;
+use App\Models\CatalogSubclass;
 use App\Models\Product;
 use App\Models\ProductAdditional;
 use App\Models\ProductSize;
@@ -143,6 +144,63 @@ it('persists additionals by catalog class during product creation', function () 
 
     expect(ProductAdditional::query()->count())->toBe(2)
         ->and(ProductAdditional::query()->orderBy('sort_order')->pluck('name')->all())->toBe(['Borda', 'Queijo extra']);
+});
+
+it('persists additionals by catalog subclass when provided', function () {
+    $service = app(AdminProductService::class);
+
+    $organization = Organization::create([
+        'name' => 'Org Adicionais Subclasse',
+        'slug' => 'org-adicionais-subclasse',
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $unit = Unit::create([
+        'organization_id' => $organization->id,
+        'name' => 'Centro',
+        'slug' => 'centro-subclasse',
+        'is_headquarters' => true,
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $catalogClass = CatalogClass::create([
+        'organization_id' => $organization->id,
+        'unit_id' => $unit->id,
+        'name' => 'Pizza Especial',
+        'slug' => 'pizza-especial',
+        'sort_order' => 10,
+        'active' => true,
+        'is_system' => false,
+    ]);
+
+    $catalogSubclass = CatalogSubclass::create([
+        'organization_id' => $organization->id,
+        'unit_id' => $unit->id,
+        'catalog_class_id' => $catalogClass->id,
+        'name' => 'Tradicionais',
+        'slug' => 'tradicionais',
+        'sort_order' => 10,
+        'active' => true,
+        'is_system' => false,
+    ]);
+
+    $service->storeAdditionals(
+        [
+            (string) $catalogSubclass->id => [
+                ['name' => 'Cheddar', 'price' => '6.50'],
+                ['name' => 'Catupiry', 'price' => '7.00'],
+            ],
+        ],
+        [$catalogSubclass->id],
+        $organization->id,
+        $unit->id,
+    );
+
+    expect(ProductAdditional::query()->count())->toBe(2)
+        ->and(ProductAdditional::query()->whereNull('catalog_subclass_id')->count())->toBe(0)
+        ->and(ProductAdditional::query()->distinct()->pluck('catalog_subclass_id')->all())->toBe([$catalogSubclass->id]);
 });
 
 it('persists dynamic pizza sizes with configuration metadata', function () {

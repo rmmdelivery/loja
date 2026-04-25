@@ -87,7 +87,7 @@
                 placeholder="Ex: bellamassa" />
             <p class="text-xs text-gray-500 mt-1">
                 Sua loja ficará em:<br>
-                <strong>bellamassa.ebdsystem.com.br</strong>
+                <strong><span class="text-red-600">{{ old('organization_slug') ?? 'bellamassa' }}</span>.ebdsystem.com.br</strong>
             </p>
             <x-input-error :messages="$errors->get('organization_slug')" class="mt-2" />
         </div>
