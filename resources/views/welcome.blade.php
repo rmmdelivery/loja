@@ -33,7 +33,7 @@
                 </h1>
 
                 <p class="mt-2 max-w-md text-sm sm:text-base text-white/75 leading-relaxed">
-                    {{ $promotion?->description ?? 'Pizza quentinha saindo do forno com bebida gelada.' }}
+                    {{ data_get($promotion, 'description', 'Pizza quentinha saindo do forno com bebida gelada.') }}
                 </p>
 
                 <div class="mt-4 flex items-end justify-center gap-3 sm:gap-4 lg:hidden">
@@ -77,7 +77,7 @@
                     @endif
                 </div>
 
-                @if($promotion?->combo_price)
+                @if(data_get($promotion, 'combo_price'))
                     <div class="mt-4 flex flex-wrap items-baseline gap-3">
                         @if(data_get($promotion, 'combo_compare_price'))
                             <span class="text-base text-white/50 line-through">
