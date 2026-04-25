@@ -4,9 +4,16 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterUserRequest;
+use App\Models\Organization;
+use App\Models\Unit;
 use App\Services\UserRegistrationWithOrganizationService;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class RegisteredUserController extends Controller
@@ -19,6 +26,45 @@ class RegisteredUserController extends Controller
     public function create(): View
     {
         return view('auth.register');
+    }
+
+    public function checkOrganizationSlugAvailability(Request $request): JsonResponse
+    {
+        $organizationSlug = Str::lower(trim((string) $request->query('organization_slug', '')));
+
+        $validator = Validator::make(
+            ['organization_slug' => $organizationSlug],
+            [
+                'organization_slug' => [
+                    'required',
+                    'string',
+                    'regex:/^[a-z0-9\-]+$/',
+                    'max:50',
+                    Rule::unique(Organization::class, 'slug'),
+                    Rule::unique(Unit::class, 'slug'),
+                ],
+            ],
+            [
+                'organization_slug.required' => 'Informe um slug para verificar.',
+                'organization_slug.regex' => 'Use apenas letras minúsculas, números e hífens.',
+                'organization_slug.unique' => 'Este slug já está em uso.',
+                'organization_slug.max' => 'O slug deve ter no máximo 50 caracteres.',
+            ]
+        );
+
+        if ($validator->fails()) {
+            return response()->json([
+                'available' => false,
+                'slug' => $organizationSlug,
+                'message' => (string) $validator->errors()->first('organization_slug'),
+            ]);
+        }
+
+        return response()->json([
+            'available' => true,
+            'slug' => $organizationSlug,
+            'message' => 'Slug disponível.',
+        ]);
     }
 
     /**

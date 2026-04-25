@@ -12,6 +12,9 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
+    Route::get('register/slug-availability', [RegisteredUserController::class, 'checkOrganizationSlugAvailability'])
+        ->name('register.slug-availability');
+
     Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');
 
