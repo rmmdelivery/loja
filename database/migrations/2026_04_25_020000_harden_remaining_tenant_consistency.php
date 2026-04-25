@@ -13,121 +13,107 @@ return new class extends Migration
             return;
         }
 
-        Schema::table('users', function (Blueprint $table): void {
-            $table->unique(['organization_id', 'unit_id', 'id'], 'users_tenant_id_unique');
+        // Pré-condições para FKs compostas (evita falha quando esta migration roda sem a 010000 aplicada).
+        $this->addUniqueIfMissing('units', ['organization_id', 'id'], 'units_org_id_id_unique');
+        $this->addUniqueIfMissing('products', ['organization_id', 'unit_id', 'id'], 'products_tenant_id_unique');
+
+        $this->addUniqueIfMissing('users', ['organization_id', 'unit_id', 'id'], 'users_tenant_id_unique');
+        $this->addForeignIfMissing('users', 'users_org_unit_consistency_fk', function (Blueprint $table): void {
             $table->foreign(['organization_id', 'unit_id'], 'users_org_unit_consistency_fk')
                 ->references(['organization_id', 'id'])
                 ->on('units')
                 ->cascadeOnDelete();
         });
 
-        Schema::table('addresses', function (Blueprint $table): void {
+        $this->addForeignIfMissing('addresses', 'addresses_org_unit_consistency_fk', function (Blueprint $table): void {
             $table->foreign(['organization_id', 'unit_id'], 'addresses_org_unit_consistency_fk')
                 ->references(['organization_id', 'id'])
                 ->on('units')
                 ->cascadeOnDelete();
-
+        });
+        $this->addForeignIfMissing('addresses', 'addresses_tenant_user_fk', function (Blueprint $table): void {
             $table->foreign(['organization_id', 'unit_id', 'user_id'], 'addresses_tenant_user_fk')
                 ->references(['organization_id', 'unit_id', 'id'])
                 ->on('users')
                 ->cascadeOnDelete();
         });
 
-        Schema::table('store_addresses', function (Blueprint $table): void {
+        $this->addForeignIfMissing('store_addresses', 'store_addresses_org_unit_consistency_fk', function (Blueprint $table): void {
             $table->foreign(['organization_id', 'unit_id'], 'store_addresses_org_unit_consistency_fk')
                 ->references(['organization_id', 'id'])
                 ->on('units')
                 ->cascadeOnDelete();
         });
 
-        Schema::table('delivery_zones', function (Blueprint $table): void {
+        $this->addForeignIfMissing('delivery_zones', 'delivery_zones_org_unit_consistency_fk', function (Blueprint $table): void {
             $table->foreign(['organization_id', 'unit_id'], 'delivery_zones_org_unit_consistency_fk')
                 ->references(['organization_id', 'id'])
                 ->on('units')
                 ->cascadeOnDelete();
         });
 
-        Schema::table('orders', function (Blueprint $table): void {
+        $this->addForeignIfMissing('orders', 'orders_tenant_user_fk', function (Blueprint $table): void {
             $table->foreign(['organization_id', 'unit_id', 'user_id'], 'orders_tenant_user_fk')
                 ->references(['organization_id', 'unit_id', 'id'])
                 ->on('users')
                 ->cascadeOnDelete();
         });
 
-        Schema::table('catalog_classes', function (Blueprint $table): void {
-            $table->unique(['organization_id', 'unit_id', 'id'], 'catalog_classes_tenant_id_unique');
+        $this->addUniqueIfMissing('catalog_classes', ['organization_id', 'unit_id', 'id'], 'catalog_classes_tenant_id_unique');
+        $this->addForeignIfMissing('catalog_classes', 'catalog_classes_org_unit_consistency_fk', function (Blueprint $table): void {
             $table->foreign(['organization_id', 'unit_id'], 'catalog_classes_org_unit_consistency_fk')
                 ->references(['organization_id', 'id'])
                 ->on('units')
                 ->cascadeOnDelete();
         });
 
-        Schema::table('catalog_subclasses', function (Blueprint $table): void {
-            $table->unique(['organization_id', 'unit_id', 'id'], 'catalog_subclasses_tenant_id_unique');
+        $this->addUniqueIfMissing('catalog_subclasses', ['organization_id', 'unit_id', 'id'], 'catalog_subclasses_tenant_id_unique');
+        $this->addForeignIfMissing('catalog_subclasses', 'catalog_subclasses_org_unit_consistency_fk', function (Blueprint $table): void {
             $table->foreign(['organization_id', 'unit_id'], 'catalog_subclasses_org_unit_consistency_fk')
                 ->references(['organization_id', 'id'])
                 ->on('units')
                 ->cascadeOnDelete();
-
+        });
+        $this->addForeignIfMissing('catalog_subclasses', 'catalog_subclasses_tenant_class_fk', function (Blueprint $table): void {
             $table->foreign(['organization_id', 'unit_id', 'catalog_class_id'], 'catalog_subclasses_tenant_class_fk')
                 ->references(['organization_id', 'unit_id', 'id'])
                 ->on('catalog_classes')
                 ->cascadeOnDelete();
         });
 
-        Schema::table('products', function (Blueprint $table): void {
-            $table->foreign(['organization_id', 'unit_id', 'catalog_class_id'], 'products_tenant_class_fk')
-                ->references(['organization_id', 'unit_id', 'id'])
-                ->on('catalog_classes')
-                ->nullOnDelete();
-
-            $table->foreign(['organization_id', 'unit_id', 'catalog_subclass_id'], 'products_tenant_subclass_fk')
-                ->references(['organization_id', 'unit_id', 'id'])
-                ->on('catalog_subclasses')
-                ->nullOnDelete();
-        });
-
-        Schema::table('product_price', function (Blueprint $table): void {
-            $table->unique(['organization_id', 'unit_id', 'id'], 'product_price_tenant_id_unique');
+        $this->addUniqueIfMissing('product_price', ['organization_id', 'unit_id', 'id'], 'product_price_tenant_id_unique');
+        $this->addForeignIfMissing('product_price', 'product_price_org_unit_consistency_fk', function (Blueprint $table): void {
             $table->foreign(['organization_id', 'unit_id'], 'product_price_org_unit_consistency_fk')
                 ->references(['organization_id', 'id'])
                 ->on('units')
                 ->cascadeOnDelete();
-
+        });
+        $this->addForeignIfMissing('product_price', 'product_price_tenant_product_fk', function (Blueprint $table): void {
             $table->foreign(['organization_id', 'unit_id', 'product_id'], 'product_price_tenant_product_fk')
                 ->references(['organization_id', 'unit_id', 'id'])
                 ->on('products')
                 ->cascadeOnDelete();
         });
 
-        Schema::table('product_additionals', function (Blueprint $table): void {
+        $this->addForeignIfMissing('product_additionals', 'product_additionals_org_unit_consistency_fk', function (Blueprint $table): void {
             $table->foreign(['organization_id', 'unit_id'], 'product_additionals_org_unit_consistency_fk')
                 ->references(['organization_id', 'id'])
                 ->on('units')
                 ->cascadeOnDelete();
-
+        });
+        $this->addForeignIfMissing('product_additionals', 'product_additionals_tenant_class_fk', function (Blueprint $table): void {
             $table->foreign(['organization_id', 'unit_id', 'catalog_class_id'], 'product_additionals_tenant_class_fk')
                 ->references(['organization_id', 'unit_id', 'id'])
                 ->on('catalog_classes')
                 ->cascadeOnDelete();
-
-            $table->foreign(['organization_id', 'unit_id', 'catalog_subclass_id'], 'product_additionals_tenant_subclass_fk')
-                ->references(['organization_id', 'unit_id', 'id'])
-                ->on('catalog_subclasses')
-                ->nullOnDelete();
         });
 
-        Schema::table('pizza_size_templates', function (Blueprint $table): void {
-            $table->unique(['organization_id', 'unit_id', 'id'], 'pizza_size_templates_tenant_id_unique');
+        $this->addUniqueIfMissing('pizza_size_templates', ['organization_id', 'unit_id', 'id'], 'pizza_size_templates_tenant_id_unique');
+        $this->addForeignIfMissing('pizza_size_templates', 'pizza_size_templates_org_unit_consistency_fk', function (Blueprint $table): void {
             $table->foreign(['organization_id', 'unit_id'], 'pizza_size_templates_org_unit_consistency_fk')
                 ->references(['organization_id', 'id'])
                 ->on('units')
                 ->cascadeOnDelete();
-
-            $table->foreign(['organization_id', 'unit_id', 'catalog_class_id'], 'pizza_size_templates_tenant_class_fk')
-                ->references(['organization_id', 'unit_id', 'id'])
-                ->on('catalog_classes')
-                ->nullOnDelete();
         });
     }
 
@@ -137,60 +123,123 @@ return new class extends Migration
             return;
         }
 
-        Schema::table('pizza_size_templates', function (Blueprint $table): void {
-            $table->dropForeign('pizza_size_templates_tenant_class_fk');
-            $table->dropForeign('pizza_size_templates_org_unit_consistency_fk');
-            $table->dropUnique('pizza_size_templates_tenant_id_unique');
-        });
+        $this->dropForeignIfExists('pizza_size_templates', 'pizza_size_templates_org_unit_consistency_fk');
+        $this->dropUniqueIfExists('pizza_size_templates', 'pizza_size_templates_tenant_id_unique');
 
-        Schema::table('product_additionals', function (Blueprint $table): void {
-            $table->dropForeign('product_additionals_tenant_subclass_fk');
-            $table->dropForeign('product_additionals_tenant_class_fk');
-            $table->dropForeign('product_additionals_org_unit_consistency_fk');
-        });
+        $this->dropForeignIfExists('product_additionals', 'product_additionals_tenant_class_fk');
+        $this->dropForeignIfExists('product_additionals', 'product_additionals_org_unit_consistency_fk');
 
-        Schema::table('product_price', function (Blueprint $table): void {
-            $table->dropForeign('product_price_tenant_product_fk');
-            $table->dropForeign('product_price_org_unit_consistency_fk');
-            $table->dropUnique('product_price_tenant_id_unique');
-        });
+        $this->dropForeignIfExists('product_price', 'product_price_tenant_product_fk');
+        $this->dropForeignIfExists('product_price', 'product_price_org_unit_consistency_fk');
+        $this->dropUniqueIfExists('product_price', 'product_price_tenant_id_unique');
 
-        Schema::table('products', function (Blueprint $table): void {
-            $table->dropForeign('products_tenant_subclass_fk');
-            $table->dropForeign('products_tenant_class_fk');
-        });
+        $this->dropForeignIfExists('catalog_subclasses', 'catalog_subclasses_tenant_class_fk');
+        $this->dropForeignIfExists('catalog_subclasses', 'catalog_subclasses_org_unit_consistency_fk');
+        $this->dropUniqueIfExists('catalog_subclasses', 'catalog_subclasses_tenant_id_unique');
 
-        Schema::table('catalog_subclasses', function (Blueprint $table): void {
-            $table->dropForeign('catalog_subclasses_tenant_class_fk');
-            $table->dropForeign('catalog_subclasses_org_unit_consistency_fk');
-            $table->dropUnique('catalog_subclasses_tenant_id_unique');
-        });
+        $this->dropForeignIfExists('catalog_classes', 'catalog_classes_org_unit_consistency_fk');
+        $this->dropUniqueIfExists('catalog_classes', 'catalog_classes_tenant_id_unique');
 
-        Schema::table('catalog_classes', function (Blueprint $table): void {
-            $table->dropForeign('catalog_classes_org_unit_consistency_fk');
-            $table->dropUnique('catalog_classes_tenant_id_unique');
-        });
+        $this->dropForeignIfExists('orders', 'orders_tenant_user_fk');
+        $this->dropForeignIfExists('delivery_zones', 'delivery_zones_org_unit_consistency_fk');
+        $this->dropForeignIfExists('store_addresses', 'store_addresses_org_unit_consistency_fk');
+        $this->dropForeignIfExists('addresses', 'addresses_tenant_user_fk');
+        $this->dropForeignIfExists('addresses', 'addresses_org_unit_consistency_fk');
+        $this->dropForeignIfExists('users', 'users_org_unit_consistency_fk');
+        $this->dropUniqueIfExists('users', 'users_tenant_id_unique');
+    }
 
-        Schema::table('orders', function (Blueprint $table): void {
-            $table->dropForeign('orders_tenant_user_fk');
-        });
+    private function addUniqueIfMissing(string $tableName, array $columns, string $indexName): void
+    {
+        if ($this->indexExists($tableName, $indexName)) {
+            return;
+        }
 
-        Schema::table('delivery_zones', function (Blueprint $table): void {
-            $table->dropForeign('delivery_zones_org_unit_consistency_fk');
+        Schema::table($tableName, function (Blueprint $table) use ($columns, $indexName): void {
+            $table->unique($columns, $indexName);
         });
+    }
 
-        Schema::table('store_addresses', function (Blueprint $table): void {
-            $table->dropForeign('store_addresses_org_unit_consistency_fk');
-        });
+    private function addForeignIfMissing(string $tableName, string $constraintName, \Closure $definition): void
+    {
+        if ($this->foreignKeyExists($tableName, $constraintName)) {
+            return;
+        }
 
-        Schema::table('addresses', function (Blueprint $table): void {
-            $table->dropForeign('addresses_tenant_user_fk');
-            $table->dropForeign('addresses_org_unit_consistency_fk');
+        Schema::table($tableName, function (Blueprint $table) use ($definition): void {
+            $definition($table);
         });
+    }
 
-        Schema::table('users', function (Blueprint $table): void {
-            $table->dropForeign('users_org_unit_consistency_fk');
-            $table->dropUnique('users_tenant_id_unique');
+    private function dropForeignIfExists(string $tableName, string $constraintName): void
+    {
+        if (! $this->foreignKeyExists($tableName, $constraintName)) {
+            return;
+        }
+
+        Schema::table($tableName, function (Blueprint $table) use ($constraintName): void {
+            $table->dropForeign($constraintName);
         });
+    }
+
+    private function dropUniqueIfExists(string $tableName, string $indexName): void
+    {
+        if (! $this->indexExists($tableName, $indexName)) {
+            return;
+        }
+
+        Schema::table($tableName, function (Blueprint $table) use ($indexName): void {
+            $table->dropUnique($indexName);
+        });
+    }
+
+    private function indexExists(string $tableName, string $indexName): bool
+    {
+        $driver = DB::getDriverName();
+
+        if ($driver === 'mysql') {
+            $result = DB::selectOne(
+                'SELECT 1 FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = ? AND index_name = ? LIMIT 1',
+                [$tableName, $indexName]
+            );
+
+            return $result !== null;
+        }
+
+        if ($driver === 'pgsql') {
+            $result = DB::selectOne(
+                'SELECT 1 FROM pg_indexes WHERE schemaname = current_schema() AND tablename = ? AND indexname = ? LIMIT 1',
+                [$tableName, $indexName]
+            );
+
+            return $result !== null;
+        }
+
+        return false;
+    }
+
+    private function foreignKeyExists(string $tableName, string $constraintName): bool
+    {
+        $driver = DB::getDriverName();
+
+        if ($driver === 'mysql') {
+            $result = DB::selectOne(
+                'SELECT 1 FROM information_schema.table_constraints WHERE constraint_schema = DATABASE() AND table_name = ? AND constraint_name = ? AND constraint_type = ? LIMIT 1',
+                [$tableName, $constraintName, 'FOREIGN KEY']
+            );
+
+            return $result !== null;
+        }
+
+        if ($driver === 'pgsql') {
+            $result = DB::selectOne(
+                'SELECT 1 FROM information_schema.table_constraints WHERE table_schema = current_schema() AND table_name = ? AND constraint_name = ? AND constraint_type = ? LIMIT 1',
+                [$tableName, $constraintName, 'FOREIGN KEY']
+            );
+
+            return $result !== null;
+        }
+
+        return false;
     }
 };
