@@ -175,30 +175,6 @@ export function initCartPage() {
         summaryPanel.classList.toggle('shadow-sm', window.scrollY <= 12);
     }
 
-    function shouldUseHistoryBack() {
-        if (window.history.length <= 1) {
-            return false;
-        }
-
-        const referrer = document.referrer;
-        if (!referrer) {
-            return false;
-        }
-
-        try {
-            const currentUrl = new URL(window.location.href);
-            const referrerUrl = new URL(referrer);
-
-            if (referrerUrl.origin !== currentUrl.origin) {
-                return false;
-            }
-
-            return referrerUrl.pathname !== currentUrl.pathname;
-        } catch {
-            return false;
-        }
-    }
-
     function shouldUseHistoryBackToHome() {
         if (window.history.length <= 1) {
             return false;
@@ -249,6 +225,7 @@ export function initCartPage() {
             link.addEventListener('touchstart', prefetchHomeIfNeeded, { once: true, passive: true });
 
             link.addEventListener('click', (event) => {
+                event.preventDefault();
                 persistCartSnapshot(true);
 
                 try {
@@ -257,12 +234,7 @@ export function initCartPage() {
                     // Ignora falha de storage e segue com navegacao normal.
                 }
 
-                if (!shouldUseHistoryBack()) {
-                    return;
-                }
-
-                event.preventDefault();
-                window.history.back();
+                window.location.assign(homeUrl);
             });
         });
 

@@ -17,8 +17,8 @@
     <div class="pointer-events-none absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-red-400/10 blur-2xl -z-10"></div>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 lg:py-9">
-        <div class="flex flex-col lg:flex-row lg:items-center gap-5 lg:gap-12">
-            <div class="flex-1 min-w-0 order-1">
+        <div class="mx-auto flex max-w-5xl flex-col gap-5 lg:grid lg:grid-cols-[minmax(32rem,40rem)_minmax(18rem,24rem)] lg:justify-center lg:items-center lg:gap-8 xl:grid-cols-[minmax(34rem,42rem)_minmax(19rem,25rem)] xl:gap-10">
+            <div class="min-w-0 order-1 lg:w-full lg:max-w-[40rem] xl:max-w-[42rem]">
                 <div class="flex flex-col items-start gap-1 text-xs font-semibold uppercase tracking-widest text-yellow-300">
                     <span class="flex items-center gap-1">🔥 Promoção do dia</span>
                     <span class="flex items-center gap-1 text-yellow-300/65">⭐ Mais pedida hoje</span>
@@ -107,7 +107,7 @@
                 </div>
             </div>
 
-            <div class="hidden lg:flex order-2 flex-shrink-0 items-end justify-center lg:justify-end gap-3 lg:gap-4">
+            <div class="hidden lg:flex order-2 w-full flex-shrink-0 items-end justify-start gap-3 lg:max-w-[24rem] lg:gap-4 xl:max-w-[25rem]">
                 <div class="relative z-10">
                     <div class="w-[220px] sm:w-[250px] lg:w-[280px]">
                         <img

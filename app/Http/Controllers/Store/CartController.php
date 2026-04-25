@@ -22,11 +22,12 @@ class CartController extends Controller
 {
     public function __construct(private readonly CartService $cartService) {}
 
-    public function index()
+    public function index(TenantContext $tenantContext)
     {
         $cart = $this->cartService->getCart();
+        $homeUrl = $this->resolveTenantHomeUrl($tenantContext) ?? url('/');
 
-        return view('cart.index', compact('cart'));
+        return view('cart.index', compact('cart', 'homeUrl'));
     }
 
     public function add(AddCartItemRequest $request, string $produto, TenantContext $tenantContext)
@@ -330,9 +331,7 @@ class CartController extends Controller
             ? config('tenancy.ports.production')
             : config('tenancy.ports.development');
         $portSuffix = ! empty($port) ? ":{$port}" : '';
-        $path = (string) route('home', [], false);
-
-        return "{$scheme}://{$unitSlug}.{$baseDomain}{$portSuffix}{$path}";
+        return "{$scheme}://{$unitSlug}.{$baseDomain}{$portSuffix}";
     }
 
     private function isCartLineKey(string $produto): bool

@@ -3,7 +3,6 @@
         <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
             <div class="min-w-0">
                 <h2 class="truncate font-semibold text-lg sm:text-xl text-gray-800 leading-tight">Produtos</h2>
-                <h6 class="mt-0.5 text-[10px] sm:text-xs text-gray-500">resources\views\adm\produtos\index.blade.php</h6>
             </div>
 
             <div class="w-full sm:w-auto">
