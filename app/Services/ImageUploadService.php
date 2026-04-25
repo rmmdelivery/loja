@@ -169,9 +169,7 @@ class ImageUploadService
         $srcX = (int) floor(($sourceWidth - $cropSize) / 2);
         $srcY = (int) floor(($sourceHeight - $cropSize) / 2);
 
-        $canvas = imagecreatetruecolor($size, $size);
-        imagealphablending($canvas, true);
-        imagesavealpha($canvas, true);
+        $canvas = $this->createTransparentCanvas($size, $size);
 
         imagecopyresampled(
             $canvas,
@@ -327,9 +325,7 @@ class ImageUploadService
             $canvas = $source;
 
             if ($variantSize !== $sourceSize) {
-                $canvas = imagecreatetruecolor($variantSize, $variantSize);
-                imagealphablending($canvas, true);
-                imagesavealpha($canvas, true);
+                $canvas = $this->createTransparentCanvas($variantSize, $variantSize);
                 imagecopyresampled($canvas, $source, 0, 0, 0, 0, $variantSize, $variantSize, $sourceSize, $sourceSize);
             }
 
@@ -368,5 +364,17 @@ class ImageUploadService
         } while (true);
 
         return $binary;
+    }
+
+    private function createTransparentCanvas(int $width, int $height): \GdImage
+    {
+        $canvas = imagecreatetruecolor($width, $height);
+        imagealphablending($canvas, false);
+        imagesavealpha($canvas, true);
+
+        $transparent = imagecolorallocatealpha($canvas, 0, 0, 0, 127);
+        imagefilledrectangle($canvas, 0, 0, $width, $height, $transparent);
+
+        return $canvas;
     }
 }
