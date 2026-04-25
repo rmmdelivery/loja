@@ -13,6 +13,9 @@ export function initCartPage() {
     const mobileTotalElements = Array.from(root.querySelectorAll('[data-mobile-cart-total]'));
     const checkoutButtons = Array.from(root.querySelectorAll('[data-cart-checkout-button], [data-mobile-cart-checkout-button]'));
     const summaryPanel = root.querySelector('[data-summary-panel]');
+    const homeUrl = String(root.getAttribute('data-home-url') || '/');
+    const continueShoppingLinks = Array.from(root.querySelectorAll('[data-continue-shopping-link]'));
+    let homePrefetched = false;
 
     function readCount() {
         return Array.from(root.querySelectorAll('.qty-input')).reduce((sum, input) => {
@@ -73,6 +76,72 @@ export function initCartPage() {
 
         summaryPanel.classList.toggle('shadow-xl', window.scrollY > 12);
         summaryPanel.classList.toggle('shadow-sm', window.scrollY <= 12);
+    }
+
+    function shouldUseHistoryBack() {
+        if (window.history.length <= 1) {
+            return false;
+        }
+
+        const referrer = document.referrer;
+        if (!referrer) {
+            return false;
+        }
+
+        try {
+            const currentUrl = new URL(window.location.href);
+            const referrerUrl = new URL(referrer);
+
+            if (referrerUrl.origin !== currentUrl.origin) {
+                return false;
+            }
+
+            return referrerUrl.pathname !== currentUrl.pathname;
+        } catch {
+            return false;
+        }
+    }
+
+    function prefetchHomeIfNeeded() {
+        if (homePrefetched || homeUrl === '') {
+            return;
+        }
+
+        homePrefetched = true;
+
+        const prefetch = document.createElement('link');
+        prefetch.rel = 'prefetch';
+        prefetch.as = 'document';
+        prefetch.href = homeUrl;
+        document.head.appendChild(prefetch);
+    }
+
+    function bindContinueShoppingNavigation() {
+        if (continueShoppingLinks.length === 0) {
+            return;
+        }
+
+        continueShoppingLinks.forEach((link) => {
+            link.addEventListener('pointerenter', prefetchHomeIfNeeded, { once: true });
+            link.addEventListener('focus', prefetchHomeIfNeeded, { once: true });
+            link.addEventListener('touchstart', prefetchHomeIfNeeded, { once: true, passive: true });
+
+            link.addEventListener('click', (event) => {
+                if (!shouldUseHistoryBack()) {
+                    return;
+                }
+
+                event.preventDefault();
+                window.history.back();
+            });
+        });
+
+        if ('requestIdleCallback' in window) {
+            window.requestIdleCallback(prefetchHomeIfNeeded, { timeout: 1500 });
+            return;
+        }
+
+        window.setTimeout(prefetchHomeIfNeeded, 500);
     }
 
     async function updateQty(row, newQty) {
@@ -145,5 +214,6 @@ export function initCartPage() {
 
     recalcSubtotal();
     syncSummaryShadow();
+    bindContinueShoppingNavigation();
     window.addEventListener('scroll', syncSummaryShadow, { passive: true });
 }

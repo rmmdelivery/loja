@@ -11,6 +11,7 @@
     <div
         class="py-4 pb-28 sm:pb-6"
         data-cart-page
+        data-home-url="{{ url('/') }}"
         data-update-url-template="{{ route('cart.update', ['produto' => '__ID__']) }}"
     >
         <div class="mx-auto w-full max-w-6xl px-3 sm:px-6 lg:px-8">
@@ -23,7 +24,7 @@
             @if(empty($cart['items']))
                 <div class="bg-white shadow-sm sm:rounded-lg p-5 text-gray-600">
                     Seu carrinho está vazio.
-                    <a href="{{ url('/') }}" class="font-semibold text-gray-800 underline decoration-gray-300 underline-offset-2 transition-colors duration-100 hover:text-red-700 hover:decoration-red-300">Voltar à vitrine</a>.
+                    <a href="{{ url('/') }}" data-continue-shopping-link class="font-semibold text-gray-800 underline decoration-gray-300 underline-offset-2 transition-colors duration-100 hover:text-red-700 hover:decoration-red-300">Voltar à vitrine</a>.
                 </div>
             @else
                 <div class="rounded-[28px] bg-white p-4 shadow-sm ring-1 ring-gray-100 sm:rounded-3xl sm:p-5">
@@ -92,7 +93,7 @@
 
                             {{-- Ações de lista --}}
                             <div class="mt-5 flex flex-col xs:flex-row xs:items-center gap-2">
-                                <a href="{{ url('/') }}"
+                                <a href="{{ url('/') }}" data-continue-shopping-link
                                    class="w-full xs:w-auto inline-flex items-center justify-center text-sm font-semibold text-gray-700 transition-colors duration-100 hover:text-red-700 focus:outline-none">
                                     ← Continuar comprando
                                 </a>
