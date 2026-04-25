@@ -85,8 +85,16 @@ class CartController extends Controller
             ->where('promotion_date', now()->toDateString())
             ->where('active', true)
             ->with([
-                'products' => fn($q) => $q->tenant($tenantContext->organizationId(), $tenantContext->unitId())->where('active', true),
-                'beverages' => fn($q) => $q->tenant($tenantContext->organizationId(), $tenantContext->unitId())->where('active', true),
+                'products' => fn($q) => $q
+                    ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+                    ->wherePivot('organization_id', $tenantContext->organizationId())
+                    ->wherePivot('unit_id', $tenantContext->unitId())
+                    ->where('active', true),
+                'beverages' => fn($q) => $q
+                    ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+                    ->wherePivot('organization_id', $tenantContext->organizationId())
+                    ->wherePivot('unit_id', $tenantContext->unitId())
+                    ->where('active', true),
             ])
             ->first();
 

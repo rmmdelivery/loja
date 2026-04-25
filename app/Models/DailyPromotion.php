@@ -31,16 +31,12 @@ class DailyPromotion extends Model
     public function products(): BelongsToMany
     {
         return $this->belongsToMany(Product::class, 'daily_promotion_product')
-            ->withPivot(['organization_id', 'unit_id'])
-            ->wherePivot('organization_id', $this->organization_id)
-            ->wherePivot('unit_id', $this->unit_id);
+            ->withPivot(['organization_id', 'unit_id']);
     }
 
     public function beverages(): BelongsToMany
     {
         return $this->belongsToMany(Beverage::class, 'daily_promotion_beverage')
-            ->withPivot(['organization_id', 'unit_id'])
-            ->wherePivot('organization_id', $this->organization_id)
-            ->wherePivot('unit_id', $this->unit_id);
+            ->withPivot(['organization_id', 'unit_id']);
     }
 }

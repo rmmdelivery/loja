@@ -57,10 +57,14 @@ class CheckoutController extends Controller
             ->with([
                 'products' => fn($q) => $q
                     ->tenant($this->tenantContext->organizationId(), $this->tenantContext->unitId())
-                    ->where('active', true),
+                    ->where('active', true)
+                    ->wherePivot('organization_id', $this->tenantContext->organizationId())
+                    ->wherePivot('unit_id', $this->tenantContext->unitId()),
                 'beverages' => fn($q) => $q
                     ->tenant($this->tenantContext->organizationId(), $this->tenantContext->unitId())
-                    ->where('active', true),
+                    ->where('active', true)
+                    ->wherePivot('organization_id', $this->tenantContext->organizationId())
+                    ->wherePivot('unit_id', $this->tenantContext->unitId()),
             ])
             ->first();
 
@@ -116,10 +120,14 @@ class CheckoutController extends Controller
             ->with([
                 'products' => fn($q) => $q
                     ->tenant($this->tenantContext->organizationId(), $this->tenantContext->unitId())
-                    ->where('active', true),
+                    ->where('active', true)
+                    ->wherePivot('organization_id', $this->tenantContext->organizationId())
+                    ->wherePivot('unit_id', $this->tenantContext->unitId()),
                 'beverages' => fn($q) => $q
                     ->tenant($this->tenantContext->organizationId(), $this->tenantContext->unitId())
-                    ->where('active', true),
+                    ->where('active', true)
+                    ->wherePivot('organization_id', $this->tenantContext->organizationId())
+                    ->wherePivot('unit_id', $this->tenantContext->unitId()),
             ])
             ->first();
 

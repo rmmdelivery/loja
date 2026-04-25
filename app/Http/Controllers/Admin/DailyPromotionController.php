@@ -66,8 +66,14 @@ class DailyPromotionController extends Controller
             ->unique('slug')
             ->values();
 
-        $selectedProductId = $promotion->products()->value('products.id');
-        $selectedBeverageId = $promotion->beverages()->value('beverages.id');
+        $selectedProductId = $promotion->products()
+            ->wherePivot('organization_id', $tenantContext->organizationId())
+            ->wherePivot('unit_id', $tenantContext->unitId())
+            ->value('products.id');
+        $selectedBeverageId = $promotion->beverages()
+            ->wherePivot('organization_id', $tenantContext->organizationId())
+            ->wherePivot('unit_id', $tenantContext->unitId())
+            ->value('beverages.id');
         $selectedProductPriceSlug = old('product_price_slug');
 
         return view('adm.promocoes.edit', compact(

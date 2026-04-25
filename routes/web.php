@@ -236,27 +236,34 @@ Route::get('/', function (TenantContext $tenantContext, CartService $cartService
         ->with([
             'products' => fn($query) => $query
                 ->tenant($organizationId, $unitId)
-                ->where('active', true),
+                ->wherePivot('organization_id', $organizationId)
+                ->wherePivot('unit_id', $unitId)
+                ->where('active', true)
+                ->with([
+                    'sizes' => fn($sizeQuery) => $sizeQuery
+                        ->where('active', true)
+                        ->orderBy('sort_order')
+                        ->orderBy('id'),
+                ]),
             'beverages' => fn($query) => $query
                 ->tenant($organizationId, $unitId)
+                ->wherePivot('organization_id', $organizationId)
+                ->wherePivot('unit_id', $unitId)
                 ->where('active', true),
         ])
         ->first();
 
-    $promoProduct = $produtos->firstWhere('id', $promotion?->products?->first()?->id);
+    $promoProduct = $promotion?->products?->first();
     $promoBeverage = $promotion?->beverages?->first();
     $promoProductPriceSlug = null;
 
     if ($promotion?->combo_compare_price !== null && $promoProduct && $promoBeverage) {
-        $promoProductFromCatalog = $produtos->firstWhere('id', $promoProduct->id);
         $targetProductPrice = (float) $promotion->combo_compare_price - (float) $promoBeverage->price;
 
-        if ($promoProductFromCatalog) {
-            $matchedSize = $promoProductFromCatalog->sizes
-                ->first(static fn($size) => abs((float) $size->price - $targetProductPrice) < 0.01);
+        $matchedSize = $promoProduct->sizes
+            ->first(static fn($size) => abs((float) $size->price - $targetProductPrice) < 0.01);
 
-            $promoProductPriceSlug = $matchedSize?->slug;
-        }
+        $promoProductPriceSlug = $matchedSize?->slug;
     }
 
     return view('welcome', compact('produtos', 'categorias', 'bebidas', 'feedSections', 'productAdditionalsByClass', 'promotion', 'promoProduct', 'promoBeverage', 'promoProductPriceSlug', 'welcomeCart'));
@@ -428,27 +435,34 @@ Route::get('/welcome', function (TenantContext $tenantContext, CartService $cart
         ->with([
             'products' => fn($query) => $query
                 ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
-                ->where('active', true),
+                ->wherePivot('organization_id', $tenantContext->organizationId())
+                ->wherePivot('unit_id', $tenantContext->unitId())
+                ->where('active', true)
+                ->with([
+                    'sizes' => fn($sizeQuery) => $sizeQuery
+                        ->where('active', true)
+                        ->orderBy('sort_order')
+                        ->orderBy('id'),
+                ]),
             'beverages' => fn($query) => $query
                 ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+                ->wherePivot('organization_id', $tenantContext->organizationId())
+                ->wherePivot('unit_id', $tenantContext->unitId())
                 ->where('active', true),
         ])
         ->first();
 
-    $promoProduct = $produtos->firstWhere('id', $promotion?->products?->first()?->id);
+    $promoProduct = $promotion?->products?->first();
     $promoBeverage = $promotion?->beverages?->first();
     $promoProductPriceSlug = null;
 
     if ($promotion?->combo_compare_price !== null && $promoProduct && $promoBeverage) {
-        $promoProductFromCatalog = $produtos->firstWhere('id', $promoProduct->id);
         $targetProductPrice = (float) $promotion->combo_compare_price - (float) $promoBeverage->price;
 
-        if ($promoProductFromCatalog) {
-            $matchedSize = $promoProductFromCatalog->sizes
-                ->first(static fn($size) => abs((float) $size->price - $targetProductPrice) < 0.01);
+        $matchedSize = $promoProduct->sizes
+            ->first(static fn($size) => abs((float) $size->price - $targetProductPrice) < 0.01);
 
-            $promoProductPriceSlug = $matchedSize?->slug;
-        }
+        $promoProductPriceSlug = $matchedSize?->slug;
     }
 
     return view('welcome', compact('produtos', 'categorias', 'bebidas', 'feedSections', 'productAdditionalsByClass', 'promotion', 'promoProduct', 'promoBeverage', 'promoProductPriceSlug', 'welcomeCart'));
