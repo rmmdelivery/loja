@@ -37,6 +37,8 @@
                         <div class="w-[180px] sm:w-[220px]">
                             <img
                                 src="{{ $promoProduct?->cover_url ?? asset('images/todos.png') }}"
+                                srcset="{{ $promoProduct?->cover_srcset ?? '' }}"
+                                sizes="(min-width: 640px) 220px, 180px"
                                 class="w-full aspect-square object-contain mix-blend-multiply drop-shadow-2xl"
                                 alt="{{ $promoProduct?->name ?? 'Pizza destaque' }}"
                                 loading="eager"
@@ -50,6 +52,8 @@
                             <div class="rounded-2xl overflow-hidden shadow-xl ring-2 ring-white/20 bg-white w-[84px] sm:w-[104px]">
                                 <img
                                     src="{{ $promoBeverage->cover_url }}"
+                                    srcset="{{ $promoBeverage->cover_srcset }}"
+                                    sizes="(min-width: 640px) 104px, 84px"
                                     class="w-full h-24 sm:h-34 object-cover"
                                     alt="{{ $promoBeverage->name }}"
                                     loading="eager"
@@ -97,6 +101,8 @@
                     <div class="w-[220px] sm:w-[250px] lg:w-[280px]">
                         <img
                             src="{{ $promoProduct?->cover_url ?? asset('images/todos.png') }}"
+                            srcset="{{ $promoProduct?->cover_srcset ?? '' }}"
+                            sizes="(min-width: 1024px) 280px, (min-width: 640px) 250px, 220px"
                             class="w-full aspect-square object-contain mix-blend-multiply drop-shadow-2xl"
                             alt="{{ $promoProduct?->name ?? 'Pizza destaque' }}"
                             loading="eager"
@@ -110,6 +116,8 @@
                         <div class="rounded-2xl overflow-hidden shadow-xl ring-2 ring-white/20 bg-white w-[90px] sm:w-[110px] lg:w-[120px]">
                             <img
                                 src="{{ $promoBeverage->cover_url }}"
+                                srcset="{{ $promoBeverage->cover_srcset }}"
+                                sizes="(min-width: 1024px) 120px, (min-width: 640px) 110px, 90px"
                                 class="w-full h-28 sm:h-36 lg:h-40 object-cover"
                                 alt="{{ $promoBeverage->name }}"
                                 loading="eager"
@@ -223,6 +231,8 @@
                                         >
                                             <img
                                                 src="{{ $item->cover_url }}"
+                                                srcset="{{ $item->cover_srcset }}"
+                                                sizes="96px"
                                                 alt="{{ $item->name }}"
                                                 class="w-24 h-24 object-cover rounded-lg"
                                                 loading="lazy"
@@ -298,6 +308,7 @@
                                                 'description' => $item->description,
                                                 'classSlug' => $section['category_slug'] ?? null,
                                                 'image' => $item->cover_url ?? asset('images/todos.png'),
+                                                'imageSrcset' => $item->cover_srcset ?? '',
                                                 'basePrice' => (float) $item->price,
                                                 'defaultDisplayPrice' => $defaultDisplayPrice,
                                                 'sizes' => $sizeOptions,
@@ -317,6 +328,8 @@
                                         >
                                             <img
                                                 src="{{ $item->cover_url ?? asset('images/todos.png') }}"
+                                                srcset="{{ $item->cover_srcset ?? '' }}"
+                                                sizes="96px"
                                                 alt="{{ $item->name }}"
                                                 class="w-24 h-24 object-cover rounded-lg"
                                                 loading="lazy"
@@ -413,7 +426,7 @@
     <div class="relative flex min-h-full items-end justify-center p-4 sm:items-center">
         <div class="w-full max-w-sm overflow-hidden rounded-[24px] bg-white shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="welcome-product-modal-title">
             <div class="flex items-start gap-3 border-b border-gray-100 px-4 py-3">
-                <img src="{{ asset('images/todos.png') }}" alt="" class="h-14 w-14 rounded-2xl object-cover" data-modal-product-image>
+                <img src="{{ asset('images/todos.png') }}" alt="" class="h-14 w-14 rounded-2xl object-cover" sizes="56px" data-modal-product-image>
 
                 <div class="min-w-0 flex-1 pt-0.5">
                     <h3 id="welcome-product-modal-title" class="text-[15px] font-extrabold leading-tight text-gray-900" data-modal-product-name></h3>

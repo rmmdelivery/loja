@@ -323,6 +323,7 @@ export function initWelcomePage() {
       description: String(parsed.description ?? ''),
       classSlug: String(parsed.classSlug ?? ''),
       image: String(parsed.image ?? ''),
+      imageSrcset: String(parsed.imageSrcset ?? ''),
       hasConfiguredSizes: sizes.length > 0,
       basePrice,
       defaultDisplayPrice: Number(parsed.defaultDisplayPrice ?? basePrice),
@@ -679,6 +680,7 @@ export function initWelcomePage() {
 
     if (modalImage) {
       modalImage.src = config.image || '/images/todos.png';
+      modalImage.srcset = config.imageSrcset || '';
       modalImage.alt = config.name;
     }
 

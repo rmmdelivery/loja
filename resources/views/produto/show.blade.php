@@ -29,6 +29,8 @@
                             <div class="rounded-2xl overflow-hidden bg-gray-100 ring-1 ring-gray-200 aspect-square">
                                 <img
                                     src="{{ $product->cover_url }}"
+                                    srcset="{{ $product->cover_srcset }}"
+                                    sizes="(min-width: 1024px) 50vw, 100vw"
                                     alt="{{ $product->name }}"
                                     loading="lazy"
                                     decoding="async"
@@ -125,6 +127,8 @@
                                                 <div class="aspect-[4/3] overflow-hidden bg-gray-100">
                                                     <img
                                                         src="{{ $p->cover_url }}"
+                                                        srcset="{{ $p->cover_srcset }}"
+                                                        sizes="72vw"
                                                         alt="{{ $p->name }}"
                                                         loading="lazy"
                                                         decoding="async"
@@ -151,6 +155,8 @@
                                             <div class="aspect-[4/3] overflow-hidden bg-gray-100">
                                                 <img
                                                     src="{{ $p->cover_url }}"
+                                                    srcset="{{ $p->cover_srcset }}"
+                                                    sizes="(min-width: 1024px) 22vw, (min-width: 768px) 30vw, 45vw"
                                                     alt="{{ $p->name }}"
                                                     loading="lazy"
                                                     decoding="async"

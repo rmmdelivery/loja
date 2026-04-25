@@ -13,6 +13,8 @@
                     <div class="h-16 w-16 flex-shrink-0 overflow-hidden rounded-xl ring-2 ring-white/20 sm:h-20 sm:w-20">
                         <img
                             src="{{ $pizza->cover_url }}"
+                            srcset="{{ $pizza->cover_srcset }}"
+                            sizes="(min-width: 640px) 80px, 64px"
                             alt="{{ $pizza->name }}"
                             class="h-full w-full object-cover"
                             loading="eager"
@@ -65,6 +67,8 @@
                                     <div class="overflow-hidden rounded-lg">
                                         <img
                                             src="{{ $b->cover_url }}"
+                                            srcset="{{ $b->cover_srcset }}"
+                                            sizes="(min-width: 640px) 33vw, 50vw"
                                             alt="{{ $b->brand }} {{ $b->name }}"
                                             class="h-24 w-full object-cover sm:h-28"
                                             loading="lazy"
