@@ -40,6 +40,14 @@ class ImageUploadService
         }
 
         if (! extension_loaded('gd') || ! function_exists('imagewebp')) {
+            Log::warning('GD/WebP unavailable. Keeping staged image without responsive variants.', [
+                'source_disk' => $sourceDisk,
+                'source_path' => $stagedPath,
+                'target_disk' => $targetDisk,
+                'gd_loaded' => extension_loaded('gd'),
+                'imagewebp_available' => function_exists('imagewebp'),
+            ]);
+
             return $stagedPath;
         }
 
@@ -235,6 +243,11 @@ class ImageUploadService
 
             $writtenPaths[] = $variantPath;
         }
+
+        Log::info('Responsive image variants persisted.', [
+            'disk' => $disk,
+            'paths' => $writtenPaths,
+        ]);
 
         return $path;
     }
