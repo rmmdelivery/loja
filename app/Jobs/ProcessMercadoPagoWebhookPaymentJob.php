@@ -19,8 +19,6 @@ class ProcessMercadoPagoWebhookPaymentJob implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
-    public string $queue = 'payments';
-
     public int $tries = 5;
 
     /**
@@ -30,7 +28,9 @@ class ProcessMercadoPagoWebhookPaymentJob implements ShouldQueue
 
     public function __construct(
         private readonly string $mercadoPagoPaymentId,
-    ) {}
+    ) {
+        $this->onQueue('payments');
+    }
 
     /**
      * @return array<int, object>
@@ -71,6 +71,28 @@ class ProcessMercadoPagoWebhookPaymentJob implements ShouldQueue
                 'payment_id' => $this->mercadoPagoPaymentId,
                 'order_exists' => $order !== null,
                 'unit_exists' => $unit !== null,
+            ]);
+
+            return;
+        }
+
+        if (
+            (int) $payment->order_id !== (int) $order->id
+            || (int) $payment->organization_id !== (int) $order->organization_id
+            || (int) $payment->unit_id !== (int) $order->unit_id
+            || (int) $order->unit_id !== (int) $unit->id
+            || (int) $order->organization_id !== (int) $unit->organization_id
+        ) {
+            Log::channel('mercado-pago')->critical('Queued webhook payment tenant mismatch detected', [
+                'payment_id' => $this->mercadoPagoPaymentId,
+                'payment_order_id' => $payment->order_id,
+                'order_id' => $order->id,
+                'payment_organization_id' => $payment->organization_id,
+                'order_organization_id' => $order->organization_id,
+                'unit_organization_id' => $unit->organization_id,
+                'payment_unit_id' => $payment->unit_id,
+                'order_unit_id' => $order->unit_id,
+                'unit_id' => $unit->id,
             ]);
 
             return;

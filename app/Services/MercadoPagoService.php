@@ -9,6 +9,7 @@ use App\Models\PlatformSetting;
 use App\Models\Unit;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
+use DomainException;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -35,6 +36,8 @@ class MercadoPagoService
      */
     public function createPixPayment(Unit $unit, Order $order): array
     {
+        $this->assertUnitMatchesOrderTenant($unit, $order);
+
         $recipient = $this->resolvePayoutRecipient($unit);
         $accessToken = $this->resolveAccessToken($unit);
 
@@ -242,6 +245,8 @@ class MercadoPagoService
 
     public function applyPaymentStatus(Payment $payment, Order $order, array $paymentData): void
     {
+        $this->assertPaymentMatchesOrderTenant($payment, $order);
+
         $newStatus = (string) ($paymentData['status'] ?? 'pending');
         $order->loadMissing(['unit.organization']);
         $settlement = $this->buildSettlementSnapshot($order->unit, (float) $order->total, $paymentData);
@@ -404,6 +409,30 @@ class MercadoPagoService
     private function resolveMoneyValue(mixed $value): ?float
     {
         return is_numeric($value) ? round((float) $value, 2) : null;
+    }
+
+    private function assertUnitMatchesOrderTenant(Unit $unit, Order $order): void
+    {
+        if (
+            (int) $unit->id !== (int) $order->unit_id
+            || (int) $unit->organization_id !== (int) $order->organization_id
+        ) {
+            throw new DomainException('Integridade de tenant violada: unidade informada nao pertence ao pedido.');
+        }
+    }
+
+    private function assertPaymentMatchesOrderTenant(Payment $payment, Order $order): void
+    {
+        if ((int) $payment->order_id !== (int) $order->id) {
+            throw new DomainException('Integridade financeira violada: payment nao pertence ao pedido informado.');
+        }
+
+        if (
+            (int) $payment->organization_id !== (int) $order->organization_id
+            || (int) $payment->unit_id !== (int) $order->unit_id
+        ) {
+            throw new DomainException('Integridade financeira violada: tenant do payment difere do tenant do pedido.');
+        }
     }
 
     private function sendCreatePaymentRequest(string $accessToken, array $payload, string $idempotencyKey)

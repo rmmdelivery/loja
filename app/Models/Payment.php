@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -68,6 +69,12 @@ class Payment extends Model
     public function scopeByMercadoPago($query, string $paymentId)
     {
         return $query->where('mercado_pago_payment_id', $paymentId);
+    }
+
+    public function scopeTenant(Builder $query, int $organizationId, int $unitId): Builder
+    {
+        return $query->where($this->qualifyColumn('organization_id'), $organizationId)
+            ->where($this->qualifyColumn('unit_id'), $unitId);
     }
 
     // Métodos úteis
