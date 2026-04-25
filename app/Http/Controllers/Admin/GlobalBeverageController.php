@@ -95,13 +95,13 @@ class GlobalBeverageController extends Controller
         $globalBeverage = GlobalBeverage::query()->create($data);
 
         if (! empty($data['image_path'])) {
-            ProcessResponsiveImageVariantsJob::forModel(
+            dispatch(ProcessResponsiveImageVariantsJob::forModel(
                 'r2',
                 (string) $data['image_path'],
                 'r2',
                 GlobalBeverage::class,
                 $globalBeverage->getKey()
-            )->dispatch();
+            ));
         }
 
         return redirect()

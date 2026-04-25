@@ -87,13 +87,13 @@ class AdminProductService
 
             if ($stagedImagePath !== null) {
                 DB::afterCommit(function () use ($product, $stagedImagePath): void {
-                    ProcessResponsiveImageVariantsJob::forModel(
+                    dispatch(ProcessResponsiveImageVariantsJob::forModel(
                         'r2',
                         $stagedImagePath,
                         'r2',
                         Product::class,
                         $product->getKey()
-                    )->dispatch();
+                    ));
                 });
             }
 
@@ -158,13 +158,13 @@ class AdminProductService
 
             if ($stagedImagePath !== null) {
                 DB::afterCommit(function () use ($product, $stagedImagePath): void {
-                    ProcessResponsiveImageVariantsJob::forModel(
+                    dispatch(ProcessResponsiveImageVariantsJob::forModel(
                         'r2',
                         $stagedImagePath,
                         'r2',
                         Product::class,
                         $product->getKey()
-                    )->dispatch();
+                    ));
                 });
             }
         });

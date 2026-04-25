@@ -84,13 +84,13 @@ class BeverageController extends Controller
             $beverage = Beverage::create($data);
 
             if (! empty($data['image_path'])) {
-                ProcessResponsiveImageVariantsJob::forModel(
+                dispatch(ProcessResponsiveImageVariantsJob::forModel(
                     'r2',
                     (string) $data['image_path'],
                     'r2',
                     Beverage::class,
                     $beverage->getKey()
-                )->dispatch();
+                ));
             }
 
             return redirect()
@@ -165,13 +165,13 @@ class BeverageController extends Controller
             $bebida->update($data);
 
             if (! empty($data['image_path'])) {
-                ProcessResponsiveImageVariantsJob::forModel(
+                dispatch(ProcessResponsiveImageVariantsJob::forModel(
                     'r2',
                     (string) $data['image_path'],
                     'r2',
                     Beverage::class,
                     $bebida->getKey()
-                )->dispatch();
+                ));
             }
 
             return redirect()

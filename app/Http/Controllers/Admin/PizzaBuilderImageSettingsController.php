@@ -80,7 +80,7 @@ class PizzaBuilderImageSettingsController extends Controller
                 $stagedImagePath
             );
 
-            ProcessResponsiveImageVariantsJob::forSetting('r2', $stagedImagePath, 'r2', $key)->dispatch();
+            dispatch(ProcessResponsiveImageVariantsJob::forSetting('r2', $stagedImagePath, 'r2', $key));
         }
 
         return redirect()
