@@ -22,6 +22,8 @@ class UpdateAddressRequest extends FormRequest
     public function rules(): array
     {
         $userId = $this->user()->id;
+        $organizationId = (int) $this->user()->organization_id;
+        $unitId = (int) $this->user()->unit_id;
         $addressId = $this->route('endereco')?->id;
 
         return [
@@ -30,15 +32,18 @@ class UpdateAddressRequest extends FormRequest
             'phone' => [
                 'required',
                 'regex:/^\(?\d{2}\)?\s?\d{4,5}-?\d{4}$/',
-                function (string $attribute, mixed $value, \Closure $fail) use ($addressId): void {
+                function (string $attribute, mixed $value, \Closure $fail) use ($addressId, $organizationId, $unitId): void {
                     if ($this->normalizedPhoneDigits === '') {
                         return;
                     }
 
                     if (\App\Models\Address::query()
+                        ->where('organization_id', $organizationId)
+                        ->where('unit_id', $unitId)
                         ->where('phone_digits', $this->normalizedPhoneDigits)
-                        ->when($addressId !== null, fn ($query) => $query->whereKeyNot($addressId))
-                        ->exists()) {
+                        ->when($addressId !== null, fn($query) => $query->whereKeyNot($addressId))
+                        ->exists()
+                    ) {
                         $fail('Ja existe um endereco cadastrado para este telefone.');
                     }
                 },

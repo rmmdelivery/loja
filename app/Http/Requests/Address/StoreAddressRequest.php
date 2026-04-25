@@ -22,6 +22,8 @@ class StoreAddressRequest extends FormRequest
     public function rules(): array
     {
         $userId = $this->user()->id;
+        $organizationId = (int) $this->user()->organization_id;
+        $unitId = (int) $this->user()->unit_id;
 
         return [
             'user_id' => ['required', Rule::in([$userId])],
@@ -29,12 +31,17 @@ class StoreAddressRequest extends FormRequest
             'phone' => [
                 'required',
                 'regex:/^\(?\d{2}\)?\s?\d{4,5}-?\d{4}$/',
-                function (string $attribute, mixed $value, \Closure $fail): void {
+                function (string $attribute, mixed $value, \Closure $fail) use ($organizationId, $unitId): void {
                     if ($this->normalizedPhoneDigits === '') {
                         return;
                     }
 
-                    if (\App\Models\Address::query()->where('phone_digits', $this->normalizedPhoneDigits)->exists()) {
+                    if (\App\Models\Address::query()
+                        ->where('organization_id', $organizationId)
+                        ->where('unit_id', $unitId)
+                        ->where('phone_digits', $this->normalizedPhoneDigits)
+                        ->exists()
+                    ) {
                         $fail('Ja existe um endereco cadastrado para este telefone.');
                     }
                 },

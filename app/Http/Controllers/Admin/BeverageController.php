@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 
@@ -54,7 +55,15 @@ class BeverageController extends Controller
         $data = $request->validate([
             'brand' => ['required', 'string', 'max:120'],
             'name' => ['required', 'string', 'max:255'],
-            'sku' => ['nullable', 'string', 'max:100', 'unique:beverages,sku'],
+            'sku' => [
+                'nullable',
+                'string',
+                'max:100',
+                Rule::unique('beverages', 'sku')
+                    ->where(fn($query) => $query
+                        ->where('organization_id', $tenantContext->organizationId())
+                        ->where('unit_id', $tenantContext->unitId())),
+            ],
             'volume_ml' => ['nullable', 'integer', 'min:1', 'max:10000'],
             'package_type' => ['nullable', 'string', 'in:lata,garrafa,long_neck,pet,vidro,outro'],
             'description' => ['nullable', 'string'],
@@ -129,7 +138,16 @@ class BeverageController extends Controller
         $data = $request->validate([
             'brand' => ['sometimes', 'required', 'string', 'max:120'],
             'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'sku' => ['nullable', 'string', 'max:100', 'unique:beverages,sku,' . $bebida->id],
+            'sku' => [
+                'nullable',
+                'string',
+                'max:100',
+                Rule::unique('beverages', 'sku')
+                    ->where(fn($query) => $query
+                        ->where('organization_id', $tenantContext->organizationId())
+                        ->where('unit_id', $tenantContext->unitId()))
+                    ->ignore($bebida->id),
+            ],
             'volume_ml' => ['nullable', 'integer', 'min:1', 'max:10000'],
             'package_type' => ['nullable', 'string', 'in:lata,garrafa,long_neck,pet,vidro,outro'],
             'description' => ['nullable', 'string'],
