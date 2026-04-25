@@ -43,6 +43,7 @@
                                 alt="{{ $promoProduct?->name ?? 'Pizza destaque' }}"
                                 loading="eager"
                                 fetchpriority="high"
+                                onerror="this.onerror=null;this.src='{{ asset('images/todos.png') }}';this.srcset='';"
                             >
                         </div>
                     </div>
@@ -57,6 +58,7 @@
                                     class="w-full h-24 sm:h-34 object-cover"
                                     alt="{{ $promoBeverage->name }}"
                                     loading="eager"
+                                    onerror="this.onerror=null;this.src='{{ asset('images/bebidas.png') }}';this.srcset='';"
                                 >
                                 <div class="bg-white px-2 py-1.5 text-center">
                                     <p class="text-[11px] font-bold text-gray-900 truncate">{{ $promoBeverage->name }}</p>
@@ -107,6 +109,7 @@
                             alt="{{ $promoProduct?->name ?? 'Pizza destaque' }}"
                             loading="eager"
                             fetchpriority="high"
+                            onerror="this.onerror=null;this.src='{{ asset('images/todos.png') }}';this.srcset='';"
                         >
                     </div>
                 </div>
@@ -121,6 +124,7 @@
                                 class="w-full h-28 sm:h-36 lg:h-40 object-cover"
                                 alt="{{ $promoBeverage->name }}"
                                 loading="eager"
+                                onerror="this.onerror=null;this.src='{{ asset('images/bebidas.png') }}';this.srcset='';"
                             >
                             <div class="bg-white px-2 py-1.5 text-center">
                                 <p class="text-[11px] font-bold text-gray-900 truncate">{{ $promoBeverage->name }}</p>

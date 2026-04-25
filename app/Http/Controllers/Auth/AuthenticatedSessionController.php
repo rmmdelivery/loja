@@ -45,12 +45,38 @@ class AuthenticatedSessionController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        $logoutRedirect = $this->resolveLogoutRedirect($request);
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
+        if ($logoutRedirect !== null) {
+            return redirect()->away($logoutRedirect);
+        }
+
         return redirect('/');
+    }
+
+    private function resolveLogoutRedirect(Request $request): ?string
+    {
+        $user = $request->user();
+
+        if (! $user) {
+            return null;
+        }
+
+        $unitSlug = (string) Unit::query()
+            ->where('organization_id', $user->organization_id)
+            ->whereKey($user->unit_id)
+            ->value('slug');
+
+        if ($unitSlug === '') {
+            return null;
+        }
+
+        return 'http://' . strtolower($unitSlug) . '.ebdsystems.com';
     }
 
     private function resolveSafeIntendedUrl(Request $request, string $default): string

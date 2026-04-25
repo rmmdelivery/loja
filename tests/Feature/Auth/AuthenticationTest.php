@@ -67,13 +67,32 @@ test('users can not authenticate with invalid password', function () {
 
 test('users can logout', function () {
     /** @var \Tests\TestCase $this */
-    $user = User::factory()->create();
+    $org = Organization::create([
+        'name' => 'Org Logout',
+        'slug' => 'org-logout',
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $unit = Unit::create([
+        'organization_id' => $org->id,
+        'name' => 'Matriz',
+        'slug' => 'pizza-logout',
+        'is_headquarters' => true,
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $user = User::factory()->create([
+        'organization_id' => $org->id,
+        'unit_id' => $unit->id,
+    ]);
     /** @var \App\Models\User $user */
 
     $response = $this->actingAs($user)->post('/logout');
 
     $this->assertGuest();
-    $response->assertRedirect('/');
+    $response->assertRedirect('http://pizza-logout.ebdsystems.com');
 });
 
 test('users can authenticate within tenant host using slug + email + password', function () {
