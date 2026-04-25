@@ -20,64 +20,6 @@
             </p>
         </div>
 
-        <!-- Resumo do Pedido -->
-        <div class="bg-white border border-gray-200 rounded-lg p-6 mb-8">
-            <h2 class="text-xl font-semibold mb-4">Resumo do Pedido</h2>
-            @php
-                $deliveryFee = (float) data_get($order->delivery_snapshot, 'delivery_fee', 0);
-                $cartSubtotal = (float) data_get($order->delivery_snapshot, 'cart_subtotal', (float) $order->total - $deliveryFee);
-            @endphp
-
-            <div class="space-y-2 mb-6">
-                @foreach($order->items as $item)
-                    <div class="flex justify-between gap-3">
-                        <div>
-                            <div>{{ $item->quantity }}x {{ $item->display_name }}</div>
-                            @if($item->display_subtitle)
-                                <div class="text-xs text-gray-500">{{ $item->display_subtitle }}</div>
-                            @endif
-                        </div>
-                        <span class="font-semibold whitespace-nowrap">R$ {{ number_format($item->total, 2, ',', '.') }}</span>
-                    </div>
-                @endforeach
-            </div>
-
-            <div class="border-t border-gray-200 pt-4">
-                @if($deliveryFee > 0)
-                    <div class="mb-3 flex justify-between text-sm text-gray-600">
-                        <span>Subtotal dos itens</span>
-                        <span>R$ {{ number_format($cartSubtotal, 2, ',', '.') }}</span>
-                    </div>
-                    <div class="mb-3 flex justify-between text-sm text-gray-600">
-                        <span>Entrega</span>
-                        <span>R$ {{ number_format($deliveryFee, 2, ',', '.') }}</span>
-                    </div>
-                @endif
-                <div class="flex justify-between text-lg font-bold">
-                    <span>Total:</span>
-                    <span class="text-2xl text-green-600">R$ {{ number_format($order->total, 2, ',', '.') }}</span>
-                </div>
-            </div>
-
-            @if($order->customer_name)
-                <div class="mt-4 pt-4 border-t border-gray-200">
-                    <p class="text-sm text-gray-600">
-                        <strong>Cliente:</strong> {{ $order->customer_name }}
-                    </p>
-                    @if($order->customer_email)
-                        <p class="text-sm text-gray-600">
-                            <strong>Email:</strong> {{ $order->customer_email }}
-                        </p>
-                    @endif
-                    @if($order->customer_phone)
-                        <p class="text-sm text-gray-600">
-                            <strong>Telefone:</strong> {{ $order->customer_phone }}
-                        </p>
-                    @endif
-                </div>
-            @endif
-        </div>
-
         <!-- Seção de Pagamento -->
         <div class="bg-gray-50 border-2 border-purple-500 rounded-lg p-8">
             <h2 class="text-2xl font-bold text-center mb-6">
