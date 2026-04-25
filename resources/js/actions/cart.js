@@ -153,6 +153,12 @@ export function initCartPage() {
             link.addEventListener('touchstart', prefetchHomeIfNeeded, { once: true, passive: true });
 
             link.addEventListener('click', (event) => {
+                try {
+                    window.sessionStorage.setItem('welcome:initial-category', 'all');
+                } catch {
+                    // Ignora falha de storage e segue com navegacao normal.
+                }
+
                 if (!shouldUseHistoryBack()) {
                     return;
                 }

@@ -771,14 +771,17 @@ export function initWelcomePage() {
 
   function applyCategoryFilterFromUrl() {
     let requestedCategory = '';
+    let requestedFromSession = false;
 
     try {
       requestedCategory = String(window.sessionStorage.getItem('welcome:initial-category') || '').trim();
       if (requestedCategory !== '') {
+        requestedFromSession = true;
         window.sessionStorage.removeItem('welcome:initial-category');
       }
     } catch {
       requestedCategory = '';
+      requestedFromSession = false;
     }
 
     if (requestedCategory === '') {
@@ -796,6 +799,19 @@ export function initWelcomePage() {
 
     if (!hasRequestedButton) {
       return;
+    }
+
+    if (requestedFromSession && requestedCategory === 'all') {
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.delete('categoria');
+      nextUrl.searchParams.delete('category');
+
+      const normalized = nextUrl.pathname + (nextUrl.search ? nextUrl.search : '') + nextUrl.hash;
+      const current = window.location.pathname + window.location.search + window.location.hash;
+
+      if (normalized !== current) {
+        window.history.replaceState(window.history.state, '', normalized);
+      }
     }
 
     applyCategoryFilter(requestedCategory);
