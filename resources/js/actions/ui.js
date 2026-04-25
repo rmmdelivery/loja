@@ -88,6 +88,7 @@ function bindImageFallbacks() {
 function bindZoomableImages() {
   if (document.body.dataset.zoomImagesBound === '1') return;
   document.body.dataset.zoomImagesBound = '1';
+  const zoomableImageSelector = 'img[data-zoomable-image]';
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hasCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
   const enterDurationMs = 190;
@@ -112,6 +113,18 @@ function bindZoomableImages() {
 
   overlay.appendChild(zoomedImage);
   document.body.appendChild(overlay);
+
+  document.querySelectorAll(zoomableImageSelector).forEach((image) => {
+    if (!(image instanceof HTMLImageElement)) {
+      return;
+    }
+
+    image.setAttribute('draggable', 'false');
+    image.style.webkitTouchCallout = 'none';
+    image.style.webkitUserSelect = 'none';
+    image.style.userSelect = 'none';
+    image.style.touchAction = 'manipulation';
+  });
 
   function animateOpen() {
     if (prefersReducedMotion) {
@@ -237,7 +250,7 @@ function bindZoomableImages() {
   }
 
   document.addEventListener('pointerdown', (event) => {
-    const targetImage = event.target.closest('img[data-zoomable-image]');
+    const targetImage = event.target.closest(zoomableImageSelector);
     if (!(targetImage instanceof HTMLImageElement)) {
       return;
     }
@@ -246,6 +259,8 @@ function bindZoomableImages() {
     if (!isTouchLike) {
       return;
     }
+
+    event.preventDefault();
 
     clearHoldTimer();
     holdTriggered = false;
@@ -299,7 +314,7 @@ function bindZoomableImages() {
       return;
     }
 
-    const targetImage = event.target.closest('img[data-zoomable-image]');
+    const targetImage = event.target.closest(zoomableImageSelector);
     if (targetImage instanceof HTMLImageElement) {
       event.preventDefault();
 
@@ -325,6 +340,13 @@ function bindZoomableImages() {
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && isVisible) {
       closeOverlay();
+    }
+  });
+
+  document.addEventListener('contextmenu', (event) => {
+    const targetImage = event.target.closest(zoomableImageSelector);
+    if (targetImage || isVisible) {
+      event.preventDefault();
     }
   });
 }
