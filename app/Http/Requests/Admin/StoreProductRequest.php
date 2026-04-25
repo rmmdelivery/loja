@@ -8,6 +8,7 @@ use App\Support\Tenancy\TenantContext;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\ViewErrorBag;
 
 class StoreProductRequest extends FormRequest
@@ -21,9 +22,19 @@ class StoreProductRequest extends FormRequest
 
     public function rules(): array
     {
+        $tenantContext = app(TenantContext::class);
+
         return [
             'name' => ['required', 'string', 'max:255'],
-            'sku' => ['nullable', 'string', 'max:100', 'unique:products,sku'],
+            'sku' => [
+                'nullable',
+                'string',
+                'max:100',
+                Rule::unique('products', 'sku')
+                    ->where(fn($query) => $query
+                        ->where('organization_id', $tenantContext->organizationId())
+                        ->where('unit_id', $tenantContext->unitId())),
+            ],
             'description' => ['nullable', 'string'],
             'catalog_class_id' => ['required', 'integer', 'exists:catalog_classes,id'],
             'catalog_subclass_id' => ['nullable', 'integer', 'exists:catalog_subclasses,id'],

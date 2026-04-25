@@ -20,7 +20,16 @@ class UpdateProductRequest extends FormRequest
 
         return [
             'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'sku' => ['nullable', 'string', 'max:100', Rule::unique('products', 'sku')->ignore($product->id)],
+            'sku' => [
+                'nullable',
+                'string',
+                'max:100',
+                Rule::unique('products', 'sku')
+                    ->where(fn($query) => $query
+                        ->where('organization_id', (int) $product->organization_id)
+                        ->where('unit_id', (int) $product->unit_id))
+                    ->ignore($product->id),
+            ],
             'description' => ['nullable', 'string'],
             'catalog_class_id' => ['sometimes', 'required', 'integer', 'exists:catalog_classes,id'],
             'catalog_subclass_id' => ['nullable', 'integer', 'exists:catalog_subclasses,id'],
