@@ -15,6 +15,7 @@ export function initCartPage() {
     const summaryPanel = root.querySelector('[data-summary-panel]');
     const homeUrl = String(root.getAttribute('data-home-url') || '/');
     const continueShoppingLinks = Array.from(root.querySelectorAll('[data-continue-shopping-link]'));
+    const beverageSuggestionLinks = Array.from(root.querySelectorAll('[data-beverage-suggestion-link]'));
     let homePrefetched = false;
 
     function readCount() {
@@ -102,6 +103,31 @@ export function initCartPage() {
         }
     }
 
+    function shouldUseHistoryBackToHome() {
+        if (window.history.length <= 1) {
+            return false;
+        }
+
+        const referrer = document.referrer;
+        if (!referrer) {
+            return false;
+        }
+
+        try {
+            const currentUrl = new URL(window.location.href);
+            const referrerUrl = new URL(referrer);
+            const homePath = new URL(homeUrl, window.location.href).pathname;
+
+            if (referrerUrl.origin !== currentUrl.origin) {
+                return false;
+            }
+
+            return referrerUrl.pathname === homePath;
+        } catch {
+            return false;
+        }
+    }
+
     function prefetchHomeIfNeeded() {
         if (homePrefetched || homeUrl === '') {
             return;
@@ -142,6 +168,33 @@ export function initCartPage() {
         }
 
         window.setTimeout(prefetchHomeIfNeeded, 500);
+    }
+
+    function bindBeverageSuggestionNavigation() {
+        if (beverageSuggestionLinks.length === 0) {
+            return;
+        }
+
+        beverageSuggestionLinks.forEach((link) => {
+            link.addEventListener('pointerenter', prefetchHomeIfNeeded, { once: true });
+            link.addEventListener('focus', prefetchHomeIfNeeded, { once: true });
+            link.addEventListener('touchstart', prefetchHomeIfNeeded, { once: true, passive: true });
+
+            link.addEventListener('click', (event) => {
+                try {
+                    window.sessionStorage.setItem('welcome:initial-category', 'bebidas');
+                } catch {
+                    // Ignora falha de storage e segue para o fallback de URL.
+                }
+
+                if (!shouldUseHistoryBackToHome()) {
+                    return;
+                }
+
+                event.preventDefault();
+                window.history.back();
+            });
+        });
     }
 
     async function updateQty(row, newQty) {
@@ -215,5 +268,6 @@ export function initCartPage() {
     recalcSubtotal();
     syncSummaryShadow();
     bindContinueShoppingNavigation();
+    bindBeverageSuggestionNavigation();
     window.addEventListener('scroll', syncSummaryShadow, { passive: true });
 }

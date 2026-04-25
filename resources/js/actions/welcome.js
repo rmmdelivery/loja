@@ -770,8 +770,21 @@ export function initWelcomePage() {
   }
 
   function applyCategoryFilterFromUrl() {
-    const searchParams = new URLSearchParams(window.location.search || '');
-    const requestedCategory = String(searchParams.get('categoria') || searchParams.get('category') || '').trim();
+    let requestedCategory = '';
+
+    try {
+      requestedCategory = String(window.sessionStorage.getItem('welcome:initial-category') || '').trim();
+      if (requestedCategory !== '') {
+        window.sessionStorage.removeItem('welcome:initial-category');
+      }
+    } catch {
+      requestedCategory = '';
+    }
+
+    if (requestedCategory === '') {
+      const searchParams = new URLSearchParams(window.location.search || '');
+      requestedCategory = String(searchParams.get('categoria') || searchParams.get('category') || '').trim();
+    }
 
     if (requestedCategory === '') {
       return;
