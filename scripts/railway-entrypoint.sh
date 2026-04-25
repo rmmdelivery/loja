@@ -3,6 +3,18 @@ set -eu
 
 APP_ROLE="${APP_ROLE:-web}"
 
+if php -m | grep -qi '^gd$'; then
+  echo "[railway] GD extension: OK"
+else
+  echo "[railway] GD extension: MISSING"
+fi
+
+if php -r "exit(function_exists('imagewebp') ? 0 : 1);"; then
+  echo "[railway] imagewebp(): OK"
+else
+  echo "[railway] imagewebp(): MISSING"
+fi
+
 if [ "$APP_ROLE" = "worker" ]; then
   echo "[railway] Iniciando worker de fila..."
   QUEUE_NAME="${QUEUE_NAME:-payments,default}"
