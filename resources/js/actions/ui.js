@@ -89,9 +89,17 @@ function bindZoomableImages() {
   if (document.body.dataset.zoomImagesBound === '1') return;
   document.body.dataset.zoomImagesBound = '1';
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hasCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
   const enterDurationMs = 190;
   const exitDurationMs = 160;
+  const holdDelayMs = 140;
   let isVisible = false;
+  let openMode = '';
+  let holdTimer = 0;
+  let holdTriggered = false;
+  let activeHoldPointerId = null;
+  let activeHoldImage = null;
+  let suppressNextClick = false;
 
   const overlay = document.createElement('div');
   overlay.className = 'fixed inset-0 z-[100] hidden items-center justify-center bg-black/80 p-4 sm:p-8';
@@ -177,11 +185,12 @@ function bindZoomableImages() {
     animateClose(() => {
       overlay.classList.add('hidden');
       overlay.classList.remove('flex');
+      openMode = '';
       resetOverlayState();
     });
   }
 
-  function openOverlay(image) {
+  function openOverlay(image, mode = 'desktop-click') {
     if (!(image instanceof HTMLImageElement)) {
       return;
     }
@@ -193,21 +202,117 @@ function bindZoomableImages() {
 
     zoomedImage.src = resolvedSrc;
     zoomedImage.srcset = image.srcset || '';
-    zoomedImage.sizes = image.sizes || '';
+    zoomedImage.sizes = image.srcset ? '100vw' : '';
     zoomedImage.alt = image.alt || 'Imagem ampliada';
 
     overlay.classList.remove('hidden');
     overlay.classList.add('flex');
     document.body.classList.add('overflow-hidden');
     isVisible = true;
+    openMode = mode;
     animateOpen();
   }
 
+  function clearHoldTimer() {
+    if (holdTimer) {
+      window.clearTimeout(holdTimer);
+      holdTimer = 0;
+    }
+  }
+
+  function releaseTouchHold() {
+    clearHoldTimer();
+
+    if (holdTriggered) {
+      holdTriggered = false;
+      closeOverlay();
+      suppressNextClick = true;
+      window.setTimeout(() => {
+        suppressNextClick = false;
+      }, 300);
+    }
+
+    activeHoldPointerId = null;
+    activeHoldImage = null;
+  }
+
+  document.addEventListener('pointerdown', (event) => {
+    const targetImage = event.target.closest('img[data-zoomable-image]');
+    if (!(targetImage instanceof HTMLImageElement)) {
+      return;
+    }
+
+    const isTouchLike = event.pointerType === 'touch' || (event.pointerType === 'pen' && hasCoarsePointer);
+    if (!isTouchLike) {
+      return;
+    }
+
+    clearHoldTimer();
+    holdTriggered = false;
+    activeHoldPointerId = event.pointerId;
+    activeHoldImage = targetImage;
+
+    holdTimer = window.setTimeout(() => {
+      holdTriggered = true;
+      openOverlay(targetImage, 'touch-hold');
+    }, holdDelayMs);
+  });
+
+  document.addEventListener('pointerup', (event) => {
+    if (event.pointerId !== activeHoldPointerId) {
+      return;
+    }
+
+    releaseTouchHold();
+  });
+
+  document.addEventListener('pointercancel', (event) => {
+    if (event.pointerId !== activeHoldPointerId) {
+      return;
+    }
+
+    releaseTouchHold();
+  });
+
+  document.addEventListener('pointermove', (event) => {
+    if (event.pointerId !== activeHoldPointerId || !activeHoldImage) {
+      return;
+    }
+
+    const imageRect = activeHoldImage.getBoundingClientRect();
+    const insideImage = event.clientX >= imageRect.left
+      && event.clientX <= imageRect.right
+      && event.clientY >= imageRect.top
+      && event.clientY <= imageRect.bottom;
+
+    if (!insideImage && !holdTriggered) {
+      clearHoldTimer();
+      activeHoldPointerId = null;
+      activeHoldImage = null;
+    }
+  });
+
   document.addEventListener('click', (event) => {
+    if (suppressNextClick) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+
     const targetImage = event.target.closest('img[data-zoomable-image]');
     if (targetImage instanceof HTMLImageElement) {
       event.preventDefault();
-      openOverlay(targetImage);
+
+      const isTouchLike = (event.detail === 0 && hasCoarsePointer) || hasCoarsePointer;
+      if (isTouchLike) {
+        return;
+      }
+
+      if (isVisible) {
+        closeOverlay();
+      } else {
+        openOverlay(targetImage, 'desktop-click');
+      }
       return;
     }
 
