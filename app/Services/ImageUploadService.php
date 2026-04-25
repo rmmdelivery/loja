@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -186,18 +187,53 @@ class ImageUploadService
             return $fallback ? (string) $fallback() : '';
         }
 
+        $expectedVariants = array_keys(self::VARIANTS);
+        $generatedVariants = array_map('intval', array_keys($variants));
+        $missingVariants = array_values(array_diff($expectedVariants, $generatedVariants));
+
+        if ($missingVariants !== []) {
+            Log::warning('Image variants missing during processing.', [
+                'disk' => $disk,
+                'directory' => $directory,
+                'base_file_name' => $baseFileName,
+                'missing_variants' => $missingVariants,
+            ]);
+
+            return $fallback ? (string) $fallback() : '';
+        }
+
         $path = $directory . '/' . $baseFileName . '.webp';
+        $writtenPaths = [];
 
         foreach ($variants as $variantSize => $binary) {
             $variantPath = $variantSize === 800
                 ? $path
                 : sprintf('%s/%s-%d.webp', $directory, $baseFileName, $variantSize);
 
-            Storage::disk($disk)->put($variantPath, $binary, [
+            $stored = Storage::disk($disk)->put($variantPath, $binary, [
                 'visibility' => 'public',
                 'ContentType' => 'image/webp',
                 'CacheControl' => 'public, max-age=31536000, immutable',
             ]);
+
+            if (! $stored) {
+                foreach ($writtenPaths as $writtenPath) {
+                    if (Storage::disk($disk)->exists($writtenPath)) {
+                        Storage::disk($disk)->delete($writtenPath);
+                    }
+                }
+
+                Log::warning('Image variant failed to persist to disk.', [
+                    'disk' => $disk,
+                    'directory' => $directory,
+                    'base_file_name' => $baseFileName,
+                    'variant_size' => $variantSize,
+                ]);
+
+                return $fallback ? (string) $fallback() : '';
+            }
+
+            $writtenPaths[] = $variantPath;
         }
 
         return $path;
