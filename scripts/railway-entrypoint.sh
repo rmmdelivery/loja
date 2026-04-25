@@ -1,0 +1,40 @@
+#!/usr/bin/env sh
+set -eu
+
+APP_ROLE="${APP_ROLE:-web}"
+
+if [ "$APP_ROLE" = "worker" ]; then
+  echo "[railway] Iniciando worker de fila..."
+  QUEUE_NAME="${QUEUE_NAME:-payments,default}"
+  QUEUE_SLEEP="${QUEUE_SLEEP:-1}"
+  QUEUE_TRIES="${QUEUE_TRIES:-3}"
+  QUEUE_TIMEOUT="${QUEUE_TIMEOUT:-120}"
+  QUEUE_MEMORY="${QUEUE_MEMORY:-256}"
+
+  exec php artisan queue:work \
+    --queue="$QUEUE_NAME" \
+    --sleep="$QUEUE_SLEEP" \
+    --tries="$QUEUE_TRIES" \
+    --timeout="$QUEUE_TIMEOUT" \
+    --memory="$QUEUE_MEMORY"
+fi
+
+if [ "$APP_ROLE" = "scheduler" ]; then
+  echo "[railway] Iniciando scheduler..."
+  exec php artisan schedule:work
+fi
+
+echo "[railway] Iniciando aplicação web..."
+php artisan config:clear
+php artisan cache:clear
+php artisan route:clear
+php artisan view:clear
+
+if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
+  echo "[railway] Rodando migrations..."
+  php artisan migrate --force
+fi
+
+PORT="${PORT:-8080}"
+echo "[railway] Subindo servidor na porta ${PORT}"
+exec php artisan serve --host=0.0.0.0 --port="$PORT"

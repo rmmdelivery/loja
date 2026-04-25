@@ -39,6 +39,7 @@ RUN apt-get update \
     libpng-dev \
     libjpeg62-turbo-dev \
     libfreetype6-dev \
+    default-mysql-client \
     git \
     unzip \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
@@ -54,6 +55,9 @@ COPY . .
 COPY --from=builder /app/vendor ./vendor
 COPY --from=asset_builder /app/public/build ./public/build
 
+COPY scripts/railway-entrypoint.sh /usr/local/bin/railway-entrypoint.sh
+RUN chmod +x /usr/local/bin/railway-entrypoint.sh
+
 # Permissões
 RUN chown -R www-data:www-data storage bootstrap/cache public/build
 
@@ -65,14 +69,4 @@ EXPOSE 8080
 ##############################
 # START CORRETO PARA RAILWAY
 ##############################
-CMD ["sh", "-c", "\
-    echo 'Iniciando Laravel...'; \
-    php artisan config:clear; \
-    php artisan cache:clear; \
-    php artisan route:clear; \
-    php artisan view:clear; \
-    echo 'Rodando migrations...'; \
-    php artisan migrate --force; \
-    echo 'Subindo servidor na porta $PORT'; \
-    php artisan serve --host=0.0.0.0 --port=$PORT \
-    "]
+CMD ["/usr/local/bin/railway-entrypoint.sh"]

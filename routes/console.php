@@ -11,3 +11,14 @@ Artisan::command('inspire', function () {
 Schedule::command('mercado-pago:reconcile-payments --limit=50')
     ->everyFiveMinutes()
     ->withoutOverlapping();
+
+if ((bool) config('backup.enabled', false)) {
+    $databaseBackup = Schedule::command('db:backup')
+        ->withoutOverlapping();
+
+    match ((string) config('backup.schedule', 'everySixHours')) {
+        'hourly' => $databaseBackup->hourly(),
+        'daily' => $databaseBackup->daily(),
+        default => $databaseBackup->everySixHours(),
+    };
+}
