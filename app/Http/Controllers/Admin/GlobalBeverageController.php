@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\ProcessResponsiveImageVariantsJob;
 use App\Models\Beverage;
 use App\Models\GlobalBeverage;
+use App\Services\ImageUploadService;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
@@ -13,6 +15,10 @@ use Illuminate\View\View;
 
 class GlobalBeverageController extends Controller
 {
+    public function __construct(
+        private readonly ImageUploadService $imageUploadService
+    ) {}
+
     public function index(Request $request): View
     {
         $q = $request->string('q')->toString();
@@ -78,10 +84,25 @@ class GlobalBeverageController extends Controller
         $image = $request->file('image');
 
         if ($image) {
-            $data['image_path'] = $image->store('global-beverages', 'public');
+            $data['image_path'] = $this->imageUploadService->storeOriginalUpload(
+                $image,
+                'r2',
+                'global/beverages',
+                (string) $data['name']
+            );
         }
 
-        GlobalBeverage::query()->create($data);
+        $globalBeverage = GlobalBeverage::query()->create($data);
+
+        if (! empty($data['image_path'])) {
+            ProcessResponsiveImageVariantsJob::forModel(
+                'r2',
+                (string) $data['image_path'],
+                'r2',
+                GlobalBeverage::class,
+                $globalBeverage->getKey()
+            )->dispatch();
+        }
 
         return redirect()
             ->route('adm.catalogo-global.bebidas.index')

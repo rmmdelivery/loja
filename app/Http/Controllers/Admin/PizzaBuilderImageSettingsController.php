@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\ProcessResponsiveImageVariantsJob;
 use App\Models\PlatformSetting;
+use App\Services\ImageUploadService;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Http\RedirectResponse;
@@ -13,6 +15,10 @@ use Illuminate\Support\Str;
 
 class PizzaBuilderImageSettingsController extends Controller
 {
+    public function __construct(
+        private readonly ImageUploadService $imageUploadService
+    ) {}
+
     public function index(TenantContext $tenantContext)
     {
         $organizationId = $tenantContext->organizationId();
@@ -63,14 +69,18 @@ class PizzaBuilderImageSettingsController extends Controller
             $key = $this->key($organizationId, $unitId, $state);
             $currentPath = (string) PlatformSetting::getValue($key, '');
 
-            if ($this->isManagedUpload($currentPath) && Storage::disk('public')->exists($currentPath)) {
-                Storage::disk('public')->delete($currentPath);
+            if ($this->isManagedUpload($currentPath)) {
+                $this->imageUploadService->deleteImageSet('r2', $currentPath);
             }
+
+            $stagedImagePath = $this->storeImage($uploadedImage, $organizationId, $unitId, $state);
 
             PlatformSetting::setValue(
                 $key,
-                $this->storeImage($uploadedImage, $organizationId, $unitId, $state)
+                $stagedImagePath
             );
+
+            ProcessResponsiveImageVariantsJob::forSetting('r2', $stagedImagePath, 'r2', $key)->dispatch();
         }
 
         return redirect()
@@ -86,11 +96,14 @@ class PizzaBuilderImageSettingsController extends Controller
     private function storeImage(UploadedFile $image, int $organizationId, int $unitId, string $state): string
     {
         $safeState = Str::slug($state, '-');
-        $extension = strtolower($image->getClientOriginalExtension() ?: $image->extension() ?: 'bin');
         $directory = sprintf('organizations/%d/units/%d/pizza-builder', $organizationId, $unitId);
-        $fileName = sprintf('%s-%s.%s', $safeState !== '' ? $safeState : 'pizza-builder', Str::uuid(), $extension);
 
-        return $image->storeAs($directory, $fileName, 'public');
+        return $this->imageUploadService->storeOriginalUpload(
+            $image,
+            'r2',
+            $directory,
+            $safeState !== '' ? $safeState : 'pizza-builder'
+        );
     }
 
     private function publicUrl(string $path): string
@@ -103,7 +116,7 @@ class PizzaBuilderImageSettingsController extends Controller
             return $path;
         }
 
-        return asset('storage/' . ltrim($path, '/'));
+        return rtrim((string) config('filesystems.disks.r2.url', ''), '/') . '/' . ltrim($path, '/');
     }
 
     private function isManagedUpload(string $path): bool

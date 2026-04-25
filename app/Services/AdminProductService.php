@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\ProcessResponsiveImageVariantsJob;
 use App\Models\CatalogClass;
 use App\Models\CatalogSubclass;
 use App\Models\Product;
@@ -15,7 +16,9 @@ use Illuminate\Support\Str;
 
 class AdminProductService
 {
-    public function __construct() {}
+    public function __construct(
+        private readonly ImageUploadService $imageUploadService
+    ) {}
 
     /**
      * @param array{q?: ?string, active?: ?string, class_slug?: ?string} $filters
@@ -70,13 +73,30 @@ class AdminProductService
         $data['organization_id'] = $organizationId;
         $data['unit_id'] = $unitId;
         $data['image_url'] = $this->normalizeImageUrl($data['image_url'] ?? null);
+        $stagedImagePath = null;
 
         $this->applyImageSelection($data, $image, null, $organizationId, $unitId, (string) $data['name']);
+        if ($image !== null && ! empty($data['image_path'])) {
+            $stagedImagePath = (string) $data['image_path'];
+        }
 
-        return DB::transaction(function () use ($data, $sizes, $extras, $extraCatalogSubclassIds, $organizationId, $unitId): Product {
+        return DB::transaction(function () use ($data, $sizes, $extras, $extraCatalogSubclassIds, $organizationId, $unitId, $stagedImagePath): Product {
             $product = Product::create($data);
             $this->syncSizes($product, $sizes);
             $this->syncAdditionals($extras, $extraCatalogSubclassIds, $organizationId, $unitId);
+
+            if ($stagedImagePath !== null) {
+                DB::afterCommit(function () use ($product, $stagedImagePath): void {
+                    ProcessResponsiveImageVariantsJob::forModel(
+                        'r2',
+                        $stagedImagePath,
+                        'r2',
+                        Product::class,
+                        $product->getKey()
+                    )->dispatch();
+                });
+            }
+
             return $product;
         });
     }
@@ -125,12 +145,28 @@ class AdminProductService
         }
 
         $productName = (string) ($data['name'] ?? $product->name);
+        $previousImagePath = (string) ($product->image_path ?? '');
         $this->applyImageSelection($data, $image, $product, $organizationId, $unitId, $productName);
+        $stagedImagePath = $image !== null && ! empty($data['image_path']) && (string) $data['image_path'] !== $previousImagePath
+            ? (string) $data['image_path']
+            : null;
 
-        DB::transaction(function () use ($product, $data, $sizes): void {
+        DB::transaction(function () use ($product, $data, $sizes, $stagedImagePath): void {
             $product->update($data);
             $freshProduct = $product->refresh();
             $this->syncSizes($freshProduct, $sizes);
+
+            if ($stagedImagePath !== null) {
+                DB::afterCommit(function () use ($product, $stagedImagePath): void {
+                    ProcessResponsiveImageVariantsJob::forModel(
+                        'r2',
+                        $stagedImagePath,
+                        'r2',
+                        Product::class,
+                        $product->getKey()
+                    )->dispatch();
+                });
+            }
         });
     }
 
@@ -251,8 +287,8 @@ class AdminProductService
         unset($data['image_source']);
 
         if ($selectedSource === 'url') {
-            if ($currentProduct?->image_path && Storage::disk('public')->exists($currentProduct->image_path)) {
-                Storage::disk('public')->delete($currentProduct->image_path);
+            if ($currentProduct?->image_path) {
+                $this->imageUploadService->deleteImageSet('r2', $currentProduct->image_path);
             }
 
             $data['image_path'] = null;
@@ -261,8 +297,8 @@ class AdminProductService
 
         if ($selectedSource === 'upload') {
             if ($image) {
-                if ($currentProduct?->image_path && Storage::disk('public')->exists($currentProduct->image_path)) {
-                    Storage::disk('public')->delete($currentProduct->image_path);
+                if ($currentProduct?->image_path) {
+                    $this->imageUploadService->deleteImageSet('r2', $currentProduct->image_path);
                 }
 
                 $data['image_path'] = $this->storeProductImage($image, $organizationId, $unitId, $productName);
@@ -323,11 +359,14 @@ class AdminProductService
     private function storeProductImage(UploadedFile $image, int $organizationId, int $unitId, string $productName): string
     {
         $safeName = Str::slug($productName);
-        $extension = strtolower($image->getClientOriginalExtension() ?: $image->extension() ?: 'bin');
         $directory = sprintf('organizations/%d/units/%d/products', $organizationId, $unitId);
-        $fileName = sprintf('%s-%s.%s', $safeName !== '' ? $safeName : 'product', Str::uuid(), $extension);
 
-        return $image->storeAs($directory, $fileName, 'public');
+        return $this->imageUploadService->storeOriginalUpload(
+            $image,
+            'r2',
+            $directory,
+            $safeName !== '' ? $safeName : 'product'
+        );
     }
 
     private function normalizeMoney(mixed $value): float
@@ -434,8 +473,8 @@ class AdminProductService
             throw new DomainException('Produto fora da unidade atual.');
         }
 
-        if ($product->image_path && Storage::disk('public')->exists($product->image_path)) {
-            Storage::disk('public')->delete($product->image_path);
+        if ($product->image_path) {
+            $this->imageUploadService->deleteImageSet('r2', $product->image_path);
         }
 
         $product->delete();

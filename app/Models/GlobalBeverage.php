@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasResponsiveCoverImage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
 class GlobalBeverage extends Model
 {
+    use HasResponsiveCoverImage;
+
     protected $fillable = [
         'barcode',
         'brand',
@@ -25,22 +28,26 @@ class GlobalBeverage extends Model
 
     protected $appends = [
         'cover_url',
+        'cover_srcset',
     ];
 
     public function getCoverUrlAttribute(): string
     {
-        if ($this->image_path) {
-            $path = ltrim((string) $this->image_path, '/');
+        return $this->resolveResponsiveCoverData(
+            $this->image_path,
+            $this->image_url,
+            asset('images/bebidas.png'),
+            fn(string $path): string => Storage::url($path)
+        )['src'];
+    }
 
-            if (Storage::disk('public')->exists($path)) {
-                return Storage::url($path);
-            }
-        }
-
-        if ($this->image_url) {
-            return (string) $this->image_url;
-        }
-
-        return asset('images/bebidas.png');
+    public function getCoverSrcsetAttribute(): string
+    {
+        return $this->resolveResponsiveCoverData(
+            $this->image_path,
+            $this->image_url,
+            asset('images/bebidas.png'),
+            fn(string $path): string => Storage::url($path)
+        )['srcset'];
     }
 }

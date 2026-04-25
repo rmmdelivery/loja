@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasResponsiveCoverImage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\Storage;
 class Product extends Model
 {
     use HasFactory;
+    use HasResponsiveCoverImage;
 
     protected $fillable = [
         'organization_id',
@@ -38,6 +40,7 @@ class Product extends Model
     // Para aparecer automaticamente em arrays/JSON (opcional)
     protected $appends = [
         'cover_url',
+        'cover_srcset',
         'display_price',
     ];
 
@@ -79,27 +82,28 @@ class Product extends Model
      */
     public function getCoverUrlAttribute(): string
     {
-        if ($this->image_path) {
-            $path = ltrim($this->image_path, '/');
-            if (Storage::disk('public')->exists($path)) {
-                return route('produto.image', [
-                    'product' => $this->getKey(),
-                    'v' => md5($path . '|' . (string) $this->updated_at),
-                ], false);
-            }
-        }
+        return $this->resolveResponsiveCoverData(
+            $this->image_path,
+            $this->image_url,
+            asset('images/todos.png'),
+            fn(string $path): string => route('produto.image', [
+                'product' => $this->getKey(),
+                'v' => md5($path . '|' . (string) $this->updated_at),
+            ], false)
+        )['src'];
+    }
 
-        $imageUrl = trim((string) ($this->image_url ?? ''));
-
-        if ($imageUrl !== '') {
-            if (str_starts_with(strtolower($imageUrl), 'www.')) {
-                $imageUrl = 'https://' . $imageUrl;
-            }
-
-            return $imageUrl;
-        }
-
-        return asset('images/todos.png');
+    public function getCoverSrcsetAttribute(): string
+    {
+        return $this->resolveResponsiveCoverData(
+            $this->image_path,
+            $this->image_url,
+            asset('images/todos.png'),
+            fn(string $path): string => route('produto.image', [
+                'product' => $this->getKey(),
+                'v' => md5($path . '|' . (string) $this->updated_at),
+            ], false)
+        )['srcset'];
     }
 
     public function getDisplayPriceAttribute(): float

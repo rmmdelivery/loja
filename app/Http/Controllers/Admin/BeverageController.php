@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\ProcessResponsiveImageVariantsJob;
 use App\Models\Beverage;
+use App\Services\ImageUploadService;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -14,6 +16,10 @@ use Illuminate\Http\RedirectResponse;
 
 class BeverageController extends Controller
 {
+    public function __construct(
+        private readonly ImageUploadService $imageUploadService
+    ) {}
+
     public function index(Request $request, TenantContext $tenantContext): View
     {
         $q = $request->string('q')->toString();
@@ -75,7 +81,17 @@ class BeverageController extends Controller
         }
 
         try {
-            Beverage::create($data);
+            $beverage = Beverage::create($data);
+
+            if (! empty($data['image_path'])) {
+                ProcessResponsiveImageVariantsJob::forModel(
+                    'r2',
+                    (string) $data['image_path'],
+                    'r2',
+                    Beverage::class,
+                    $beverage->getKey()
+                )->dispatch();
+            }
 
             return redirect()
                 ->route('adm.bebidas.index')
@@ -91,7 +107,8 @@ class BeverageController extends Controller
 
     public function edit(Beverage $bebida, TenantContext $tenantContext): View
     {
-        if ((int) $bebida->organization_id !== $tenantContext->organizationId() ||
+        if (
+            (int) $bebida->organization_id !== $tenantContext->organizationId() ||
             (int) $bebida->unit_id !== $tenantContext->unitId()
         ) {
             abort(403, 'Acesso negado.');
@@ -102,7 +119,8 @@ class BeverageController extends Controller
 
     public function update(Request $request, Beverage $bebida, TenantContext $tenantContext): RedirectResponse
     {
-        if ((int) $bebida->organization_id !== $tenantContext->organizationId() ||
+        if (
+            (int) $bebida->organization_id !== $tenantContext->organizationId() ||
             (int) $bebida->unit_id !== $tenantContext->unitId()
         ) {
             abort(403, 'Acesso negado.');
@@ -131,8 +149,8 @@ class BeverageController extends Controller
         }
 
         if ($request->hasFile('image')) {
-            if ($bebida->image_path && Storage::disk('public')->exists($bebida->image_path)) {
-                Storage::disk('public')->delete($bebida->image_path);
+            if ($bebida->image_path) {
+                $this->imageUploadService->deleteImageSet('r2', $bebida->image_path);
             }
 
             $data['image_path'] = $this->storeBeverageImage(
@@ -145,6 +163,16 @@ class BeverageController extends Controller
 
         try {
             $bebida->update($data);
+
+            if (! empty($data['image_path'])) {
+                ProcessResponsiveImageVariantsJob::forModel(
+                    'r2',
+                    (string) $data['image_path'],
+                    'r2',
+                    Beverage::class,
+                    $bebida->getKey()
+                )->dispatch();
+            }
 
             return redirect()
                 ->route('adm.bebidas.edit', $bebida)
@@ -160,15 +188,16 @@ class BeverageController extends Controller
 
     public function destroy(Beverage $bebida, TenantContext $tenantContext): RedirectResponse
     {
-        if ((int) $bebida->organization_id !== $tenantContext->organizationId() ||
+        if (
+            (int) $bebida->organization_id !== $tenantContext->organizationId() ||
             (int) $bebida->unit_id !== $tenantContext->unitId()
         ) {
             abort(403, 'Acesso negado.');
         }
 
         try {
-            if ($bebida->image_path && Storage::disk('public')->exists($bebida->image_path)) {
-                Storage::disk('public')->delete($bebida->image_path);
+            if ($bebida->image_path) {
+                $this->imageUploadService->deleteImageSet('r2', $bebida->image_path);
             }
 
             $bebida->delete();
@@ -200,11 +229,14 @@ class BeverageController extends Controller
     private function storeBeverageImage(\Illuminate\Http\UploadedFile $image, int $organizationId, int $unitId, string $beverageName): string
     {
         $safeName = Str::slug($beverageName);
-        $extension = strtolower($image->getClientOriginalExtension() ?: $image->extension() ?: 'bin');
         $directory = sprintf('organizations/%d/units/%d/beverages', $organizationId, $unitId);
-        $fileName = sprintf('%s-%s.%s', $safeName !== '' ? $safeName : 'beverage', Str::uuid(), $extension);
 
-        return $image->storeAs($directory, $fileName, 'public');
+        return $this->imageUploadService->storeOriginalUpload(
+            $image,
+            'r2',
+            $directory,
+            $safeName !== '' ? $safeName : 'beverage'
+        );
     }
 
     private function normalizeMoney(mixed $value): float

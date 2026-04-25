@@ -21,7 +21,17 @@ class BeverageImageController extends Controller
 
         $path = ltrim((string) $beverage->image_path, '/');
 
-        if ($path === '' || ! Storage::disk('public')->exists($path)) {
+        if ($path === '') {
+            abort(404);
+        }
+
+        if (Storage::disk('r2')->exists($path)) {
+            $url = rtrim((string) config('filesystems.disks.r2.url', ''), '/') . '/' . ltrim($path, '/');
+
+            return redirect($url, 301);
+        }
+
+        if (! Storage::disk('public')->exists($path)) {
             abort(404);
         }
 

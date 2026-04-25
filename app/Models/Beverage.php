@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasResponsiveCoverImage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Storage;
 class Beverage extends Model
 {
     use HasFactory;
+    use HasResponsiveCoverImage;
 
     protected $fillable = [
         'organization_id',
@@ -36,7 +38,7 @@ class Beverage extends Model
         'volume_ml' => 'integer',
     ];
 
-    protected $appends = ['cover_url'];
+    protected $appends = ['cover_url', 'cover_srcset'];
 
     public function globalBeverage(): BelongsTo
     {
@@ -55,15 +57,22 @@ class Beverage extends Model
 
     public function getCoverUrlAttribute(): string
     {
-        if ($this->image_path && Storage::disk('public')->exists($this->image_path)) {
-            return route('bebida.image', ['beverage' => $this->getKey()], false);
-        }
+        return $this->resolveResponsiveCoverData(
+            $this->image_path,
+            $this->image_url,
+            asset('images/bebidas.png'),
+            fn(): string => route('bebida.image', ['beverage' => $this->getKey()], false)
+        )['src'];
+    }
 
-        if ($this->image_url) {
-            return $this->image_url;
-        }
-
-        return asset('images/bebidas.png');
+    public function getCoverSrcsetAttribute(): string
+    {
+        return $this->resolveResponsiveCoverData(
+            $this->image_path,
+            $this->image_url,
+            asset('images/bebidas.png'),
+            fn(): string => route('bebida.image', ['beverage' => $this->getKey()], false)
+        )['srcset'];
     }
 
     public function scopeTenant(Builder $query, int $organizationId, int $unitId): Builder
