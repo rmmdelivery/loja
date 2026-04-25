@@ -868,6 +868,11 @@ export function initWelcomePage() {
     });
   }
 
+  window.addEventListener('pageshow', () => {
+    applyCategoryFilterFromUrl();
+    applyFilters();
+  });
+
   if (cartButton) {
     cartButton.addEventListener('click', () => {
       const cartUrl = String(cartButton.getAttribute('data-cart-url') || '').trim();
