@@ -36,8 +36,10 @@
                     <div class="relative z-10">
                         <div class="w-[180px] sm:w-[220px]">
                             <img
-                                src="{{ $promoProduct?->cover_url ?? asset('images/todos.png') }}"
-                                srcset="{{ $promoProduct?->cover_srcset ?? '' }}"
+                                src="{{ filled($promoProduct?->cover_url) ? $promoProduct->cover_url : asset('images/todos.png') }}"
+                                @if(filled($promoProduct?->cover_srcset))
+                                    srcset="{{ $promoProduct->cover_srcset }}"
+                                @endif
                                 sizes="(min-width: 640px) 220px, 180px"
                                 class="w-full aspect-square object-contain mix-blend-multiply drop-shadow-2xl"
                                 alt="{{ $promoProduct?->name ?? 'Pizza destaque' }}"
@@ -52,8 +54,10 @@
                         <div class="relative z-20 flex-shrink-0">
                             <div class="rounded-2xl overflow-hidden shadow-xl ring-2 ring-white/20 bg-white w-[84px] sm:w-[104px]">
                                 <img
-                                    src="{{ $promoBeverage->cover_url }}"
-                                    srcset="{{ $promoBeverage->cover_srcset }}"
+                                    src="{{ filled($promoBeverage->cover_url) ? $promoBeverage->cover_url : asset('images/bebidas.png') }}"
+                                    @if(filled($promoBeverage->cover_srcset))
+                                        srcset="{{ $promoBeverage->cover_srcset }}"
+                                    @endif
                                     sizes="(min-width: 640px) 104px, 84px"
                                     class="w-full h-24 sm:h-34 object-cover"
                                     alt="{{ $promoBeverage->name }}"
@@ -102,8 +106,10 @@
                 <div class="relative z-10">
                     <div class="w-[220px] sm:w-[250px] lg:w-[280px]">
                         <img
-                            src="{{ $promoProduct?->cover_url ?? asset('images/todos.png') }}"
-                            srcset="{{ $promoProduct?->cover_srcset ?? '' }}"
+                            src="{{ filled($promoProduct?->cover_url) ? $promoProduct->cover_url : asset('images/todos.png') }}"
+                            @if(filled($promoProduct?->cover_srcset))
+                                srcset="{{ $promoProduct->cover_srcset }}"
+                            @endif
                             sizes="(min-width: 1024px) 280px, (min-width: 640px) 250px, 220px"
                             class="w-full aspect-square object-contain mix-blend-multiply drop-shadow-2xl"
                             alt="{{ $promoProduct?->name ?? 'Pizza destaque' }}"
@@ -118,8 +124,10 @@
                     <div class="relative z-20 flex-shrink-0">
                         <div class="rounded-2xl overflow-hidden shadow-xl ring-2 ring-white/20 bg-white w-[90px] sm:w-[110px] lg:w-[120px]">
                             <img
-                                src="{{ $promoBeverage->cover_url }}"
-                                srcset="{{ $promoBeverage->cover_srcset }}"
+                                src="{{ filled($promoBeverage->cover_url) ? $promoBeverage->cover_url : asset('images/bebidas.png') }}"
+                                @if(filled($promoBeverage->cover_srcset))
+                                    srcset="{{ $promoBeverage->cover_srcset }}"
+                                @endif
                                 sizes="(min-width: 1024px) 120px, (min-width: 640px) 110px, 90px"
                                 class="w-full h-28 sm:h-36 lg:h-40 object-cover"
                                 alt="{{ $promoBeverage->name }}"

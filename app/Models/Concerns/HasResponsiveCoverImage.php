@@ -75,7 +75,18 @@ trait HasResponsiveCoverImage
 
     protected function r2PublicUrl(string $path): string
     {
-        return rtrim((string) config('filesystems.disks.r2.url', ''), '/') . '/' . ltrim($path, '/');
+        $configuredBaseUrl = trim((string) config('filesystems.disks.r2.url', ''));
+        if ($configuredBaseUrl !== '') {
+            return rtrim($configuredBaseUrl, '/') . '/' . ltrim($path, '/');
+        }
+
+        $endpoint = trim((string) config('filesystems.disks.r2.endpoint', ''));
+        $bucket = trim((string) config('filesystems.disks.r2.bucket', ''));
+        if ($endpoint !== '' && $bucket !== '') {
+            return rtrim($endpoint, '/') . '/' . $bucket . '/' . ltrim($path, '/');
+        }
+
+        return $path;
     }
 
     protected function r2VariantPath(string $basePath, int $width): string

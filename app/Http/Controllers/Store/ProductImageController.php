@@ -26,7 +26,7 @@ class ProductImageController extends Controller
         }
 
         if (Storage::disk('r2')->exists($path)) {
-            $url = rtrim((string) config('filesystems.disks.r2.url', ''), '/') . '/' . ltrim($path, '/');
+            $url = $this->resolveR2PublicUrl($path);
 
             return redirect($url, 301);
         }
@@ -38,5 +38,21 @@ class ProductImageController extends Controller
         return response()->file(Storage::disk('public')->path($path), [
             'Cache-Control' => 'public, max-age=86400',
         ]);
+    }
+
+    private function resolveR2PublicUrl(string $path): string
+    {
+        $configuredBaseUrl = trim((string) config('filesystems.disks.r2.url', ''));
+        if ($configuredBaseUrl !== '') {
+            return rtrim($configuredBaseUrl, '/') . '/' . ltrim($path, '/');
+        }
+
+        $endpoint = trim((string) config('filesystems.disks.r2.endpoint', ''));
+        $bucket = trim((string) config('filesystems.disks.r2.bucket', ''));
+        if ($endpoint !== '' && $bucket !== '') {
+            return rtrim($endpoint, '/') . '/' . $bucket . '/' . ltrim($path, '/');
+        }
+
+        return ltrim($path, '/');
     }
 }
