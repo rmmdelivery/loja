@@ -3,9 +3,7 @@
 namespace App\Http\Controllers\Webhooks;
 
 use App\Http\Controllers\Controller;
-use App\Models\Payment;
-use App\Models\Unit;
-use App\Services\MercadoPagoService;
+use App\Jobs\ProcessMercadoPagoWebhookPaymentJob;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
@@ -23,12 +21,12 @@ class MercadoPagoWebhookController extends Controller
 
     /**
      * Webhook do Mercado Pago
-     * 
+     *
      * Mercado Pago envia eventos para este endpoint:
      * - payment (pagamento criado/alterado)
      * - plan (recorrência)
      * - subscription (assinatura)
-     * 
+     *
      * Formato: POST /webhooks/mercado-pago?type=payment&id=1234567890
      */
     public function handle(Request $request)
@@ -69,34 +67,13 @@ class MercadoPagoWebhookController extends Controller
         }
 
         try {
-            // Encontrar payment no banco
-            $payment = Payment::where('mercado_pago_payment_id', $resourceId)->first();
+            ProcessMercadoPagoWebhookPaymentJob::dispatch($resourceId);
 
-            if (!$payment) {
-                Log::channel('mercado-pago')->warning('Payment not found', ['payment_id' => $resourceId]);
-
-                if ($isSimulation) {
-                    return response()->json(['success' => true, 'message' => 'Simulation accepted'], 200);
-                }
-
-                return response()->json(['success' => false], 404);
-            }
-
-            $order = $payment->order;
-            $unit = $payment->unit;
-
-            // Chamar API do Mercado Pago para obter status real
-            $paymentData = $this->getPaymentFromAPI($unit, $resourceId);
-
-            if (!$paymentData) {
-                Log::channel('mercado-pago')->error('Failed to fetch payment from API', ['payment_id' => $resourceId]);
-                return response()->json(['success' => false, 'message' => 'Failed to fetch payment'], 500);
-            }
-
-            // Processar mudança de status
-            app(MercadoPagoService::class)->applyPaymentStatus($payment, $order, $paymentData);
-
-            return response()->json(['success' => true]);
+            return response()->json([
+                'success' => true,
+                'queued' => true,
+                'payment_id' => $resourceId,
+            ], 202);
         } catch (\Exception $e) {
             Log::channel('mercado-pago')->error('Webhook error', [
                 'error' => $e->getMessage(),
@@ -181,20 +158,5 @@ class MercadoPagoWebhookController extends Controller
         $expectedSignature = hash_hmac('sha256', $manifest, $secret);
 
         return hash_equals($expectedSignature, $signature);
-    }
-
-    private function getPaymentFromAPI(Unit $unit, string $paymentId): ?array
-    {
-        try {
-            return app(MercadoPagoService::class)->getPaymentStatus($unit, $paymentId);
-        } catch (\Throwable $exception) {
-            Log::channel('mercado-pago')->error('Failed to fetch payment from Mercado Pago API', [
-                'payment_id' => $paymentId,
-                'unit_id' => $unit->id,
-                'error' => $exception->getMessage(),
-            ]);
-
-            return null;
-        }
     }
 }
