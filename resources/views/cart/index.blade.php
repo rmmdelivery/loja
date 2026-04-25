@@ -27,6 +27,14 @@
                     <a href="{{ url('/') }}" data-continue-shopping-link class="font-semibold text-gray-800 underline decoration-gray-300 underline-offset-2 transition-colors duration-100 hover:text-red-700 hover:decoration-red-300">Voltar à vitrine</a>.
                 </div>
             @else
+                @php
+                    $cartItems = collect($cart['items'] ?? []);
+                    $hasBeverageInCart = $cartItems->contains(function ($item) {
+                        $type = (string) ($item['type'] ?? '');
+
+                        return in_array($type, ['beverage', 'promotion_combo'], true);
+                    });
+                @endphp
                 <div class="rounded-[28px] bg-white p-4 shadow-sm ring-1 ring-gray-100 sm:rounded-3xl sm:p-5">
                     {{-- Grade principal: lista (lg:col-span-2) + resumo (lg:col-span-1) --}}
                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
@@ -97,6 +105,15 @@
                                    class="w-full xs:w-auto inline-flex items-center justify-center text-sm font-semibold text-gray-700 transition-colors duration-100 hover:text-red-700 focus:outline-none">
                                     ← Continuar comprando
                                 </a>
+
+                                @if(! $hasBeverageInCart)
+                                    <a
+                                        href="{{ route('home', ['categoria' => 'bebidas']) }}#produtos"
+                                        class="w-full xs:w-auto inline-flex items-center justify-center rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition-colors duration-100 hover:bg-sky-700 focus:outline-none"
+                                    >
+                                        + Sugerir bebida
+                                    </a>
+                                @endif
                             </div>
                         </div>
 

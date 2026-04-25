@@ -769,6 +769,25 @@ export function initWelcomePage() {
     applyFilters();
   }
 
+  function applyCategoryFilterFromUrl() {
+    const searchParams = new URLSearchParams(window.location.search || '');
+    const requestedCategory = String(searchParams.get('categoria') || searchParams.get('category') || '').trim();
+
+    if (requestedCategory === '') {
+      return;
+    }
+
+    const hasRequestedButton = categoryButtons.some((button) => {
+      return String(button.getAttribute('data-category-filter') || '').trim() === requestedCategory;
+    });
+
+    if (!hasRequestedButton) {
+      return;
+    }
+
+    applyCategoryFilter(requestedCategory);
+  }
+
   function applyFilters() {
     const normalizedCategoryId = activeCategoryId;
     const normalizedSearch = normalizeText(searchInput?.value || '');
@@ -1031,5 +1050,6 @@ export function initWelcomePage() {
     applyCategoryFilter(categoryButton.getAttribute('data-category-filter') || 'all');
   });
 
+  applyCategoryFilterFromUrl();
   applyFilters();
 }
