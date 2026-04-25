@@ -1,0 +1,415 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Beverage;
+use App\Models\CatalogClass;
+use App\Models\DailyPromotion;
+use App\Models\Product;
+use App\Models\ProductAdditional;
+use App\Support\Tenancy\TenantContext;
+use Illuminate\Support\Facades\Cache;
+
+class WelcomePageService
+{
+    public const INITIAL_SECTION_LIMIT = 4;
+
+    public const SECTION_BATCH_SIZE = 4;
+
+    public function getViewData(TenantContext $tenantContext, CartService $cartService): array
+    {
+        $organizationId = $tenantContext->organizationId();
+        $unitId = $tenantContext->unitId();
+
+        $welcomeCart = $cartService->getCart();
+
+        if ($organizationId <= 0 || $unitId <= 0) {
+            return [
+                'categorias' => [],
+                'feedSections' => [],
+                'productAdditionalsByClass' => [],
+                'promotion' => null,
+                'promoProduct' => null,
+                'promoBeverage' => null,
+                'promoProductPriceSlug' => null,
+                'welcomeCart' => $welcomeCart,
+                'hasBeverages' => false,
+                'sectionsUrl' => null,
+                'nextSectionsOffset' => 0,
+                'hasMoreSections' => false,
+                'sectionBatchSize' => self::SECTION_BATCH_SIZE,
+            ];
+        }
+
+        $payload = $this->getTenantPayload($organizationId, $unitId);
+        $initialSections = array_slice($payload['feedSections'], 0, self::INITIAL_SECTION_LIMIT);
+
+        return [
+            'categorias' => $payload['categories'],
+            'feedSections' => $initialSections,
+            'productAdditionalsByClass' => $payload['productAdditionalsByClass'],
+            'promotion' => $payload['promotion'],
+            'promoProduct' => $payload['promoProduct'],
+            'promoBeverage' => $payload['promoBeverage'],
+            'promoProductPriceSlug' => $payload['promoProductPriceSlug'],
+            'welcomeCart' => $welcomeCart,
+            'hasBeverages' => $payload['hasBeverages'],
+            'sectionsUrl' => route('welcome.sections', absolute: false),
+            'nextSectionsOffset' => count($initialSections),
+            'hasMoreSections' => count($payload['feedSections']) > count($initialSections),
+            'sectionBatchSize' => self::SECTION_BATCH_SIZE,
+        ];
+    }
+
+    public function getDeferredSectionsData(TenantContext $tenantContext, int $offset, int $limit): array
+    {
+        $organizationId = $tenantContext->organizationId();
+        $unitId = $tenantContext->unitId();
+
+        if ($organizationId <= 0 || $unitId <= 0) {
+            return [
+                'html' => '',
+                'nextOffset' => 0,
+                'hasMore' => false,
+            ];
+        }
+
+        $payload = $this->getTenantPayload($organizationId, $unitId);
+        $feedSections = $payload['feedSections'];
+        $slice = array_slice($feedSections, $offset, $limit);
+
+        return [
+            'html' => view('partials.welcome-feed-sections', [
+                'feedSections' => $slice,
+                'productAdditionalsByClass' => $payload['productAdditionalsByClass'],
+            ])->render(),
+            'nextOffset' => $offset + count($slice),
+            'hasMore' => ($offset + count($slice)) < count($feedSections),
+        ];
+    }
+
+    private function getTenantPayload(int $organizationId, int $unitId): array
+    {
+        return Cache::remember(
+            $this->cacheKey($organizationId, $unitId),
+            now()->addMinutes(2),
+            fn(): array => $this->buildTenantPayload($organizationId, $unitId)
+        );
+    }
+
+    private function buildTenantPayload(int $organizationId, int $unitId): array
+    {
+        $hasVisibleProductPrice = static function (Product $product): bool {
+            if ($product->sizes->isNotEmpty()) {
+                return $product->sizes->contains(static fn($size): bool => (float) $size->price > 0);
+            }
+
+            return (float) $product->price > 0;
+        };
+
+        $products = Product::query()
+            ->tenant($organizationId, $unitId)
+            ->where('active', true)
+            ->with([
+                'sizes' => fn($query) => $query
+                    ->where('active', true)
+                    ->orderBy('sort_order')
+                    ->orderBy('id'),
+            ])
+            ->latest()
+            ->take(10000)
+            ->get()
+            ->filter($hasVisibleProductPrice)
+            ->values();
+
+        $beverages = Beverage::query()
+            ->where('active', true)
+            ->where('organization_id', $organizationId)
+            ->where('unit_id', $unitId)
+            ->latest()
+            ->take(10000)
+            ->get();
+
+        $productAdditionalsByClass = ProductAdditional::query()
+            ->tenant($organizationId, $unitId)
+            ->where('active', true)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get(['id', 'catalog_class_id', 'catalog_subclass_id', 'name', 'price'])
+            ->groupBy(fn(ProductAdditional $additional): string => (string) $additional->catalog_class_id)
+            ->map(
+                fn($items) => $items
+                    ->groupBy(static fn(ProductAdditional $additional): string => (string) ($additional->catalog_subclass_id ?? 0))
+                    ->map(
+                        static fn($subclassItems) => $subclassItems
+                            ->map(static fn(ProductAdditional $additional): array => [
+                                'id' => (int) $additional->id,
+                                'name' => $additional->name,
+                                'price' => (float) $additional->price,
+                            ])
+                            ->values()
+                            ->all()
+                    )
+                    ->all()
+            )
+            ->all();
+
+        $categories = CatalogClass::query()
+            ->tenant($organizationId, $unitId)
+            ->where('active', true)
+            ->where('slug', '!=', 'bebidas')
+            ->whereIn(
+                'id',
+                Product::query()
+                    ->tenant($organizationId, $unitId)
+                    ->where('active', true)
+                    ->whereNotNull('catalog_class_id')
+                    ->select('catalog_class_id')
+            )
+            ->with([
+                'subclasses' => fn($query) => $query
+                    ->where('active', true)
+                    ->orderBy('sort_order')
+                    ->orderBy('name'),
+            ])
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug']);
+
+        $feedSections = $categories->flatMap(function ($category) use ($products, $productAdditionalsByClass) {
+            $productsByClass = $products
+                ->where('catalog_class_id', $category->id)
+                ->values();
+
+            if ($productsByClass->isEmpty()) {
+                return collect();
+            }
+
+            $knownSubclassIds = $category->subclasses
+                ->pluck('id')
+                ->map(fn($id) => (int) $id)
+                ->all();
+
+            $sections = $category->subclasses
+                ->map(function ($subclass) use ($productsByClass, $category, $productAdditionalsByClass) {
+                    $items = $productsByClass
+                        ->where('catalog_subclass_id', $subclass->id)
+                        ->values();
+
+                    if ($items->isEmpty()) {
+                        return null;
+                    }
+
+                    return [
+                        'category_id' => (string) $category->id,
+                        'category_name' => $category->name,
+                        'category_slug' => $category->slug,
+                        'subclass_name' => $subclass->name,
+                        'kind' => 'product',
+                        'items' => $items
+                            ->map(fn(Product $product): array => $this->mapProductItem($product, $productAdditionalsByClass))
+                            ->values()
+                            ->all(),
+                    ];
+                })
+                ->filter();
+
+            $otherItems = $productsByClass
+                ->filter(fn($product) => ! in_array((int) ($product->catalog_subclass_id ?? 0), $knownSubclassIds, true))
+                ->values();
+
+            if ($otherItems->isNotEmpty()) {
+                $sections->push([
+                    'category_id' => (string) $category->id,
+                    'category_name' => $category->name,
+                    'category_slug' => $category->slug,
+                    'subclass_name' => 'Outros',
+                    'kind' => 'product',
+                    'items' => $otherItems
+                        ->map(fn(Product $product): array => $this->mapProductItem($product, $productAdditionalsByClass))
+                        ->values()
+                        ->all(),
+                ]);
+            }
+
+            return $sections->values();
+        })->values();
+
+        $uncategorizedProducts = $products
+            ->whereNull('catalog_class_id')
+            ->values();
+
+        if ($uncategorizedProducts->isNotEmpty()) {
+            $feedSections->prepend([
+                'category_id' => 'sem-categoria',
+                'category_name' => 'Destaques',
+                'category_slug' => null,
+                'subclass_name' => 'Produtos',
+                'kind' => 'product',
+                'items' => $uncategorizedProducts
+                    ->map(fn(Product $product): array => $this->mapProductItem($product, $productAdditionalsByClass))
+                    ->values()
+                    ->all(),
+            ]);
+        }
+
+        if ($beverages->isNotEmpty()) {
+            $feedSections->push([
+                'category_id' => 'bebidas',
+                'category_name' => 'Bebidas',
+                'category_slug' => 'bebidas',
+                'subclass_name' => 'Bebidas',
+                'kind' => 'beverage',
+                'items' => $beverages
+                    ->map(fn(Beverage $beverage): array => $this->mapBeverageItem($beverage))
+                    ->values()
+                    ->all(),
+            ]);
+        }
+
+        $promotion = DailyPromotion::query()
+            ->where('organization_id', $organizationId)
+            ->where('unit_id', $unitId)
+            ->where('promotion_date', now()->toDateString())
+            ->where('active', true)
+            ->with([
+                'products' => fn($query) => $query
+                    ->tenant($organizationId, $unitId)
+                    ->wherePivot('organization_id', $organizationId)
+                    ->wherePivot('unit_id', $unitId)
+                    ->where('active', true)
+                    ->with([
+                        'sizes' => fn($sizeQuery) => $sizeQuery
+                            ->where('active', true)
+                            ->orderBy('sort_order')
+                            ->orderBy('id'),
+                    ]),
+                'beverages' => fn($query) => $query
+                    ->tenant($organizationId, $unitId)
+                    ->wherePivot('organization_id', $organizationId)
+                    ->wherePivot('unit_id', $unitId)
+                    ->where('active', true),
+            ])
+            ->first();
+
+        $promoProductModel = $promotion?->products?->first();
+        $promoBeverageModel = $promotion?->beverages?->first();
+        $promoProductPriceSlug = null;
+
+        if ($promotion?->combo_compare_price !== null && $promoProductModel && $promoBeverageModel) {
+            $targetProductPrice = (float) $promotion->combo_compare_price - (float) $promoBeverageModel->price;
+            $matchedSize = $promoProductModel->sizes
+                ->first(static fn($size) => abs((float) $size->price - $targetProductPrice) < 0.01);
+            $promoProductPriceSlug = $matchedSize?->slug;
+        }
+
+        return [
+            'categories' => $categories
+                ->map(fn($category): array => [
+                    'id' => (int) $category->id,
+                    'name' => $category->name,
+                    'slug' => $category->slug,
+                ])
+                ->values()
+                ->all(),
+            'feedSections' => $feedSections->values()->all(),
+            'productAdditionalsByClass' => $productAdditionalsByClass,
+            'promotion' => $promotion ? [
+                'id' => (int) $promotion->id,
+                'description' => $promotion->description,
+                'combo_price' => $promotion->combo_price !== null ? (float) $promotion->combo_price : null,
+                'combo_compare_price' => $promotion->combo_compare_price !== null ? (float) $promotion->combo_compare_price : null,
+            ] : null,
+            'promoProduct' => $promoProductModel ? $this->mapPromoProduct($promoProductModel) : null,
+            'promoBeverage' => $promoBeverageModel ? $this->mapPromoBeverage($promoBeverageModel) : null,
+            'promoProductPriceSlug' => $promoProductPriceSlug,
+            'hasBeverages' => $beverages->isNotEmpty(),
+        ];
+    }
+
+    private function mapProductItem(Product $product, array $productAdditionalsByClass): array
+    {
+        $sizeOptions = $product->sizes
+            ->filter(static fn($size): bool => (float) $size->price > 0)
+            ->map(static fn($size): array => [
+                'id' => (int) $size->id,
+                'name' => (string) $size->name,
+                'sliceCount' => $size->slice_count !== null ? (int) $size->slice_count : null,
+                'diameterCm' => $size->diameter_cm !== null ? (float) $size->diameter_cm : null,
+                'flavorsAllowed' => $size->flavors_allowed !== null ? (int) $size->flavors_allowed : null,
+                'price' => (float) $size->price,
+            ])
+            ->values()
+            ->all();
+
+        $defaultDisplayPrice = count($sizeOptions) > 0
+            ? (float) collect($sizeOptions)->min('price')
+            : (float) $product->price;
+
+        return [
+            'id' => (int) $product->id,
+            'name' => $product->name,
+            'description' => $product->description,
+            'price' => (float) $product->price,
+            'catalog_class_id' => $product->catalog_class_id !== null ? (int) $product->catalog_class_id : null,
+            'catalog_subclass_id' => $product->catalog_subclass_id !== null ? (int) $product->catalog_subclass_id : null,
+            'cover_url' => $product->cover_url,
+            'cover_srcset' => $product->cover_srcset,
+            'size_options' => $sizeOptions,
+            'default_display_price' => $defaultDisplayPrice,
+            'is_visible_on_welcome' => $defaultDisplayPrice > 0,
+            'additionals' => $productAdditionalsByClass[(string) $product->catalog_class_id][(string) ($product->catalog_subclass_id ?? 0)]
+                ?? $productAdditionalsByClass[(string) $product->catalog_class_id]['0']
+                ?? [],
+        ];
+    }
+
+    private function mapBeverageItem(Beverage $beverage): array
+    {
+        return [
+            'id' => (int) $beverage->id,
+            'name' => $beverage->name,
+            'brand' => $beverage->brand,
+            'volume_ml' => $beverage->volume_ml !== null ? (int) $beverage->volume_ml : null,
+            'package_type' => $beverage->package_type,
+            'description' => $beverage->description,
+            'price' => (float) $beverage->price,
+            'cover_url' => $beverage->cover_url,
+            'cover_srcset' => $beverage->cover_srcset,
+        ];
+    }
+
+    private function mapPromoProduct(Product $product): array
+    {
+        return [
+            'id' => (int) $product->id,
+            'name' => $product->name,
+            'cover_url' => $product->cover_url,
+            'cover_srcset' => $product->cover_srcset,
+            'sizes' => $product->sizes
+                ->map(static fn($size): array => [
+                    'slug' => $size->slug,
+                    'price' => (float) $size->price,
+                ])
+                ->values()
+                ->all(),
+        ];
+    }
+
+    private function mapPromoBeverage(Beverage $beverage): array
+    {
+        return [
+            'id' => (int) $beverage->id,
+            'name' => $beverage->name,
+            'volume_ml' => $beverage->volume_ml !== null ? (int) $beverage->volume_ml : null,
+            'price' => (float) $beverage->price,
+            'cover_url' => $beverage->cover_url,
+            'cover_srcset' => $beverage->cover_srcset,
+        ];
+    }
+
+    private function cacheKey(int $organizationId, int $unitId): string
+    {
+        return sprintf('welcome:tenant:%d:%d:v1', $organizationId, $unitId);
+    }
+}

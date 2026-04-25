@@ -1,4 +1,5 @@
 import { toMoneyBRL } from '../core/money';
+import { buildScopedSessionCacheKey, readSessionCache, writeSessionCache } from '../core/session-cache';
 
 export function initCartPage() {
     const root = document.querySelector('[data-cart-page]');
@@ -8,6 +9,10 @@ export function initCartPage() {
 
     const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
     const updateUrlTemplate = root.getAttribute('data-update-url-template') || '';
+    const initialCartState = parseJsonValue(root.getAttribute('data-cart-state') || '');
+    const sharedCartCacheKey = buildScopedSessionCacheKey('welcome:cart', window.location.origin);
+    const cartPageCacheKey = buildScopedSessionCacheKey('cart:page', `${window.location.origin}${window.location.pathname}`);
+    const cachedCartPage = readSessionCache(cartPageCacheKey);
     const totalElements = Array.from(root.querySelectorAll('[data-cart-total]'));
     const metaElements = Array.from(root.querySelectorAll('[data-cart-meta]'));
     const mobileTotalElements = Array.from(root.querySelectorAll('[data-mobile-cart-total]'));
@@ -17,6 +22,88 @@ export function initCartPage() {
     const continueShoppingLinks = Array.from(root.querySelectorAll('[data-continue-shopping-link]'));
     const beverageSuggestionLinks = Array.from(root.querySelectorAll('[data-beverage-suggestion-link]'));
     let homePrefetched = false;
+    let currentCartState = normalizeCartState(initialCartState || readSessionCache(sharedCartCacheKey)?.cartState);
+
+    root.setAttribute('data-cart-state', JSON.stringify(currentCartState));
+
+    function parseJsonValue(value) {
+        if (!value) {
+            return null;
+        }
+
+        try {
+            const parsed = JSON.parse(value);
+            return parsed && typeof parsed === 'object' ? parsed : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function normalizeCartState(cart) {
+        const items = cart && typeof cart.items === 'object' && cart.items !== null
+            ? cart.items
+            : {};
+
+        return {
+            items,
+            subtotal: Math.max(0, Number(cart?.subtotal || 0)),
+            count: Math.max(0, Number(cart?.count || 0)),
+        };
+    }
+
+    function cloneCartState(cart) {
+        return normalizeCartState(parseJsonValue(JSON.stringify(normalizeCartState(cart))));
+    }
+
+    function setCurrentCartState(cart) {
+        currentCartState = normalizeCartState(cart);
+        root.setAttribute('data-cart-state', JSON.stringify(currentCartState));
+        persistCartSnapshot(false);
+    }
+
+    function persistCartSnapshot(includeScroll = true) {
+        writeSessionCache(sharedCartCacheKey, {
+            cartState: currentCartState,
+        });
+
+        writeSessionCache(cartPageCacheKey, {
+            cartState: currentCartState,
+            scrollY: includeScroll ? window.scrollY : Number(cachedCartPage?.scrollY || 0),
+        });
+    }
+
+    function updateLocalCartState(itemId, qty) {
+        const lineId = String(itemId || '').trim();
+        if (lineId === '') {
+            return;
+        }
+
+        const items = { ...(currentCartState?.items || {}) };
+
+        if (!items[lineId]) {
+            return;
+        }
+
+        if (qty <= 0) {
+            delete items[lineId];
+        } else {
+            items[lineId] = {
+                ...items[lineId],
+                qty,
+            };
+        }
+
+        const normalizedItems = Object.fromEntries(Object.entries(items));
+        const values = Object.values(normalizedItems);
+        const subtotal = values.reduce((sum, item) => sum + (Number(item?.price || 0) * Math.max(0, Number(item?.qty || 0))), 0);
+        const count = values.reduce((sum, item) => sum + Math.max(0, Number(item?.qty || 0)), 0);
+
+        setCurrentCartState({
+            items: normalizedItems,
+            subtotal,
+            count,
+        });
+    }
 
     function readCount() {
         return Array.from(root.querySelectorAll('.qty-input')).reduce((sum, input) => {
@@ -153,6 +240,8 @@ export function initCartPage() {
             link.addEventListener('touchstart', prefetchHomeIfNeeded, { once: true, passive: true });
 
             link.addEventListener('click', (event) => {
+                persistCartSnapshot(true);
+
                 try {
                     window.sessionStorage.setItem('welcome:initial-category', 'all');
                 } catch {
@@ -187,6 +276,8 @@ export function initCartPage() {
             link.addEventListener('touchstart', prefetchHomeIfNeeded, { once: true, passive: true });
 
             link.addEventListener('click', (event) => {
+                persistCartSnapshot(true);
+
                 try {
                     window.sessionStorage.setItem('welcome:initial-category', 'bebidas');
                 } catch {
@@ -210,6 +301,7 @@ export function initCartPage() {
         }
 
         const qty = Math.max(0, Number(newQty || 0));
+        const previousCartState = cloneCartState(currentCartState);
         const input = row.querySelector('.qty-input');
         if (input) {
             input.value = String(qty);
@@ -224,22 +316,60 @@ export function initCartPage() {
         recalcSubtotal();
         pulseRow(row);
 
+        updateLocalCartState(itemId, qty);
+
         if (qty === 0) {
             const form = row.querySelector('.remove-form');
-            if (form) {
+            if (!form || !token) {
+                setCurrentCartState(previousCartState);
+                if (form) {
+                    form.submit();
+                }
+                return;
+            }
+
+            try {
+                const response = await fetch(form.action, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': token,
+                        Accept: 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Erro ao remover item do carrinho: ${response.status}`);
+                }
+
+                const payload = await response.json();
+                if (payload?.cart) {
+                    setCurrentCartState(payload.cart);
+                }
+
+                row.remove();
+                recalcSubtotal();
+
+                if (Number(currentCartState?.count || 0) <= 0) {
+                    window.location.assign(homeUrl);
+                }
+            } catch (error) {
+                console.error(error);
+                setCurrentCartState(previousCartState);
                 form.submit();
             }
             return;
         }
 
         if (!updateUrlTemplate || !token) {
+            setCurrentCartState(previousCartState);
             return;
         }
 
         const updateUrl = updateUrlTemplate.replace('__ID__', itemId);
 
         try {
-            await fetch(updateUrl, {
+            const response = await fetch(updateUrl, {
                 method: 'PATCH',
                 headers: {
                     'X-CSRF-TOKEN': token,
@@ -249,8 +379,18 @@ export function initCartPage() {
                 },
                 body: JSON.stringify({ qty }),
             });
+
+            if (!response.ok) {
+                throw new Error(`Erro ao atualizar carrinho: ${response.status}`);
+            }
+
+            const payload = await response.json();
+            if (payload?.cart) {
+                setCurrentCartState(payload.cart);
+            }
         } catch (error) {
             console.error(error);
+            setCurrentCartState(previousCartState);
         }
     }
 
@@ -275,5 +415,24 @@ export function initCartPage() {
     syncSummaryShadow();
     bindContinueShoppingNavigation();
     bindBeverageSuggestionNavigation();
+    persistCartSnapshot(false);
+
+    const cachedScrollY = Number(cachedCartPage?.scrollY || 0);
+    if (cachedScrollY > 0) {
+        window.requestAnimationFrame(() => {
+            window.scrollTo(0, cachedScrollY);
+        });
+    }
+
+    window.addEventListener('pagehide', () => {
+        persistCartSnapshot(true);
+    });
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+            persistCartSnapshot(true);
+        }
+    });
+
     window.addEventListener('scroll', syncSummaryShadow, { passive: true });
 }

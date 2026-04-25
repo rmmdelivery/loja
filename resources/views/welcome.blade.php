@@ -5,6 +5,10 @@
     data-cart-add-url-template="{{ route('cart.add', ['produto' => '__ID__']) }}"
     data-cart-update-url-template="{{ route('cart.update', ['produto' => '__ID__']) }}"
     data-cart-remove-url-template="{{ route('cart.remove', ['produto' => '__ID__']) }}"
+    data-sections-url="{{ $sectionsUrl ?? '' }}"
+    data-next-sections-offset="{{ (int) ($nextSectionsOffset ?? 0) }}"
+    data-has-more-sections="{{ !empty($hasMoreSections) ? '1' : '0' }}"
+    data-section-batch-size="{{ (int) ($sectionBatchSize ?? 0) }}"
     data-cart-state='{{ json_encode($welcomeCart ?? ['items' => [], 'subtotal' => 0, 'count' => 0], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }}'>
 {{-- HERO MOTOR DE VENDAS --}}
 <section class="relative isolate overflow-hidden bg-gradient-to-br from-red-950 via-red-900 to-orange-800 text-white">
@@ -20,7 +24,7 @@
                 </div>
 
                 <h1 class="mt-3 flex flex-wrap items-end gap-2 text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight tracking-tight">
-                    <span>{{ $promoProduct?->name ?? 'Pizza especial do dia' }}</span>
+                    <span>{{ data_get($promoProduct, 'name', 'Pizza especial do dia') }}</span>
                     @if(!empty($promoProductPriceSlug))
                         <span class="mb-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-white/70">
                             {{ $promoProductPriceSlug }}
@@ -36,13 +40,13 @@
                     <div class="relative z-10">
                         <div class="w-[180px] sm:w-[220px]">
                             <img
-                                src="{{ filled($promoProduct?->cover_url) ? $promoProduct->cover_url : asset('images/todos.png') }}"
-                                @if(filled($promoProduct?->cover_srcset))
-                                    srcset="{{ $promoProduct->cover_srcset }}"
+                                src="{{ filled(data_get($promoProduct, 'cover_url')) ? data_get($promoProduct, 'cover_url') : asset('images/todos.png') }}"
+                                @if(filled(data_get($promoProduct, 'cover_srcset')))
+                                    srcset="{{ data_get($promoProduct, 'cover_srcset') }}"
                                 @endif
                                 sizes="(min-width: 640px) 220px, 180px"
                                 class="w-full aspect-square object-contain mix-blend-multiply drop-shadow-2xl"
-                                alt="{{ $promoProduct?->name ?? 'Pizza destaque' }}"
+                                alt="{{ data_get($promoProduct, 'name', 'Pizza destaque') }}"
                                 loading="eager"
                                 fetchpriority="high"
                                 onerror="this.onerror=null;this.src='{{ asset('images/todos.png') }}';this.srcset='';"
@@ -54,19 +58,19 @@
                         <div class="relative z-20 flex-shrink-0">
                             <div class="rounded-2xl overflow-hidden shadow-xl ring-2 ring-white/20 bg-white w-[84px] sm:w-[104px]">
                                 <img
-                                    src="{{ filled($promoBeverage->cover_url) ? $promoBeverage->cover_url : asset('images/bebidas.png') }}"
-                                    @if(filled($promoBeverage->cover_srcset))
-                                        srcset="{{ $promoBeverage->cover_srcset }}"
+                                    src="{{ filled(data_get($promoBeverage, 'cover_url')) ? data_get($promoBeverage, 'cover_url') : asset('images/bebidas.png') }}"
+                                    @if(filled(data_get($promoBeverage, 'cover_srcset')))
+                                        srcset="{{ data_get($promoBeverage, 'cover_srcset') }}"
                                     @endif
                                     sizes="(min-width: 640px) 104px, 84px"
                                     class="w-full h-24 sm:h-34 object-cover"
-                                    alt="{{ $promoBeverage->name }}"
+                                    alt="{{ data_get($promoBeverage, 'name') }}"
                                     loading="eager"
                                     onerror="this.onerror=null;this.src='{{ asset('images/bebidas.png') }}';this.srcset='';"
                                 >
                                 <div class="bg-white px-2 py-1.5 text-center">
-                                    <p class="text-[11px] font-bold text-gray-900 truncate">{{ $promoBeverage->name }}</p>
-                                    <p class="text-[10px] text-gray-500">{{ $promoBeverage->volume_ml }}ml</p>
+                                    <p class="text-[11px] font-bold text-gray-900 truncate">{{ data_get($promoBeverage, 'name') }}</p>
+                                    <p class="text-[10px] text-gray-500">{{ data_get($promoBeverage, 'volume_ml') }}ml</p>
                                 </div>
                             </div>
                         </div>
@@ -75,22 +79,22 @@
 
                 @if($promotion?->combo_price)
                     <div class="mt-4 flex flex-wrap items-baseline gap-3">
-                        @if($promotion?->combo_compare_price)
+                        @if(data_get($promotion, 'combo_compare_price'))
                             <span class="text-base text-white/50 line-through">
-                                R$ {{ number_format($promotion->combo_compare_price, 2, ',', '.') }}
+                                R$ {{ number_format((float) data_get($promotion, 'combo_compare_price'), 2, ',', '.') }}
                             </span>
                             <span class="rounded-full bg-emerald-400/20 border border-emerald-400/40 px-2 py-0.5 text-xs font-bold text-emerald-300 uppercase">
-                                Economize R$ {{ number_format($promotion->combo_compare_price - $promotion->combo_price, 2, ',', '.') }}
+                                Economize R$ {{ number_format((float) data_get($promotion, 'combo_compare_price') - (float) data_get($promotion, 'combo_price'), 2, ',', '.') }}
                             </span>
                         @endif
                     </div>
                     <div class="mt-1 text-4xl sm:text-5xl font-extrabold tracking-tight">
-                        R$ {{ number_format($promotion->combo_price, 2, ',', '.') }}
+                        R$ {{ number_format((float) data_get($promotion, 'combo_price'), 2, ',', '.') }}
                     </div>
                 @endif
 
                 <div class="mt-4 sm:mt-6 flex flex-wrap items-center gap-3">
-                    @if($promoProduct && $promoBeverage && $promotion?->combo_price)
+                    @if($promoProduct && $promoBeverage && data_get($promotion, 'combo_price'))
                         <form method="POST" action="{{ route('cart.add-promotion-combo') }}">
                             @csrf
                             <button class="inline-flex items-center gap-2 rounded-xl bg-yellow-400 px-6 py-3 text-base font-extrabold text-gray-900 shadow-lg shadow-yellow-500/30 transition hover:bg-yellow-300 hover:scale-105 active:scale-100">
@@ -106,13 +110,13 @@
                 <div class="relative z-10">
                     <div class="w-[220px] sm:w-[250px] lg:w-[280px]">
                         <img
-                            src="{{ filled($promoProduct?->cover_url) ? $promoProduct->cover_url : asset('images/todos.png') }}"
-                            @if(filled($promoProduct?->cover_srcset))
-                                srcset="{{ $promoProduct->cover_srcset }}"
+                            src="{{ filled(data_get($promoProduct, 'cover_url')) ? data_get($promoProduct, 'cover_url') : asset('images/todos.png') }}"
+                            @if(filled(data_get($promoProduct, 'cover_srcset')))
+                                srcset="{{ data_get($promoProduct, 'cover_srcset') }}"
                             @endif
                             sizes="(min-width: 1024px) 280px, (min-width: 640px) 250px, 220px"
                             class="w-full aspect-square object-contain mix-blend-multiply drop-shadow-2xl"
-                            alt="{{ $promoProduct?->name ?? 'Pizza destaque' }}"
+                            alt="{{ data_get($promoProduct, 'name', 'Pizza destaque') }}"
                             loading="eager"
                             fetchpriority="high"
                             onerror="this.onerror=null;this.src='{{ asset('images/todos.png') }}';this.srcset='';"
@@ -124,19 +128,19 @@
                     <div class="relative z-20 flex-shrink-0">
                         <div class="rounded-2xl overflow-hidden shadow-xl ring-2 ring-white/20 bg-white w-[90px] sm:w-[110px] lg:w-[120px]">
                             <img
-                                src="{{ filled($promoBeverage->cover_url) ? $promoBeverage->cover_url : asset('images/bebidas.png') }}"
-                                @if(filled($promoBeverage->cover_srcset))
-                                    srcset="{{ $promoBeverage->cover_srcset }}"
+                                src="{{ filled(data_get($promoBeverage, 'cover_url')) ? data_get($promoBeverage, 'cover_url') : asset('images/bebidas.png') }}"
+                                @if(filled(data_get($promoBeverage, 'cover_srcset')))
+                                    srcset="{{ data_get($promoBeverage, 'cover_srcset') }}"
                                 @endif
                                 sizes="(min-width: 1024px) 120px, (min-width: 640px) 110px, 90px"
                                 class="w-full h-28 sm:h-36 lg:h-40 object-cover"
-                                alt="{{ $promoBeverage->name }}"
+                                alt="{{ data_get($promoBeverage, 'name') }}"
                                 loading="eager"
                                 onerror="this.onerror=null;this.src='{{ asset('images/bebidas.png') }}';this.srcset='';"
                             >
                             <div class="bg-white px-2 py-1.5 text-center">
-                                <p class="text-[11px] font-bold text-gray-900 truncate">{{ $promoBeverage->name }}</p>
-                                <p class="text-[10px] text-gray-500">{{ $promoBeverage->volume_ml }}ml</p>
+                                <p class="text-[11px] font-bold text-gray-900 truncate">{{ data_get($promoBeverage, 'name') }}</p>
+                                <p class="text-[10px] text-gray-500">{{ data_get($promoBeverage, 'volume_ml') }}ml</p>
                             </div>
                         </div>
                     </div>
@@ -161,14 +165,14 @@
             </button>
 
             @foreach($categorias as $cat)
-                <button type="button" data-category-filter="{{ $cat->id }}"
+                <button type="button" data-category-filter="{{ $cat['id'] }}"
                     class="categoria-btn bg-gray-100 px-3 py-1 rounded-full text-sm"
                     aria-pressed="false">
-                    {{ $cat->name }}
+                    {{ $cat['name'] }}
                 </button>
             @endforeach
 
-            @if(isset($bebidas) && $bebidas->isNotEmpty())
+            @if(!empty($hasBeverages))
                 <button type="button" data-category-filter="bebidas"
                     class="categoria-btn bg-gray-100 px-3 py-1 rounded-full text-sm"
                     aria-pressed="false">
@@ -213,186 +217,18 @@
         </div>
 
         @isset($feedSections)
-            @if($feedSections->isNotEmpty())
+            @if(!empty($feedSections))
 
                 <div class="space-y-4" data-products-list>
+                    @include('partials.welcome-feed-sections', ['feedSections' => $feedSections, 'productAdditionalsByClass' => $productAdditionalsByClass ?? []])
 
-                    @foreach($feedSections as $section)
-                        <section
-                            class="space-y-3"
-                            data-product-section
-                            data-category-id="{{ $section['category_id'] }}"
-                        >
-                            <div class="rounded-2xl border border-gray-100 bg-gray-50/80 px-4 py-3">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-gray-500 ring-1 ring-gray-200">
-                                        {{ $section['category_name'] }}
-                                    </span>
-                                    <h3 class="text-sm font-extrabold text-gray-900 sm:text-base">
-                                        {{ $section['subclass_name'] }}
-                                    </h3>
-                                </div>
-                            </div>
-
-                            <div class="space-y-4">
-                                @foreach($section['items'] as $item)
-                                    @if($section['kind'] === 'beverage')
-                                        <article
-                                            class="produto flex gap-3 bg-white rounded-xl border border-gray-100 p-3 shadow-sm hover:shadow-md transition"
-                                            data-product-card
-                                            data-category-id="bebidas"
-                                            data-search-text="{{ trim(implode(' ', array_filter([$section['category_name'], $section['subclass_name'], $item->name, $item->brand, $item->package_type, $item->description]))) }}"
-                                        >
-                                            <img
-                                                src="{{ $item->cover_url }}"
-                                                srcset="{{ $item->cover_srcset }}"
-                                                sizes="96px"
-                                                alt="{{ $item->name }}"
-                                                class="w-24 h-24 object-cover rounded-lg"
-                                                loading="lazy"
-                                            >
-
-                                            <div class="flex-1 min-w-0">
-                                                <div class="flex flex-wrap items-center gap-2">
-                                                    <h3 class="text-sm font-bold text-gray-900 line-clamp-2">
-                                                        {{ $item->name }}
-                                                    </h3>
-                                                    <span class="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sky-700">
-                                                        Bebida
-                                                    </span>
-                                                </div>
-
-                                                <p class="mt-1 text-xs text-gray-500 line-clamp-2">
-                                                    {{ $item->brand }}
-                                                    @if($item->volume_ml)
-                                                        • {{ $item->volume_ml }}ml
-                                                    @endif
-                                                    @if($item->package_type)
-                                                        • {{ $item->package_type }}
-                                                    @endif
-                                                </p>
-
-                                                @if($item->description)
-                                                    <p class="text-xs text-gray-500 mt-1 line-clamp-2">
-                                                        {{ $item->description }}
-                                                    </p>
-                                                @endif
-
-                                                <div class="mt-2 flex items-center justify-between">
-                                                    <span class="text-base font-extrabold text-gray-900">
-                                                        R$ {{ number_format($item->price, 2, ',', '.') }}
-                                                    </span>
-
-                                                    <button type="button" data-add-to-cart
-                                                        class="btn-add inline-flex min-h-12 min-w-32 items-center justify-center gap-2 bg-red-600 text-white text-sm font-bold px-5 py-3 rounded-lg hover:bg-red-700 active:scale-95 transition"
-                                                        data-item-kind="beverage"
-                                                        data-item-id="{{ $item->id }}"
-                                                        data-quantity="0"
-                                                        data-selected="false"
-                                                        aria-pressed="false">
-                                                        🛒 Levar +
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </article>
-                                    @else
-                                        @php
-                                            $sizeOptions = $item->sizes
-                                                ->filter(static fn ($size): bool => (float) $size->price > 0)
-                                                ->map(static fn ($size): array => [
-                                                    'id' => (int) $size->id,
-                                                    'name' => $size->name,
-                                                    'sliceCount' => $size->slice_count !== null ? (int) $size->slice_count : null,
-                                                    'diameterCm' => $size->diameter_cm !== null ? (float) $size->diameter_cm : null,
-                                                    'flavorsAllowed' => $size->flavors_allowed !== null ? (int) $size->flavors_allowed : null,
-                                                    'price' => (float) $size->price,
-                                                ])
-                                                ->values()
-                                                ->all();
-
-                                            $defaultDisplayPrice = count($sizeOptions) > 0
-                                                ? (float) collect($sizeOptions)->min('price')
-                                                : (float) $item->price;
-
-                                            $isVisibleOnWelcome = $defaultDisplayPrice > 0;
-
-                                            $productConfig = [
-                                                'id' => (int) $item->id,
-                                                'name' => $item->name,
-                                                'description' => $item->description,
-                                                'classSlug' => $section['category_slug'] ?? null,
-                                                'image' => $item->cover_url ?? asset('images/todos.png'),
-                                                'imageSrcset' => $item->cover_srcset ?? '',
-                                                'basePrice' => (float) $item->price,
-                                                'defaultDisplayPrice' => $defaultDisplayPrice,
-                                                'sizes' => $sizeOptions,
-                                                'additionals' => (
-                                                    $productAdditionalsByClass[(string) $item->catalog_class_id][(string) ($item->catalog_subclass_id ?? 0)]
-                                                    ?? $productAdditionalsByClass[(string) $item->catalog_class_id]['0']
-                                                    ?? []
-                                                ),
-                                            ];
-                                        @endphp
-                                        @if($isVisibleOnWelcome)
-                                        <article
-                                            class="produto flex gap-3 bg-white rounded-xl border border-gray-100 p-3 shadow-sm hover:shadow-md transition"
-                                            data-product-card
-                                            data-category-id="{{ $section['category_id'] }}"
-                                            data-search-text="{{ trim(implode(' ', array_filter([$section['category_name'], $section['subclass_name'], $item->name, $item->description]))) }}"
-                                        >
-                                            <img
-                                                src="{{ $item->cover_url ?? asset('images/todos.png') }}"
-                                                srcset="{{ $item->cover_srcset ?? '' }}"
-                                                sizes="96px"
-                                                alt="{{ $item->name }}"
-                                                class="w-24 h-24 object-cover rounded-lg"
-                                                loading="lazy"
-                                            >
-
-                                            <div class="flex-1 min-w-0">
-                                                <h3 class="text-sm font-bold text-gray-900 line-clamp-2">
-                                                    {{ $item->name }}
-                                                </h3>
-
-                                                @if($item->description)
-                                                    <p class="text-xs text-gray-500 mt-1 line-clamp-2">
-                                                        {{ $item->description }}
-                                                    </p>
-                                                @endif
-
-                                                <div class="mt-2 flex items-center justify-between">
-                                                    <span
-                                                        class="text-base font-extrabold text-gray-900"
-                                                        data-price-display
-                                                        data-default-price-label="A partir de R$ {{ number_format($defaultDisplayPrice, 2, ',', '.') }}">
-                                                        A partir de R$ {{ number_format($defaultDisplayPrice, 2, ',', '.') }}
-                                                    </span>
-
-                                                    <button type="button" data-add-to-cart
-                                                        class="btn-add inline-flex min-h-12 min-w-32 items-center justify-center gap-2 bg-red-600 text-white text-sm font-bold px-5 py-3 rounded-lg hover:bg-red-700 active:scale-95 transition"
-                                                        data-item-kind="product"
-                                                        data-item-id="{{ $item->id }}"
-                                                        data-quantity="0"
-                                                        data-selected="false"
-                                                        data-product-config='{{ json_encode($productConfig, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }}'
-                                                        aria-pressed="false">
-                                                        🛒 Levar +
-                                                    </button>
-                                                </div>
-
-                                                <button
-                                                    type="button"
-                                                    class="mt-2 hidden inline-flex items-center gap-2 text-xs font-semibold text-orange-600"
-                                                    data-selected-summary>
-                                                </button>
-                                            </div>
-                                        </article>
-                                        @endif
-                                    @endif
-                                @endforeach
-                            </div>
-                        </section>
-                    @endforeach
+                    <div class="hidden py-4 text-center text-sm text-gray-500" data-feed-loader>
+                        Carregando mais itens...
+                    </div>
+                    <div class="hidden py-4 text-center text-xs text-gray-400" data-feed-end>
+                        Todos os itens foram carregados.
+                    </div>
+                    <div class="h-4" data-feed-sentinel aria-hidden="true"></div>
 
                 </div>
 

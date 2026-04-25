@@ -16,7 +16,7 @@ trait HasResponsiveCoverImage
 
         $path = ltrim((string) ($imagePath ?? ''), '/');
 
-        if ($path !== '' && Storage::disk('r2')->exists($path)) {
+        if ($path !== '' && $this->shouldUseR2Path($path)) {
             $src = $this->r2PublicUrl($path);
             $srcset = $this->buildR2Srcset($path);
 
@@ -62,15 +62,22 @@ trait HasResponsiveCoverImage
 
         foreach ([400, 800, 1200] as $width) {
             $variantPath = $this->r2VariantPath($basePath, $width);
-
-            if (! Storage::disk('r2')->exists($variantPath)) {
-                continue;
-            }
-
             $variants[] = $this->r2PublicUrl($variantPath) . ' ' . $width . 'w';
         }
 
         return implode(', ', $variants);
+    }
+
+    protected function shouldUseR2Path(string $path): bool
+    {
+        if (
+            trim((string) config('filesystems.disks.r2.url', '')) === ''
+            && trim((string) config('filesystems.disks.r2.endpoint', '')) === ''
+        ) {
+            return false;
+        }
+
+        return ! str_starts_with($path, 'http://') && ! str_starts_with($path, 'https://');
     }
 
     protected function r2PublicUrl(string $path): string

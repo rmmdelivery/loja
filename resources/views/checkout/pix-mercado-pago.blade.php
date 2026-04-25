@@ -18,6 +18,16 @@
             <p class="text-gray-600 mt-2">
                 Pedido #{{ $order->id }}
             </p>
+            @if(!empty($storeHomeUrl))
+                <div class="mt-4">
+                    <a
+                        href="{{ $storeHomeUrl }}"
+                        class="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+                    >
+                        Voltar para loja
+                    </a>
+                </div>
+            @endif
         </div>
 
         <!-- Seção de Pagamento -->

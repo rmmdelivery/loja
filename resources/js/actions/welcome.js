@@ -1,3 +1,5 @@
+import { buildScopedSessionCacheKey, readSessionCache, writeSessionCache } from '../core/session-cache';
+
 export function initWelcomePage() {
   const root = document.querySelector('[data-welcome-page]');
   if (!root || root.dataset.categoryFilterBound === '1') {
@@ -17,9 +19,34 @@ export function initWelcomePage() {
   const updateUrlTemplate = String(root.getAttribute('data-cart-update-url-template') || '');
   const removeUrlTemplate = String(root.getAttribute('data-cart-remove-url-template') || '');
   const categoryButtons = Array.from(root.querySelectorAll('[data-category-filter]'));
-  const productSections = Array.from(root.querySelectorAll('[data-product-section]'));
-  const productCards = Array.from(root.querySelectorAll('[data-product-card]'));
-  const addButtons = Array.from(root.querySelectorAll('[data-add-to-cart]'));
+  const productsList = root.querySelector('[data-products-list]');
+  const welcomePageCacheKey = buildScopedSessionCacheKey('welcome:page', `${window.location.origin}${window.location.pathname}`);
+  const sharedCartCacheKey = buildScopedSessionCacheKey('welcome:cart', window.location.origin);
+  const cachedWelcomeView = readSessionCache(welcomePageCacheKey);
+  const cachedSharedCart = readSessionCache(sharedCartCacheKey);
+
+  if (productsList && typeof cachedWelcomeView?.productsHtml === 'string' && cachedWelcomeView.productsHtml.trim() !== '') {
+    productsList.innerHTML = cachedWelcomeView.productsHtml;
+
+    if (Number.isFinite(Number(cachedWelcomeView.nextSectionsOffset))) {
+      root.dataset.nextSectionsOffset = String(Math.max(0, Number(cachedWelcomeView.nextSectionsOffset)));
+    }
+
+    if (typeof cachedWelcomeView.hasMoreSections === 'boolean') {
+      root.dataset.hasMoreSections = cachedWelcomeView.hasMoreSections ? '1' : '0';
+    }
+  }
+
+  const feedLoader = root.querySelector('[data-feed-loader]');
+  const feedEnd = root.querySelector('[data-feed-end]');
+  const feedSentinel = root.querySelector('[data-feed-sentinel]');
+  const sectionsUrl = String(root.dataset.sectionsUrl || '').trim();
+  let nextSectionsOffset = Number(root.dataset.nextSectionsOffset || 0);
+  let hasMoreSections = root.dataset.hasMoreSections === '1';
+  const sectionBatchSize = Math.max(1, Number(root.dataset.sectionBatchSize || 4));
+  let productSections = Array.from(root.querySelectorAll('[data-product-section]'));
+  let productCards = Array.from(root.querySelectorAll('[data-product-card]'));
+  let addButtons = Array.from(root.querySelectorAll('[data-add-to-cart]'));
   const searchInput = root.querySelector('[data-menu-search]');
   const emptyState = root.querySelector('[data-category-empty-state]');
   const modalRoot = root.querySelector('[data-product-modal]');
@@ -33,13 +60,10 @@ export function initWelcomePage() {
   const modalSelectionSummary = modalRoot?.querySelector('[data-modal-selection-summary]') || null;
   const modalConfirm = modalRoot?.querySelector('[data-modal-confirm]') || null;
   const modalHint = modalRoot?.querySelector('[data-modal-hint]') || null;
+  const restoredCartState = normalizeCartState(cachedSharedCart?.cartState || cachedWelcomeView?.cartState || parseJsonValue(root.getAttribute('data-cart-state') || ''));
 
   let activeCategoryId = String(categoryButtons[0]?.getAttribute('data-category-filter') || 'all');
-  let currentCartState = parseJsonValue(root.getAttribute('data-cart-state') || '') || {
-    items: {},
-    subtotal: 0,
-    count: 0,
-  };
+  let currentCartState = restoredCartState;
   const currencyFormatter = new Intl.NumberFormat('pt-BR', {
     style: 'currency',
     currency: 'BRL',
@@ -51,6 +75,12 @@ export function initWelcomePage() {
     additionalId: '',
     mode: 'create',
   };
+  let isLoadingSections = false;
+  let loadAllSectionsPromise = null;
+  let feedObserver = null;
+  let snapshotTimer = 0;
+
+  root.setAttribute('data-cart-state', JSON.stringify(currentCartState));
 
   function normalizeText(value) {
     return String(value || '')
@@ -86,8 +116,194 @@ export function initWelcomePage() {
     }
   }
 
+  function normalizeCartState(cart) {
+    const items = cart && typeof cart.items === 'object' && cart.items !== null
+      ? cart.items
+      : {};
+
+    return {
+      items,
+      subtotal: Math.max(0, Number(cart?.subtotal || 0)),
+      count: Math.max(0, Number(cart?.count || 0)),
+    };
+  }
+
   function buildRouteUrl(template, value) {
     return template.replace('__ID__', encodeURIComponent(String(value || '')));
+  }
+
+  function refreshDynamicCollections() {
+    productSections = Array.from(root.querySelectorAll('[data-product-section]'));
+    productCards = Array.from(root.querySelectorAll('[data-product-card]'));
+    addButtons = Array.from(root.querySelectorAll('[data-add-to-cart]'));
+  }
+
+  function persistSharedCartState() {
+    writeSessionCache(sharedCartCacheKey, {
+      cartState: currentCartState,
+    });
+  }
+
+  function persistWelcomeSnapshot(includeScroll = true) {
+    if (!productsList) {
+      persistSharedCartState();
+      return;
+    }
+
+    writeSessionCache(welcomePageCacheKey, {
+      productsHtml: productsList.innerHTML,
+      nextSectionsOffset,
+      hasMoreSections,
+      sectionBatchSize,
+      activeCategoryId,
+      searchValue: String(searchInput?.value || ''),
+      cartState: currentCartState,
+      scrollY: includeScroll ? window.scrollY : Number(cachedWelcomeView?.scrollY || 0),
+    });
+
+    persistSharedCartState();
+  }
+
+  function scheduleWelcomeSnapshot(includeScroll = false) {
+    window.clearTimeout(snapshotTimer);
+    snapshotTimer = window.setTimeout(() => {
+      persistWelcomeSnapshot(includeScroll);
+    }, includeScroll ? 0 : 120);
+  }
+
+  function restoreCachedViewState() {
+    if (typeof cachedWelcomeView?.activeCategoryId === 'string' && cachedWelcomeView.activeCategoryId !== '') {
+      activeCategoryId = cachedWelcomeView.activeCategoryId;
+    }
+
+    if (searchInput && typeof cachedWelcomeView?.searchValue === 'string' && cachedWelcomeView.searchValue !== '') {
+      searchInput.value = cachedWelcomeView.searchValue;
+    }
+
+    const cachedScrollY = Number(cachedWelcomeView?.scrollY || 0);
+    if (cachedScrollY > 0) {
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          window.scrollTo(0, cachedScrollY);
+        });
+      });
+    }
+  }
+
+  function syncFeedUiState() {
+    if (feedLoader) {
+      feedLoader.classList.toggle('hidden', !isLoadingSections);
+    }
+
+    if (feedEnd) {
+      feedEnd.classList.toggle('hidden', hasMoreSections || isLoadingSections || productSections.length === 0);
+    }
+
+    if (feedSentinel) {
+      feedSentinel.classList.toggle('hidden', !hasMoreSections);
+    }
+  }
+
+  async function fetchMoreSections() {
+    if (!sectionsUrl || !hasMoreSections || isLoadingSections) {
+      return false;
+    }
+
+    isLoadingSections = true;
+    syncFeedUiState();
+
+    try {
+      const url = new URL(sectionsUrl, window.location.origin);
+      url.searchParams.set('offset', String(nextSectionsOffset));
+      url.searchParams.set('limit', String(sectionBatchSize));
+
+      const response = await fetch(url.toString(), {
+        headers: {
+          Accept: 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Erro ao carregar mais itens: ${response.status}`);
+      }
+
+      const payload = await response.json();
+      const html = String(payload?.html || '').trim();
+
+      if (html !== '' && productsList) {
+        feedLoader?.insertAdjacentHTML('beforebegin', html);
+      }
+
+      nextSectionsOffset = Number(payload?.nextOffset || nextSectionsOffset);
+      hasMoreSections = Boolean(payload?.hasMore);
+      root.dataset.nextSectionsOffset = String(nextSectionsOffset);
+      root.dataset.hasMoreSections = hasMoreSections ? '1' : '0';
+
+      refreshDynamicCollections();
+      hydrateButtonsFromCart();
+      applyFilters();
+      scheduleWelcomeSnapshot();
+
+      return html !== '';
+    } catch (error) {
+      console.error(error);
+      return false;
+    } finally {
+      isLoadingSections = false;
+      syncFeedUiState();
+    }
+  }
+
+  async function loadAllRemainingSections() {
+    if (!hasMoreSections) {
+      return;
+    }
+
+    if (loadAllSectionsPromise) {
+      await loadAllSectionsPromise;
+      return;
+    }
+
+    loadAllSectionsPromise = (async () => {
+      while (hasMoreSections) {
+        const appended = await fetchMoreSections();
+
+        if (!appended && hasMoreSections) {
+          break;
+        }
+      }
+    })();
+
+    try {
+      await loadAllSectionsPromise;
+    } finally {
+      loadAllSectionsPromise = null;
+    }
+  }
+
+  function initializeFeedObserver() {
+    if (!feedSentinel || !sectionsUrl || !hasMoreSections || typeof IntersectionObserver !== 'function') {
+      syncFeedUiState();
+      return;
+    }
+
+    feedObserver?.disconnect();
+    feedObserver = new IntersectionObserver((entries) => {
+      const isVisible = entries.some((entry) => entry.isIntersecting);
+      const hasActiveSearch = normalizeText(searchInput?.value || '') !== '';
+
+      if (!isVisible || hasActiveSearch || activeCategoryId !== 'all') {
+        return;
+      }
+
+      void fetchMoreSections();
+    }, {
+      rootMargin: '600px 0px',
+    });
+
+    feedObserver.observe(feedSentinel);
+    syncFeedUiState();
   }
 
   async function sendCartRequest(url, method, payload = null) {
@@ -171,11 +387,11 @@ export function initWelcomePage() {
   }
 
   function setCurrentCartState(cart) {
-    currentCartState = cart && typeof cart === 'object'
-      ? cart
-      : { items: {}, subtotal: 0, count: 0 };
+    currentCartState = normalizeCartState(cart);
 
     root.setAttribute('data-cart-state', JSON.stringify(currentCartState));
+    persistSharedCartState();
+    scheduleWelcomeSnapshot();
   }
 
   function findCartLineForButton(button, cartItems) {
@@ -767,9 +983,10 @@ export function initWelcomePage() {
   function applyCategoryFilter(categoryId) {
     activeCategoryId = String(categoryId || 'all');
     applyFilters();
+    scheduleWelcomeSnapshot();
   }
 
-  function applyCategoryFilterFromUrl() {
+  async function applyCategoryFilterFromUrl() {
     let requestedCategory = '';
     let requestedFromSession = false;
 
@@ -812,6 +1029,10 @@ export function initWelcomePage() {
       if (normalized !== current) {
         window.history.replaceState(window.history.state, '', normalized);
       }
+    }
+
+    if (requestedCategory !== 'all' && hasMoreSections) {
+      await loadAllRemainingSections();
     }
 
     applyCategoryFilter(requestedCategory);
@@ -879,13 +1100,18 @@ export function initWelcomePage() {
   }
 
   if (searchInput) {
-    searchInput.addEventListener('input', () => {
+    searchInput.addEventListener('input', async () => {
+      if (normalizeText(searchInput.value || '') !== '' && hasMoreSections) {
+        await loadAllRemainingSections();
+      }
+
       applyFilters();
+      scheduleWelcomeSnapshot();
     });
   }
 
-  window.addEventListener('pageshow', () => {
-    applyCategoryFilterFromUrl();
+  window.addEventListener('pageshow', async () => {
+    await applyCategoryFilterFromUrl();
     applyFilters();
   });
 
@@ -894,10 +1120,21 @@ export function initWelcomePage() {
       const cartUrl = String(cartButton.getAttribute('data-cart-url') || '').trim();
 
       if (cartUrl !== '') {
+        persistWelcomeSnapshot(true);
         window.location.href = cartUrl;
       }
     });
   }
+
+  window.addEventListener('pagehide', () => {
+    persistWelcomeSnapshot(true);
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      persistWelcomeSnapshot(true);
+    }
+  });
 
   if (modalRoot) {
     modalRoot.addEventListener('click', async (event) => {
@@ -1081,9 +1318,20 @@ export function initWelcomePage() {
     }
 
     event.preventDefault();
-    applyCategoryFilter(categoryButton.getAttribute('data-category-filter') || 'all');
+    const requestedCategoryId = String(categoryButton.getAttribute('data-category-filter') || 'all');
+
+    if (requestedCategoryId !== 'all' && hasMoreSections) {
+      await loadAllRemainingSections();
+    }
+
+    applyCategoryFilter(requestedCategoryId);
   });
 
-  applyCategoryFilterFromUrl();
+  restoreCachedViewState();
+  initializeFeedObserver();
+  void applyCategoryFilterFromUrl().then(() => {
+    applyFilters();
+    scheduleWelcomeSnapshot(true);
+  });
   applyFilters();
 }

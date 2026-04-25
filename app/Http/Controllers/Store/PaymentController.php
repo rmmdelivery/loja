@@ -25,6 +25,8 @@ class PaymentController extends Controller
             $this->ensureGuestCanAccessOrder($request, $order);
         }
 
+        $storeHomeUrl = $this->resolveTenantStoreUrl($order);
+
         try {
             $order->loadMissing(['unit', 'payment', 'items.product', 'items.beverage']);
             $unit = $order->unit;
@@ -40,6 +42,7 @@ class PaymentController extends Controller
                     return view('checkout.pix-mercado-pago', [
                         'order' => $order,
                         'paymentData' => [],
+                        'storeHomeUrl' => $storeHomeUrl,
                         'paymentUnavailableMessage' => 'Sistema temporariamente sem cadastro do Mercado Pago. Tente novamente em instantes.',
                     ]);
                 }
@@ -49,6 +52,7 @@ class PaymentController extends Controller
                 return view('checkout.pix-mercado-pago', [
                     'order' => $order->fresh(['items.product', 'items.beverage', 'payment']),
                     'paymentData' => $paymentData,
+                    'storeHomeUrl' => $storeHomeUrl,
                 ]);
             }
 
@@ -66,6 +70,7 @@ class PaymentController extends Controller
             return view('checkout.pix-mercado-pago', [
                 'order' => $order->fresh(['items.product', 'items.beverage', 'payment']),
                 'paymentData' => $paymentData,
+                'storeHomeUrl' => $storeHomeUrl,
             ]);
         } catch (\Exception $e) {
             Log::error('Error showing payment page', [
@@ -76,9 +81,34 @@ class PaymentController extends Controller
             return view('checkout.pix-mercado-pago', [
                 'order' => $order->fresh(['items.product', 'items.beverage', 'payment']),
                 'paymentData' => [],
+                'storeHomeUrl' => $storeHomeUrl,
                 'paymentUnavailableMessage' => 'Sistema temporariamente sem cadastro do Mercado Pago. ' . $this->buildUserFacingPaymentError($e),
             ]);
         }
+    }
+
+    private function resolveTenantStoreUrl(Order $order): ?string
+    {
+        $order->loadMissing('unit');
+
+        $unitSlug = strtolower(trim((string) data_get($order, 'unit.slug', '')));
+        if ($unitSlug === '') {
+            return null;
+        }
+
+        $isProduction = app()->environment('production');
+        $baseDomain = $isProduction
+            ? (string) config('tenancy.domains.production', 'ebdsystems.com')
+            : (string) config('tenancy.domains.development', 'edbsystem.lvh.me');
+        $scheme = $isProduction
+            ? (string) config('tenancy.schemes.production', 'https')
+            : (string) config('tenancy.schemes.development', 'http');
+        $port = $isProduction
+            ? config('tenancy.ports.production')
+            : config('tenancy.ports.development');
+        $portSuffix = ! empty($port) ? ":{$port}" : '';
+
+        return "{$scheme}://{$unitSlug}.{$baseDomain}{$portSuffix}";
     }
 
     private function ensureGuestCanAccessOrder(Request $request, Order $order): void

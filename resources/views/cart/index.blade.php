@@ -13,6 +13,7 @@
         data-cart-page
         data-home-url="{{ url('/') }}"
         data-update-url-template="{{ route('cart.update', ['produto' => '__ID__']) }}"
+        data-cart-state='{{ json_encode($cart ?? ['items' => [], 'subtotal' => 0, 'count' => 0], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }}'
     >
         <div class="mx-auto w-full max-w-6xl px-3 sm:px-6 lg:px-8">
             @if (session('status'))
