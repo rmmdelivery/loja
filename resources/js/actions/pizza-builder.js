@@ -128,6 +128,48 @@ export function pizzaBuilderComponent({
             return this.totalPizzaPrice + (this.selectedAdditional?.price || 0);
         },
 
+        get filteredAdditionals() {
+            if (!this.allSlicesFilled) return this.additionals;
+
+            // Coleta as subclasses únicas dos sabores selecionados (ignora null)
+            const subclassIds = new Set(
+                this.pizzaSlices
+                    .map(s => s.catalogSubclassId)
+                    .filter(id => id !== null && id !== undefined)
+            );
+
+            // Se nenhum sabor tem subclasse, mostra todos os adicionais
+            if (subclassIds.size === 0) return this.additionals;
+
+            // Mostra adicionais sem subclasse (genéricos) OU que pertençam
+            // a alguma das subclasses dos sabores escolhidos
+            return this.additionals.filter(add =>
+                add.catalog_subclass_id === null ||
+                add.catalog_subclass_id === undefined ||
+                subclassIds.has(add.catalog_subclass_id)
+            );
+        },
+
+        get productGroups() {
+            // Agrupa produtos pela subclasse, preservando a ordem que o backend enviou
+            const groups = [];
+            const seen = new Map(); // subclassId (ou null) → índice no array groups
+
+            for (const product of this.products) {
+                const key = product.catalog_subclass_id ?? null;
+                const label = product.catalog_subclass_name ?? 'Outros';
+
+                if (!seen.has(key)) {
+                    seen.set(key, groups.length);
+                    groups.push({ subclassId: key, label, items: [] });
+                }
+
+                groups[seen.get(key)].items.push(product);
+            }
+
+            return groups;
+        },
+
         get pizzaProgressImage() {
             const images = this._images || {
                 plate: '/images/prato.png',
@@ -176,6 +218,7 @@ export function pizzaBuilderComponent({
                 productName: '',
                 fullPrice: 0,
                 image: null,
+                catalogSubclassId: null,
             }));
 
             // Forca reatividade imediata para feedback visual assim que o tamanho e escolhido.
@@ -210,6 +253,7 @@ export function pizzaBuilderComponent({
                 productName: product.name,
                 fullPrice,
                 image: product.image,
+                catalogSubclassId: product.catalog_subclass_id ?? null,
             };
             this.pizzaSlices = updated;
             this.closeFlavorPicker();
@@ -217,6 +261,14 @@ export function pizzaBuilderComponent({
 
         // ---- modal adicional ----
         openAdditionalModal() {
+            // Se o adicional selecionado não está mais disponível para essa
+            // subclasse de pizza, reseta para "sem adicional"
+            if (
+                this.selectedAdditional.id !== 'none' &&
+                !this.filteredAdditionals.some(a => a.id === this.selectedAdditional.id)
+            ) {
+                this.selectedAdditional = { id: 'none', name: '', price: 0 };
+            }
             this.additionalModalOpen = true;
         },
 

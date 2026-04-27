@@ -93,7 +93,10 @@ final class PizzaBuilderService
             ->tenant($orgId, $unitId)
             ->where('active', true)
             ->where('catalog_class_id', $pizzaClassId)
-            ->with(['sizes' => fn($q) => $q->where('active', true)->orderBy('sort_order')])
+            ->with([
+                'sizes'           => fn($q) => $q->where('active', true)->orderBy('sort_order'),
+                'catalogSubclass' => fn($q) => $q->select(['id', 'name', 'sort_order']),
+            ])
             ->orderBy('name')
             ->get()
             ->map(function (Product $product): array {
@@ -107,13 +110,21 @@ final class PizzaBuilderService
                 }
 
                 return [
-                    'id'              => (int) $product->id,
-                    'name'            => $product->name,
-                    'image'           => $product->cover_url,
-                    'basePrice'       => (float) $product->price,
-                    'pricesByFlavors' => $pricesByFlavors,
+                    'id'                       => (int) $product->id,
+                    'name'                     => $product->name,
+                    'image'                    => $product->cover_url,
+                    'basePrice'                => (float) $product->price,
+                    'pricesByFlavors'          => $pricesByFlavors,
+                    'catalog_subclass_id'      => $product->catalog_subclass_id !== null ? (int) $product->catalog_subclass_id : null,
+                    'catalog_subclass_name'    => $product->catalogSubclass?->name ?? null,
+                    'catalog_subclass_sort'    => $product->catalogSubclass?->sort_order ?? 9999,
                 ];
             })
+            // Ordena por subclasse (sort_order) e depois alfabeticamente
+            ->sortBy([
+                fn($a, $b) => $a['catalog_subclass_sort'] <=> $b['catalog_subclass_sort'],
+                fn($a, $b) => strcmp($a['name'], $b['name']),
+            ])
             ->values()
             ->all();
 
@@ -123,11 +134,12 @@ final class PizzaBuilderService
             ->where('catalog_class_id', $pizzaClassId)
             ->orderBy('sort_order')
             ->orderBy('name')
-            ->get(['id', 'name', 'price'])
+            ->get(['id', 'name', 'price', 'catalog_subclass_id'])
             ->map(fn($a): array => [
-                'id'    => (int) $a->id,
-                'name'  => $a->name,
-                'price' => (float) $a->price,
+                'id'                  => (int) $a->id,
+                'name'                => $a->name,
+                'price'               => (float) $a->price,
+                'catalog_subclass_id' => $a->catalog_subclass_id !== null ? (int) $a->catalog_subclass_id : null,
             ])
             ->values()
             ->all();

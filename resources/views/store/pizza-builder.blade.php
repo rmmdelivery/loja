@@ -113,19 +113,28 @@
                     <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
                 </button>
             </div>
-            <div class="max-h-[60vh] overflow-y-auto divide-y divide-gray-100">
-                <template x-for="product in products" :key="product.id">
-                    <button
-                        type="button"
-                        @click="selectFlavor(product)"
-                        class="w-full flex items-center gap-3 px-4 py-3 hover:bg-red-50 transition text-left">
-                        <img :src="product.image || '/images/todos.png'" class="h-10 w-10 rounded-lg object-cover flex-shrink-0" alt="">
-                        <div class="flex-1 min-w-0">
-                            <p class="text-sm font-bold text-gray-900 truncate" x-text="product.name"></p>
-                            <p class="text-xs text-gray-500" x-text="formatFlavorPrice(product)"></p>
+            <div class="max-h-[60vh] overflow-y-auto">
+                <template x-for="group in productGroups" :key="group.subclassId">
+                    <div>
+                        <div class="sticky top-0 z-10 bg-gray-50 px-4 py-2 border-b border-gray-100">
+                            <span class="text-[11px] font-extrabold uppercase tracking-widest text-gray-400" x-text="group.label"></span>
                         </div>
-                        <svg class="h-4 w-4 text-gray-300 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/></svg>
-                    </button>
+                        <div class="divide-y divide-gray-100">
+                            <template x-for="product in group.items" :key="product.id">
+                                <button
+                                    type="button"
+                                    @click="selectFlavor(product)"
+                                    class="w-full flex items-center gap-3 px-4 py-3 hover:bg-red-50 transition text-left">
+                                    <img :src="product.image || '/images/todos.png'" class="h-10 w-10 rounded-lg object-cover flex-shrink-0" alt="">
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-sm font-bold text-gray-900 truncate" x-text="product.name"></p>
+                                        <p class="text-xs text-gray-500" x-text="formatFlavorPrice(product)"></p>
+                                    </div>
+                                    <svg class="h-4 w-4 text-gray-300 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/></svg>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
                 </template>
             </div>
         </div>
@@ -160,7 +169,7 @@
                             <span class="ml-auto text-sm font-bold text-gray-400">R$ 0,00</span>
                         </label>
 
-                        <template x-for="add in additionals" :key="add.id">
+                        <template x-for="add in filteredAdditionals" :key="add.id">
                             <label class="flex items-center gap-3 rounded-xl border px-3 py-2.5 cursor-pointer transition"
                                 :class="selectedAdditional.id === add.id ? 'border-orange-400 bg-orange-50' : 'border-gray-100 bg-gray-50'">
                                 <input type="radio" class="sr-only" :checked="selectedAdditional.id === add.id" @change="selectedAdditional = {id: add.id, name: add.name, price: add.price}">
