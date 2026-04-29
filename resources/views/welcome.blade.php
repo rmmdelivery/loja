@@ -270,20 +270,20 @@ Pix recebido automaticamente
 </div>
 
 
-<div class="float-a hidden lg:block absolute -left-44 top-6 bg-white rounded-2xl shadow-xl px-4 py-3 whitespace-nowrap">
+<div class="float-a hidden md:block absolute -left-44 top-6 bg-white rounded-2xl shadow-xl px-4 py-3 whitespace-nowrap">
 <p class="text-xs font-black text-green-600">
 + margem por pedido
 </p>
 </div>
 
-<div class="float-b hidden lg:block absolute -left-48 top-1/2 -translate-y-1/2 bg-white rounded-2xl shadow-xl px-4 py-3 whitespace-nowrap">
-<p class="text-xs font-black">
+<div class="float-b hidden md:block absolute -left-48 top-1/2 -translate-y-1/2 bg-white rounded-2xl shadow-xl px-4 py-3 whitespace-nowrap">
+<p class="text-xs font-black text-green-600">
 Pix integrado
 </p>
 </div>
 
-<div class="float-c hidden lg:block absolute -left-44 bottom-4 bg-white rounded-2xl shadow-xl px-4 py-3 whitespace-nowrap">
-<p class="text-xs font-black">
+<div class="float-c hidden md:block absolute -left-44 bottom-4 bg-white rounded-2xl shadow-xl px-4 py-3 whitespace-nowrap">
+<p class="text-xs font-black text-green-600">
 Pedidos no WhatsApp
 </p>
 </div>
