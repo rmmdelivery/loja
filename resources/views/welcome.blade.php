@@ -270,19 +270,19 @@ Pix recebido automaticamente
 </div>
 
 
-<div class="float-a hidden sm:block absolute -left-8 top-8 bg-white rounded-2xl shadow-xl px-4 py-3">
+<div class="float-a hidden lg:block absolute -left-44 top-6 bg-white rounded-2xl shadow-xl px-4 py-3 whitespace-nowrap">
 <p class="text-xs font-black text-green-600">
 + margem por pedido
 </p>
 </div>
 
-<div class="float-b hidden sm:block absolute -right-6 bottom-20 bg-white rounded-2xl shadow-xl px-4 py-3">
+<div class="float-b hidden lg:block absolute -left-48 top-1/2 -translate-y-1/2 bg-white rounded-2xl shadow-xl px-4 py-3 whitespace-nowrap">
 <p class="text-xs font-black">
 Pix integrado
 </p>
 </div>
 
-<div class="float-c hidden sm:block absolute -left-10 bottom-6 bg-white rounded-2xl shadow-xl px-4 py-3">
+<div class="float-c hidden lg:block absolute -left-44 bottom-4 bg-white rounded-2xl shadow-xl px-4 py-3 whitespace-nowrap">
 <p class="text-xs font-black">
 Pedidos no WhatsApp
 </p>
@@ -679,22 +679,6 @@ Quero vender direto agora
 
 </div>
 </footer>
-
-
-
-@if(Route::has('register'))
-<div class="sm:hidden fixed bottom-4 left-4 right-4 z-50">
-<a
-href="{{ route('register') }}"
-class="block text-center rounded-2xl py-4 font-black text-white shadow-2xl"
-style="background:#DC2626;"
->
-Começar agora
-</a>
-</div>
-@endif
-
-
 
 <script>
 (function(){
