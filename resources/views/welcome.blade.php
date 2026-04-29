@@ -89,9 +89,9 @@
                 </div>
 
                 <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.1] tracking-tight">
-                    Pague muito menos<br>
-                    em <span style="color: #DC2626;">taxas</span> e venda<br>
-                    direto pelo WhatsApp
+                    Venda direto pelo WhatsApp<br>
+                    e pare de perder até <span style="color: #DC2626;">30%</span><br>
+                    em taxas
                 </h1>
 
                 <p class="mt-6 text-lg sm:text-xl text-slate-300 leading-relaxed max-w-lg">
@@ -112,14 +112,14 @@
                     @endif
                     <a href="#como-funciona"
                        class="inline-flex items-center gap-2 rounded-2xl border border-white/30 bg-white/10 px-7 py-4 text-base font-bold text-white backdrop-blur transition hover:bg-white/20">
-                        Ver demonstração
+                        Ver como funciona
                     </a>
                 </div>
 
                 {{-- Micro prova --}}
                 <div class="mt-8 flex flex-wrap gap-4 text-sm font-medium text-slate-300">
                     <span class="flex items-center gap-1.5">
-                        <span class="text-green-400">✔</span> Sem mensalidade escondida
+                        <span class="text-green-400">✔</span> Só 3% por pedido
                     </span>
                     <span class="flex items-center gap-1.5">
                         <span class="text-green-400">✔</span> Configuração rápida
@@ -223,17 +223,19 @@
 ═══════════════════════════════════════════ --}}
 <section class="bg-white border-y border-slate-100 py-8">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 text-center">
-        <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-6">
-            Pizzarias independentes estão reduzindo taxas e aumentando lucro com pedidos próprios
-        </p>
-        <div class="flex flex-wrap justify-center gap-8">
-            @foreach(['Pizzaria Bellagio', 'Don Fornetto', 'Forno do Bairro', 'Pizza Villa', 'Napoli Express'] as $nome)
-                <div class="flex items-center gap-2 opacity-40">
-                    <div class="h-8 w-8 rounded-xl flex items-center justify-center text-lg"
-                         style="background: #F1F5F9;">🍕</div>
-                    <span class="text-sm font-bold text-slate-700">{{ $nome }}</span>
-                </div>
-            @endforeach
+        <div class="grid sm:grid-cols-3 gap-4 text-left sm:text-center">
+            <div class="rounded-2xl p-4 ring-1 ring-slate-100" style="background: #F8FAFC;">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Economia real</p>
+                <p class="mt-1 text-sm font-extrabold text-slate-900">Taxas até 10x menores que apps</p>
+            </div>
+            <div class="rounded-2xl p-4 ring-1 ring-slate-100" style="background: #F8FAFC;">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Canal direto</p>
+                <p class="mt-1 text-sm font-extrabold text-slate-900">Pedidos diretos pelo WhatsApp</p>
+            </div>
+            <div class="rounded-2xl p-4 ring-1 ring-slate-100" style="background: #F8FAFC;">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Foco</p>
+                <p class="mt-1 text-sm font-extrabold text-slate-900">Plataforma para pizzarias independentes</p>
+            </div>
         </div>
     </div>
 </section>
@@ -455,7 +457,7 @@
                 <p class="text-sm text-slate-500">Nossa taxa é muito menor que a dos grandes apps.</p>
             </div>
             <div class="rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-100">
-                <p class="text-5xl font-black mb-2" style="color: #16A34A;">Baixa</p>
+                <p class="text-6xl font-black mb-2" style="color: #16A34A;">3%</p>
                 <p class="text-base font-extrabold text-slate-800 mb-1">Taxa muito abaixo do mercado</p>
                 <p class="text-sm text-slate-500">Muito menor que os apps tradicionais. Você fica com a maior parte.</p>
             </div>
@@ -463,6 +465,53 @@
                 <p class="text-5xl font-black mb-2" style="color: #2563EB;">🔁</p>
                 <p class="text-base font-extrabold text-slate-800 mb-1">Clientes voltam direto</p>
                 <p class="text-sm text-slate-500">Seu link é o atalho. Sem perder cliente para o algoritmo.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+{{-- ═══════════════════════════════════════════
+     CALCULADORA DE PERDA
+═══════════════════════════════════════════ --}}
+<section class="py-20 sm:py-24 bg-white">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6">
+        <div class="rounded-3xl p-8 sm:p-10 ring-1 ring-slate-200" style="background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 100%);">
+            <div class="text-center">
+                <span class="inline-block rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider text-red-600 mb-4"
+                      style="background: #FEF2F2;">
+                    Calculadora de perda
+                </span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight" style="color: #0F172A;">
+                    Você vende R$ 30.000/mês?<br class="hidden sm:block"> Veja quanto pode estar perdendo em taxas
+                </h2>
+                <p class="mt-4 text-slate-600">
+                    Comparativo simples entre <strong>app com 30%</strong> e <strong>sua operação com 3%</strong> por pedido.
+                </p>
+            </div>
+
+            <div class="mt-8">
+                <label for="faturamentoMensal" class="block text-sm font-bold text-slate-700 mb-2">Faturamento mensal estimado</label>
+                <input id="faturamentoMensal" type="range" min="5000" max="100000" step="1000" value="30000" class="w-full accent-red-600">
+                <div class="mt-2 flex items-center justify-between text-xs font-semibold text-slate-500">
+                    <span>R$ 5.000</span>
+                    <span id="faturamentoLabel" class="text-sm font-extrabold text-slate-900">R$ 30.000</span>
+                    <span>R$ 100.000</span>
+                </div>
+            </div>
+
+            <div class="mt-8 grid sm:grid-cols-3 gap-4">
+                <div class="rounded-2xl p-5 ring-1 ring-slate-100 bg-white">
+                    <p class="text-xs uppercase tracking-wider font-bold text-slate-500">Taxa no app (30%)</p>
+                    <p id="taxaApp" class="mt-2 text-3xl font-black text-red-600">R$ 9.000</p>
+                </div>
+                <div class="rounded-2xl p-5 ring-1 ring-slate-100 bg-white">
+                    <p class="text-xs uppercase tracking-wider font-bold text-slate-500">Sua taxa aqui (3%)</p>
+                    <p id="taxaSistema" class="mt-2 text-3xl font-black text-green-600">R$ 900</p>
+                </div>
+                <div class="rounded-2xl p-5 ring-1 ring-red-100" style="background: #FEF2F2;">
+                    <p class="text-xs uppercase tracking-wider font-bold text-red-700">Economia mensal estimada</p>
+                    <p id="economiaMensal" class="mt-2 text-3xl font-black" style="color: #B91C1C;">R$ 8.100</p>
+                </div>
             </div>
         </div>
     </div>
@@ -477,8 +526,8 @@
 
     <div class="relative max-w-3xl mx-auto px-4 sm:px-6">
         <h2 class="text-4xl sm:text-5xl font-extrabold tracking-tight leading-tight">
-            Seu delivery, suas regras,<br>
-            <span style="color: #DC2626;">seu lucro.</span>
+            Pare de pagar para vender.<br>
+            <span style="color: #DC2626;">Venda direto.</span>
         </h2>
         <p class="mt-6 text-lg text-slate-300 max-w-xl mx-auto">
             Comece a vender direto para seus clientes hoje. Taxa mínima, sem mensalidade surpresa.
@@ -526,6 +575,41 @@
         </div>
     </div>
 </footer>
+
+<script>
+    (function () {
+        const range = document.getElementById('faturamentoMensal');
+        const faturamentoLabel = document.getElementById('faturamentoLabel');
+        const taxaApp = document.getElementById('taxaApp');
+        const taxaSistema = document.getElementById('taxaSistema');
+        const economiaMensal = document.getElementById('economiaMensal');
+
+        if (!range || !faturamentoLabel || !taxaApp || !taxaSistema || !economiaMensal) {
+            return;
+        }
+
+        const formatBRL = (value) => new Intl.NumberFormat('pt-BR', {
+            style: 'currency',
+            currency: 'BRL',
+            maximumFractionDigits: 0,
+        }).format(value);
+
+        const update = () => {
+            const faturamento = Number(range.value);
+            const taxaMarketplace = faturamento * 0.30;
+            const taxaDireta = faturamento * 0.03;
+            const economia = taxaMarketplace - taxaDireta;
+
+            faturamentoLabel.textContent = formatBRL(faturamento);
+            taxaApp.textContent = formatBRL(taxaMarketplace);
+            taxaSistema.textContent = formatBRL(taxaDireta);
+            economiaMensal.textContent = formatBRL(economia);
+        };
+
+        range.addEventListener('input', update);
+        update();
+    })();
+</script>
 
 </body>
 </html>
