@@ -43,8 +43,8 @@ php artisan migrate
 Se estiver usando tenancy local por dominio, prefira APP_URL com o dominio local do projeto, por exemplo:
 
 ```dotenv
-APP_URL=http://edbsystem.lvh.me
-SESSION_DOMAIN=.edbsystem.lvh.me
+APP_URL=http://ebdsystems.lvh.me
+SESSION_DOMAIN=.ebdsystems.lvh.me
 ```
 
 Se estiver usando local simples sem subdominio:

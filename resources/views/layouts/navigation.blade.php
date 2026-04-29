@@ -4,6 +4,17 @@
     $firstName = null;
     $managedUnits = collect();
     $managedUnitsBySlug = collect();
+    $tenantUnitSlug = null;
+    $isProduction = app()->environment('production');
+    $tenantBaseDomain = $isProduction
+        ? (string) config('tenancy.domains.production', 'ebdsystems.com')
+        : (string) config('tenancy.domains.development', 'ebdsystems.lvh.me');
+    $tenantScheme = $isProduction
+        ? (string) config('tenancy.schemes.production', 'https')
+        : (string) config('tenancy.schemes.development', 'http');
+    $tenantPort = $isProduction
+        ? config('tenancy.ports.production')
+        : config('tenancy.ports.development');
     $isWelcomePage = request()->routeIs('vitrine');
     $hideMobileWelcomeHeader = $isWelcomePage;
 
@@ -26,6 +37,7 @@
             $unitSlug = str_contains($subdomain, '_')
                 ? explode('_', $subdomain, 2)[1]
                 : $subdomain;
+            $tenantUnitSlug = $unitSlug;
 
             $displayUnitName = $managedUnitsBySlug->get($unitSlug)?->name;
 
@@ -44,6 +56,17 @@
         if (! $displayUnitName) {
             $displayUnitName = auth()->user()?->unit?->name;
         }
+
+        if (! $tenantUnitSlug) {
+            $tenantUnitSlug = auth()->user()?->unit?->slug;
+        }
+    }
+
+    $vitrineUrl = url('/vitrine');
+    if (! empty($tenantUnitSlug)) {
+        $portSuffix = ! empty($tenantPort) ? ":{$tenantPort}" : '';
+        $tenantHost = "{$tenantUnitSlug}.{$tenantBaseDomain}";
+        $vitrineUrl = "{$tenantScheme}://{$tenantHost}{$portSuffix}/vitrine";
     }
 @endphp
 <nav x-data="{ open: false }" class="{{ $hideMobileWelcomeHeader ? 'hidden sm:block' : 'block' }} bg-white border-b border-gray-100">
@@ -142,7 +165,7 @@
                         @endif
 
                         {{-- VITRINE (público) --}}
-                        <x-nav-link class="h-16" :href="url('/')" :active="request()->is('/')">Vitrine</x-nav-link>
+                        <x-nav-link class="h-16" :href="$vitrineUrl" :active="request()->routeIs('vitrine')">Vitrine</x-nav-link>
 
                     </div>
                 @endif
@@ -328,7 +351,7 @@
             @endif
 
             {{-- Vitrine --}}
-            <x-responsive-nav-link :href="url('/')" :active="request()->is('/')">Vitrine</x-responsive-nav-link>
+            <x-responsive-nav-link :href="$vitrineUrl" :active="request()->routeIs('vitrine')">Vitrine</x-responsive-nav-link>
         </div>
 
         @auth
