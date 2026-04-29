@@ -98,9 +98,6 @@ rgba(220,38,38,.25)
 {{-- NAVBAR --}}
 {{-- ================================================= --}}
 
-@auth
-@include('layouts.navigation')
-@else
 <header class="sticky top-0 z-50 bg-white/90 backdrop-blur border-b border-slate-100 shadow-sm">
 <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
 
@@ -138,7 +135,6 @@ Começar agora
 </div>
 </div>
 </header>
-@endauth
 
 
 {{-- ================================================= --}}

@@ -18,9 +18,7 @@
     <div class="min-h-screen bg-gray-100 flex flex-col">
 
         {{-- Cabeçalho de navegação --}}
-        <div class="hidden lg:block">
-            @include('layouts.navigation')
-        </div>
+        @include('layouts.navigation')
 
         {{-- Header opcional (por página) --}}
         @isset($header)
