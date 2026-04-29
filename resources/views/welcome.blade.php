@@ -115,7 +115,7 @@ rgba(220,38,38,.25)
 
 @if(Route::has('login'))
 <a
-href="{{ route('login') }}"
+								href="{{ route('login', absolute: false) }}"
 class="hidden sm:inline-flex px-4 py-2 text-sm font-semibold hover:text-red-600 transition"
 >
 Entrar

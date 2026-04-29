@@ -101,7 +101,7 @@
                                     <a href="{{ route('enderecos.index') }}" class="block px-4 py-2 text-sm hover:bg-gray-50">Cadastro endereço</a>
                                     @endif
                                     @else
-                                    <a href="{{ route('login') }}" class="block px-4 py-2 text-sm hover:bg-gray-50">Entrar para ver pedidos</a>
+                                    <a href="{{ route('login', absolute: false) }}" class="block px-4 py-2 text-sm hover:bg-gray-50">Entrar para ver pedidos</a>
                                     @endauth
                                 </div>
                             </div>
@@ -225,7 +225,7 @@
 
                 @guest
                     <div class="flex items-center gap-3">
-                        <a href="{{ route('login') }}" class="text-sm font-medium text-gray-600 hover:text-gray-900">Entrar</a>
+                        <a href="{{ route('login', absolute: false) }}" class="text-sm font-medium text-gray-600 hover:text-gray-900">Entrar</a>
                         @if (Route::has('register'))
                         <a href="https://ebdsystems.com/register" class="inline-flex items-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Cadastrar</a>
                         @endif

@@ -124,7 +124,7 @@
             </p>
 
             <a class="text-center text-sm text-gray-600 hover:text-gray-900"
-               href="{{ route('login') }}">
+               href="{{ route('login', absolute: false) }}">
                 Já tenho acesso empresarial
             </a>
         </div>
