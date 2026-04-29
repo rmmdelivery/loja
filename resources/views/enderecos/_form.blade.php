@@ -22,7 +22,7 @@
 {{-- se não for staff, força o endereço para o usuário logado --}}
 <input type="hidden" name="user_id" value="{{ old('user_id', $address->user_id ?? auth()->id()) }}">
 
-<div class="grid grid-cols-1 md:grid-cols-6 gap-4">
+<div class="grid grid-cols-1 gap-4 md:grid-cols-6">
     <div class="md:col-span-4">
         <x-input-label value="Nome completo" />
         <x-text-input name="full_name" type="text" class="mt-1 block w-full"
@@ -110,12 +110,12 @@
     </div>
 </div>
 
-<div class="mt-6 flex items-center gap-3">
+<div class="mt-6 form-actions">
     <x-primary-button>{{ $submitLabel ?? 'Salvar' }}</x-primary-button>
 
     @if(Route::has('enderecos.index'))
         <a href="{{ route('enderecos.index') }}"
-           class="text-sm text-gray-600 hover:text-gray-900">
+           class="text-sm text-gray-600 hover:text-gray-900 sm:ms-1">
             Voltar
         </a>
     @endif

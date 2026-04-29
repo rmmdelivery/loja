@@ -7,7 +7,7 @@
 
             {{-- Filtros --}}
             <div class="bg-white shadow-sm sm:rounded-lg p-4 sm:p-5 mb-4 sm:mb-6">
-                <form method="GET" class="grid grid-cols-1 sm:grid-cols-6 gap-3">
+                <form method="GET" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
                     <div class="sm:col-span-2">
                         <x-input-label value="Ano" />
                         <select name="year" class="mt-1 w-full rounded-md border-gray-300">
@@ -25,8 +25,8 @@
                         </select>
                     </div>
 
-                    <div class="sm:col-span-2 flex items-end">
-                        <x-primary-button class="w-full sm:w-auto justify-center">Aplicar</x-primary-button>
+                    <div class="sm:col-span-2 flex items-end lg:justify-end">
+                        <x-primary-button class="w-full justify-center sm:w-auto">Aplicar</x-primary-button>
                     </div>
                 </form>
             </div>

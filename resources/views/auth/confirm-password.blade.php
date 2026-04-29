@@ -3,7 +3,7 @@
         {{ __('This is a secure area of the application. Please confirm your password before continuing.') }}
     </div>
 
-    <form method="POST" action="{{ route('password.confirm') }}">
+    <form method="POST" action="{{ route('password.confirm') }}" class="form-mobile">
         @csrf
 
         <!-- Password -->
@@ -18,7 +18,7 @@
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
-        <div class="flex justify-end mt-4">
+        <div class="form-actions mt-4 sm:justify-end">
             <x-primary-button>
                 {{ __('Confirm') }}
             </x-primary-button>

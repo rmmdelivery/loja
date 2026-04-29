@@ -18,21 +18,21 @@
     <div class="min-h-screen bg-gray-100 flex flex-col">
 
         {{-- Cabeçalho de navegação --}}
-        <div class="hidden lg:block">
+        <div class="sticky top-0 z-40">
             @include('layouts.navigation')
         </div>
 
         {{-- Header opcional (por página) --}}
         @isset($header)
-            <header class="hidden lg:block bg-white shadow">
-                <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+            <header class="bg-white shadow-sm">
+                <div class="max-w-7xl mx-auto py-4 px-4 sm:py-6 sm:px-6 lg:px-8">
                     {{ $header }}
                 </div>
             </header>
         @endisset
 
         {{-- Conteúdo principal --}}
-        <main class="flex-grow">
+        <main class="flex-grow pb-6 sm:pb-8">
             @isset($slot)
                 {{ $slot }}
             @else

@@ -107,34 +107,35 @@
             <div class="bg-white shadow-sm sm:rounded-lg">
                 <div class="p-4 sm:p-6">
                     {{-- Filtros --}}
-                    <form method="GET" class="grid grid-cols-1 sm:grid-cols-5 gap-3 mb-5">
+                    <form method="GET" class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
                         <input
                             type="text"
                             name="q"
                             value="{{ $q }}"
                             placeholder="Buscar: #id, nome, e-mail, rastreio"
-                            class="sm:col-span-2 rounded-md border-gray-300 text-sm w-full"
+                            class="w-full rounded-md border-gray-300 text-sm sm:col-span-2 lg:col-span-2"
                         >
 
-                        <select name="status" class="rounded-md border-gray-300 text-sm w-full">
+                        <select name="status" class="w-full rounded-md border-gray-300 text-sm">
                             <option value="">Pagamento (todos)</option>
                             @foreach ($paymentStatuses as $k => $v)
                                 <option value="{{ $k }}" @selected($status === $k)>{{ $v }}</option>
                             @endforeach
                         </select>
 
-                        <select name="fulfillment" class="rounded-md border-gray-300 text-sm w-full">
+                        <select name="fulfillment" class="w-full rounded-md border-gray-300 text-sm">
                             <option value="">Rastreio (todos)</option>
                             @foreach ($fulfillmentStatuses as $k => $v)
                                 <option value="{{ $k }}" @selected($fulfillment === $k)>{{ $v }}</option>
                             @endforeach
                         </select>
 
-                        <x-primary-button class="w-full sm:w-auto justify-center text-sm">Filtrar</x-primary-button>
-
-                        <a href="{{ route('gerente.pedidos.print-settings') }}" class="inline-flex items-center justify-center rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
-                            Configurar impressão
-                        </a>
+                        <div class="form-actions sm:col-span-2 lg:col-span-2 lg:justify-end">
+                            <x-primary-button class="w-full justify-center text-sm sm:w-auto">Filtrar</x-primary-button>
+                            <a href="{{ route('gerente.pedidos.print-settings') }}" class="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 sm:w-auto">
+                                Configurar impressão
+                            </a>
+                        </div>
 
                         {{-- Atalhos rápidos no mobile (opcional) --}}
                         <div class="sm:hidden col-span-1">
@@ -209,10 +210,10 @@
                                 </div>
 
                                 {{-- Atualização rápida --}}
-                                <form method="POST" action="{{ route('gerente.pedidos.update', $o) }}" class="mt-3 grid grid-cols-1 xs:grid-cols-3 gap-2">
+                                <form method="POST" action="{{ route('gerente.pedidos.update', $o) }}" class="mt-3 form-mobile">
                                     @csrf @method('PATCH')
 
-                                    <select name="fulfillment_status" class="rounded-md border-gray-300 text-xs">
+                                    <select name="fulfillment_status" class="w-full rounded-md border-gray-300 text-sm">
                                         <option value="aguardando" @selected($o->fulfillment_status === 'aguardando')>Aguardando</option>
                                         <option value="em_transito" @selected($o->fulfillment_status === 'em_transito')>Em trânsito</option>
                                         <option value="preparado" @selected($o->fulfillment_status === 'preparado')>Preparado</option>
@@ -220,9 +221,9 @@
                                         <option value="cancelado" @selected($o->fulfillment_status === 'cancelado')>Cancelado</option>
                                     </select>
 
-                                    <x-primary-button class="xs:col-span-2 text-xs px-3 py-2 w-full justify-center">
-                                        Salvar
-                                    </x-primary-button>
+                                    <div class="form-actions">
+                                        <x-primary-button class="w-full justify-center text-sm">Salvar</x-primary-button>
+                                    </div>
                                 </form>
 
                                 <div class="mt-2 grid grid-cols-2 gap-2">
@@ -300,23 +301,25 @@
                                             </td>
                                             <td class="py-3 pr-4">
                                                 <form method="POST" action="{{ route('gerente.pedidos.update', $o) }}"
-                                                      class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                                                      class="flex flex-col gap-2 xl:flex-row xl:items-center">
                                                     @csrf @method('PATCH')
 
-                                                    <select name="fulfillment_status" class="rounded-md border-gray-300 text-xs">
+                                                    <select name="fulfillment_status" class="rounded-md border-gray-300 text-xs xl:min-w-[148px]">
                                                         <option value="aguardando" @selected($o->fulfillment_status === 'aguardando')>Aguardando</option>
                                                         <option value="em_transito" @selected($o->fulfillment_status === 'em_transito')>Em trânsito</option>
                                                         <option value="entregue" @selected($o->fulfillment_status === 'entregue')>Entregue</option>
                                                         <option value="cancelado" @selected($o->fulfillment_status === 'cancelado')>Cancelado</option>
                                                     </select>
 
-                                                    <x-primary-button class="text-xs px-3 py-2 whitespace-nowrap">Salvar</x-primary-button>
-                                                    <a href="{{ route('gerente.pedidos.receipt', ['order' => $o->id]) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center rounded-md border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 whitespace-nowrap">
-                                                        Ver extrato
-                                                    </a>
-                                                    <a href="{{ route('gerente.pedidos.receipt', ['order' => $o->id, 'print' => 1]) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center rounded-md border border-indigo-300 px-3 py-2 text-xs font-medium text-indigo-700 hover:bg-indigo-50 whitespace-nowrap">
-                                                        Imprimir
-                                                    </a>
+                                                    <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                                                        <x-primary-button class="text-xs px-3 py-2 whitespace-nowrap">Salvar</x-primary-button>
+                                                        <a href="{{ route('gerente.pedidos.receipt', ['order' => $o->id]) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center rounded-md border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 whitespace-nowrap">
+                                                            Ver extrato
+                                                        </a>
+                                                        <a href="{{ route('gerente.pedidos.receipt', ['order' => $o->id, 'print' => 1]) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center rounded-md border border-indigo-300 px-3 py-2 text-xs font-medium text-indigo-700 hover:bg-indigo-50 whitespace-nowrap">
+                                                            Imprimir
+                                                        </a>
+                                                    </div>
                                                 </form>
                                             </td>
                                         </tr>

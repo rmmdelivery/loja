@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<title>Venda direto no WhatsApp e pare de pagar comissões</title>
+<title>Receba pedidos direto no WhatsApp sem pagar comissão</title>
 
 <meta
 name="description"
-content="Crie seu próprio canal de pedidos, venda pelo WhatsApp, receba com Pix e reduza taxas dos aplicativos."
+content="Crie sua própria loja com Pix automático, entrega por raio e painel de pedidos. Sem depender de aplicativos."
 >
 
 @vite(['resources/css/app.css','resources/js/app.js'])
@@ -44,18 +44,6 @@ linear-gradient(
 #0F172A 0%,
 #17263d 100%
 );
-}
-
-.float-a{
-animation:f1 4s ease infinite;
-}
-
-.float-b{
-animation:f1 4s ease infinite 1.2s;
-}
-
-.float-c{
-animation:f1 4s ease infinite 2s;
 }
 
 .nav-cta-pulse{
@@ -115,7 +103,7 @@ rgba(220,38,38,.25)
 
 @if(Route::has('login'))
 <a
-								href="{{ route('login', absolute: false) }}"
+href="{{ route('login', absolute: false) }}"
 class="hidden sm:inline-flex px-4 py-2 text-sm font-semibold hover:text-red-600 transition"
 >
 Entrar
@@ -143,31 +131,26 @@ Começar agora
 
 <section class="hero-gradient relative overflow-hidden text-white">
 
-<div class="absolute -top-20 -right-24 h-[500px] w-[500px] rounded-full opacity-10"
-style="background:radial-gradient(circle,#DC2626,transparent 70%);"></div>
-
 <div class="max-w-6xl mx-auto px-4 sm:px-6 py-20 lg:py-28">
 
 <div class="grid lg:grid-cols-2 gap-16 items-center">
 
-
 <div>
 
 <div class="inline-flex rounded-full bg-white/10 border border-white/20 px-4 py-2 text-xs font-bold uppercase tracking-wider text-blue-200 mb-6">
-🚀 Seu canal próprio para vender mais
+🍕 Sistema completo para pizzarias e lanchonetes
 </div>
 
-
 <h1 class="text-5xl lg:text-6xl font-extrabold leading-[1.05] tracking-tight">
-Transforme pedidos em lucro,<br>
-não em comissão<br>
-para aplicativos
+Pare de pagar comissão<br>
+em cada pedido.<br>
+<span class="text-green-400">Fique com o lucro.</span>
 </h1>
 
 <p class="mt-6 text-xl text-slate-300 max-w-xl leading-relaxed">
-Transforme pedidos em lucro próprio com Pix integrado e recompra recorrente. Enquanto isso, os apps continuam captando cliente para você.
+Crie sua própria loja com Pix automático, entrega por raio e painel de pedidos —
+sem depender de aplicativos.
 </p>
-
 
 <div class="mt-8 flex flex-wrap gap-4">
 
@@ -177,158 +160,50 @@ href="{{ route('register') }}"
 class="rounded-2xl px-8 py-5 text-lg font-black shadow-2xl hover:scale-105 transition"
 style="background:#DC2626;"
 >
-Recuperar minha margem agora
+Criar minha loja grátis
 </a>
 @endif
 
 <a
-href="#calculadora"
+href="#como-funciona"
 class="rounded-2xl border border-white/30 bg-white/10 px-8 py-5 font-bold backdrop-blur hover:bg-white/20 transition"
 >
-Calcular perdas
+Ver como funciona
 </a>
 
 </div>
 
-
 <div class="mt-8 grid sm:grid-cols-3 gap-4 text-sm">
 
 <div class="rounded-2xl bg-white/10 px-4 py-4">
-<p class="text-2xl font-black text-green-400">Até 23%</p>
-<p class="mt-1 font-semibold">margem preservada</p>
+<p class="text-2xl font-black text-green-400">Sem comissão</p>
+<p class="mt-1 font-semibold">nos pedidos diretos</p>
 </div>
 
 <div class="rounded-2xl bg-white/10 px-4 py-4">
-<p class="text-2xl font-black text-green-400">minutos</p>
-<p class="mt-1 font-semibold">pedidos no WhatsApp</p>
+<p class="text-2xl font-black text-green-400">Pix automático</p>
+<p class="mt-1 font-semibold">confirmação instantânea</p>
 </div>
 
 <div class="rounded-2xl bg-white/10 px-4 py-4">
-<p class="text-2xl font-black text-green-400">100%</p>
-<p class="mt-1 font-semibold">Pix + entrega automatizada</p>
+<p class="text-2xl font-black text-green-400">Pronto hoje</p>
+<p class="mt-1 font-semibold">sem fidelidade</p>
 </div>
 
 </div>
-
-</div>
-
 
 <div class="mt-8 rounded-2xl bg-white/10 border border-white/20 p-4">
-<div class="grid sm:grid-cols-3 gap-4 text-xs sm:text-sm font-semibold text-slate-200">
-<div>
-<p class="text-green-300 text-lg font-black">+120 mil</p>
-<p>pedidos processados na plataforma</p>
-</div>
-<div>
-<p class="text-green-300 text-lg font-black">R$ 8,4 mi</p>
-<p>em vendas recorrentes no canal próprio</p>
-</div>
-<div>
-<p class="text-green-300 text-lg font-black">4.8/5</p>
-<p>satisfação média de operação</p>
-</div>
-</div>
-</div>
-
-
-
-<div class="relative flex justify-center lg:justify-end">
-
-<div class="relative w-[320px]">
-
-<div class="rounded-[30px] overflow-hidden shadow-2xl ring-1 ring-white/20 bg-slate-800">
-
-<div class="px-5 py-3 border-b border-white/10 flex justify-between">
-<div class="flex gap-2">
-<div class="h-2.5 w-2.5 rounded-full bg-red-500"></div>
-<div class="h-2.5 w-2.5 rounded-full bg-yellow-400"></div>
-<div class="h-2.5 w-2.5 rounded-full bg-green-500"></div>
-</div>
-
-<span class="text-[10px] text-slate-400">
-pizzaria.link
-</span>
-</div>
-
-<div class="p-4 space-y-4">
-
-<div class="rounded-2xl p-4 bg-red-600">
-<p class="text-xs font-bold">
-🔥 Promoção do dia
-</p>
-
-<p class="text-2xl font-black mt-1">
-Calabresa + Coca
-</p>
-
-<p class="mt-2 text-xl font-black">
-R$ 59,90
-</p>
-</div>
-
-
-<div class="grid grid-cols-2 gap-3">
-
-<div class="bg-white/10 rounded-xl p-3">
-<p class="font-bold text-sm">
-Margherita
-</p>
-<p class="text-green-400 text-sm font-black">
-R$42
-</p>
-</div>
-
-<div class="bg-white/10 rounded-xl p-3">
-<p class="font-bold text-sm">
-Frango
-</p>
-<p class="text-green-400 text-sm font-black">
-R$44
+<p class="text-sm text-slate-300">
+Use aplicativos para atrair novos clientes.<br>
+Use seu próprio canal para vender com mais margem e fidelizar.
 </p>
 </div>
 
 </div>
-
-<div class="rounded-xl bg-green-600 p-4">
-<p class="font-bold">
-🛒 Pedido confirmado
-</p>
-<p class="text-green-100 text-sm">
-Pix recebido automaticamente
-</p>
-</div>
-
-</div>
-</div>
-
-
-<div class="float-a hidden md:block absolute -left-44 top-6 bg-white rounded-2xl shadow-xl px-4 py-3 whitespace-nowrap">
-<p class="text-xs font-black text-green-600">
-12 pedidos agora
-</p>
-</div>
-
-<div class="float-b hidden md:block absolute -left-48 top-1/2 -translate-y-1/2 bg-white rounded-2xl shadow-xl px-4 py-3 whitespace-nowrap">
-<p class="text-xs font-black text-green-600">
-Pix recebido
-</p>
-</div>
-
-<div class="float-c hidden md:block absolute -left-44 bottom-4 bg-white rounded-2xl shadow-xl px-4 py-3 whitespace-nowrap">
-<p class="text-xs font-black text-green-600">
-+R$1.247 hoje
-</p>
-</div>
-
-</div>
-
-</div>
-
 
 </div>
 </div>
 </section>
-
 
 
 {{-- ================================================= --}}
@@ -344,19 +219,18 @@ Pix recebido
 <div class="text-center">
 
 <span class="inline-block rounded-full bg-red-50 text-red-600 px-4 py-2 text-xs font-black uppercase mb-5">
-Calculadora de perdas
+Calculadora de taxas
 </span>
 
 <h2 class="text-4xl font-extrabold">
-Quanto os apps estão tirando do seu caixa?
+Quanto você paga em taxas hoje?
 </h2>
 
 <p class="mt-4 text-slate-500">
-Veja quanto pode estar indo embora todos os meses.
+Compare quanto fica no app e quanto sobra no seu próprio canal.
 </p>
 
 </div>
-
 
 <div class="mt-8 grid md:grid-cols-2 gap-4">
 
@@ -365,19 +239,18 @@ Veja quanto pode estar indo embora todos os meses.
 Taxa de marketplace
 </label>
 <select id="taxaMarketplace" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-semibold text-slate-700">
-<option value="23" selected>23% (padrão)</option>
-<option value="15">15% (cenário otimista)</option>
+<option value="12" selected>12% (padrão)</option>
+<option value="20">20% (intermediário)</option>
 <option value="30">30% (cenário agressivo)</option>
 </select>
 </div>
 
 <div class="rounded-2xl bg-slate-900 text-white p-5">
 <p class="text-xs uppercase font-bold text-slate-300">Resumo rápido</p>
-<p class="mt-2 text-sm text-slate-300">Com taxa de <span id="taxaSelecionada" class="font-black text-white">23%</span>, sua perda vira oportunidade de lucro no seu canal.</p>
+<p class="mt-2 text-sm text-slate-300">Com taxa de <span id="taxaSelecionada" class="font-black text-white">23%</span>, a diferença vai direto para o seu caixa no canal próprio.</p>
 </div>
 
 </div>
-
 
 <div class="mt-10">
 
@@ -399,12 +272,11 @@ R$30.000
 
 </div>
 
-
 <div class="grid md:grid-cols-4 gap-4 mt-10">
 
 <div class="rounded-2xl bg-white p-6">
 <p class="text-xs font-bold text-slate-500 uppercase">
-No app
+Taxas no app
 </p>
 <p id="taxaApp" class="mt-3 text-3xl font-black text-red-600">
 R$6.900
@@ -413,7 +285,7 @@ R$6.900
 
 <div class="rounded-2xl bg-white p-6">
 <p class="text-xs font-bold text-slate-500 uppercase">
-Canal próprio
+Custo no seu canal
 </p>
 <p id="taxaSistema" class="mt-3 text-3xl font-black text-green-600">
 R$900
@@ -422,7 +294,7 @@ R$900
 
 <div class="rounded-2xl bg-red-50 p-6">
 <p class="text-xs font-bold text-red-700 uppercase">
-Você perde por dia
+Diferença por dia
 </p>
 <p id="perdaDia" class="mt-3 text-3xl font-black text-red-700">
 R$200
@@ -431,7 +303,7 @@ R$200
 
 <div class="rounded-2xl bg-slate-900 p-6 text-white">
 <p class="text-xs font-bold uppercase">
-Você perde por ano
+Diferença por ano
 </p>
 <p id="economiaAnual" class="mt-3 text-3xl font-black">
 R$72.000
@@ -441,7 +313,7 @@ R$72.000
 </div>
 
 <div class="mt-6 rounded-2xl bg-red-50 border border-red-100 px-6 py-4 text-center">
-<p class="text-sm uppercase font-bold text-red-700">Você perde por mês</p>
+<p class="text-sm uppercase font-bold text-red-700">Diferença por mês</p>
 <p id="perdaMensal" class="text-4xl font-black text-red-700 mt-1">R$6.000</p>
 </div>
 
@@ -452,7 +324,7 @@ href="{{ route('register') }}"
 class="inline-flex rounded-2xl px-8 py-4 text-base font-black text-white shadow-xl hover:scale-105 transition"
 style="background:#DC2626;"
 >
-Recuperar minha margem agora
+Criar minha loja grátis
 </a>
 </div>
 @endif
@@ -460,7 +332,6 @@ Recuperar minha margem agora
 </div>
 </div>
 </section>
-
 
 
 {{-- ================================================= --}}
@@ -473,24 +344,23 @@ Recuperar minha margem agora
 
 <div class="text-center mb-16">
 <h2 class="text-4xl font-extrabold">
-Seu canal próprio gera lucro recorrente
+Um sistema completo para sua operação
 </h2>
 
 <p class="mt-4 text-lg text-slate-500">
-Mais margem, recompra e independência.
+Não é só um link. É gestão de verdade.
 </p>
 </div>
-
 
 <div class="grid md:grid-cols-3 gap-7">
 
 @foreach([
-['💰','Mais lucro','Proteja sua margem em cada pedido'],
-['🔁','Clientes recorrentes','Seu link vira canal próprio de recompra'],
-['📱','Pedidos pelo WhatsApp','Venda onde seu cliente já está'],
-['⚡','Pix integrado','Receba automaticamente'],
-['🚴','Entrega automatizada','Raio e taxas configuráveis'],
-['🎛️','Gestão simples','Cadastre e opere sem complicação'],
+['📋','Cardápio completo','Variações de tamanho, adicionais e combos configuráveis'],
+['💳','Pix integrado','Confirmação automática de pagamento em tempo real'],
+['🚚','Entrega por raio','Defina bairros, distâncias e taxas facilmente'],
+['📊','Controle de pedidos','Acompanhe produção e entregas em tempo real'],
+['🔥','Promoção do dia','Crie combos e ofertas com cálculo automático'],
+['⚡','Pronto no mesmo dia','Cadastre e comece a receber pedidos hoje'],
 ] as [$i,$t,$d])
 
 <div class="bg-white rounded-3xl p-8 ring-1 ring-slate-100 shadow-sm">
@@ -511,12 +381,44 @@ Mais margem, recompra e independência.
 </section>
 
 
+{{-- ================================================= --}}
+{{-- SEGURANÇA PSICOLÓGICA --}}
+{{-- ================================================= --}}
+
+<section class="py-12 bg-white border-y border-slate-100">
+<div class="max-w-4xl mx-auto px-4">
+<div class="grid sm:grid-cols-4 gap-6 text-center">
+
+<div>
+<p class="text-2xl font-black text-green-600">Sem mensalidade</p>
+<p class="text-sm text-slate-500 mt-1">para começar</p>
+</div>
+
+<div>
+<p class="text-2xl font-black text-green-600">Sem fidelidade</p>
+<p class="text-sm text-slate-500 mt-1">cancele quando quiser</p>
+</div>
+
+<div>
+<p class="text-2xl font-black text-green-600">Pronto hoje</p>
+<p class="text-sm text-slate-500 mt-1">configuração rápida</p>
+</div>
+
+<div>
+<p class="text-2xl font-black text-green-600">Sem app</p>
+<p class="text-sm text-slate-500 mt-1">seu cliente só usa o link</p>
+</div>
+
+</div>
+</div>
+</section>
+
 
 {{-- ================================================= --}}
 {{-- COMPARATIVO --}}
 {{-- ================================================= --}}
 
-<section id="comparativo" class="py-24 bg-white">
+<section id="comparativo" class="py-24 bg-slate-50">
 
 <div class="max-w-5xl mx-auto px-4">
 
@@ -526,36 +428,34 @@ Aplicativos vs seu próprio canal
 </h2>
 </div>
 
-
 <div class="grid md:grid-cols-2 gap-8">
 
 <div class="rounded-3xl p-8 bg-red-50">
 <h3 class="text-2xl font-black mb-6">
-Marketplace
+Aplicativos
 </h3>
 
 <div class="space-y-4 font-semibold">
-<p>❌ Comissão alta</p>
-<p>❌ Cliente pertence ao app</p>
-<p>❌ Guerra de preços</p>
-<p>❌ Dependência do algoritmo</p>
-<p>❌ Menor margem</p>
+<p>❌ Comissão em cada pedido</p>
+<p>❌ Cliente pertence à plataforma</p>
+<p>❌ Disputa com concorrentes lado a lado</p>
+<p>❌ Dependência do ranking</p>
+<p>❌ Margem reduzida</p>
 </div>
 
 </div>
-
 
 <div class="rounded-3xl p-8 bg-green-50">
 <h3 class="text-2xl font-black mb-6">
-Seu canal
+Seu próprio sistema
 </h3>
 
 <div class="space-y-4 font-semibold">
-<p>✅ Cliente é seu</p>
+<p>✅ Cliente direto no seu WhatsApp</p>
 <p>✅ Mais lucro por pedido</p>
-<p>✅ Recompra direta</p>
-<p>✅ Controle total</p>
-<p>✅ Ativo próprio do negócio</p>
+<p>✅ Recompra sem intermediários</p>
+<p>✅ Controle total do cardápio</p>
+<p>✅ Canal próprio da sua marca</p>
 </div>
 
 </div>
@@ -564,7 +464,6 @@ Seu canal
 
 </div>
 </section>
-
 
 
 {{-- ================================================= --}}
@@ -587,7 +486,8 @@ em comissões.
 </h2>
 
 <p class="mt-6 text-slate-300 text-lg">
-300 pedidos/mês x R$55 de ticket = R$16.500. Com 23% de taxa, são R$3.795 por mês que poderiam virar lucro, marketing ou expansão.
+300 pedidos/mês x R$55 de ticket = R$16.500. Com 23% de taxa, são R$3.795 por mês
+que poderiam virar lucro, marketing ou expansão.
 </p>
 
 <div class="mt-10 grid md:grid-cols-2 gap-6 text-left">
@@ -616,7 +516,7 @@ R$55
 
 <div class="rounded-3xl bg-white/5 p-6">
 <p class="text-sm uppercase font-bold text-slate-400">
-Taxas perdidas/ano
+Taxas/ano no app
 </p>
 <p class="text-4xl font-black mt-3 text-red-400">
 R$45 mil
@@ -640,21 +540,65 @@ fica com você
 </section>
 
 
+{{-- ================================================= --}}
+{{-- ESTRATÉGIA HÍBRIDA --}}
+{{-- ================================================= --}}
+
+<section class="py-24 bg-slate-50">
+<div class="max-w-5xl mx-auto px-4">
+
+<div class="rounded-[32px] bg-slate-900 text-white p-12 text-center">
+
+<span class="inline-block px-4 py-2 rounded-full bg-white/10 text-xs font-black uppercase mb-6">
+Maior objeção resolvida
+</span>
+
+<h2 class="text-4xl font-extrabold">
+Você não precisa sair dos aplicativos
+</h2>
+
+<p class="mt-6 text-lg text-slate-300 max-w-2xl mx-auto">
+Continue usando iFood e outros apps para atrair novos clientes.<br>
+Mas transforme cada pedido em um cliente direto no seu WhatsApp —<br>
+sem pagar comissão nas recompras.
+</p>
+
+<div class="mt-10 grid md:grid-cols-2 gap-6 text-left">
+
+<div class="rounded-2xl bg-white/5 border border-white/10 p-6">
+<p class="text-xs uppercase font-black text-slate-400 mb-3">Apps (aquisição)</p>
+<p class="font-semibold text-slate-300">Descobre você → primeiro pedido → paga comissão.</p>
+<p class="mt-2 text-slate-400 text-sm">Faz sentido. É custo de aquisição.</p>
+</div>
+
+<div class="rounded-2xl bg-green-500/10 border border-green-400/20 p-6">
+<p class="text-xs uppercase font-black text-green-300 mb-3">Seu canal (retenção)</p>
+<p class="font-semibold text-slate-200">Próximo pedido vai direto no seu WhatsApp → sem comissão.</p>
+<p class="mt-2 text-green-400 text-sm">Aqui mora a margem.</p>
+</div>
+
+</div>
+
+</div>
+
+</div>
+</section>
+
 
 {{-- ================================================= --}}
 {{-- COMO FUNCIONA --}}
 {{-- ================================================= --}}
 
-<section id="como-funciona" class="py-24 bg-slate-50">
+<section id="como-funciona" class="py-24 bg-white">
 
 <div class="max-w-5xl mx-auto px-4">
 
 <div class="text-center mb-16">
 <h2 class="text-4xl font-extrabold">
-Comece em 3 passos
+Comece a receber pedidos hoje
 </h2>
+<p class="mt-4 text-slate-500 text-lg">3 passos simples. Sem complicação.</p>
 </div>
-
 
 <div class="relative">
 
@@ -663,10 +607,10 @@ Comece em 3 passos
 <div class="grid md:grid-cols-3 gap-10 relative z-10">
 
 @foreach([
-['1','🍕','Monte seu cardápio'],
-['2','📲','Compartilhe seu link'],
-['3','💵','Receba pedidos direto']
-] as [$n,$i,$t])
+['1','🛠️','Cadastre seu cardápio em minutos','Produtos, tamanhos, adicionais e preços'],
+['2','🔗','Envie o link no Instagram e WhatsApp','Compartilhe onde seu cliente já está'],
+['3','📲','Receba pedidos prontos, pagos via Pix','Com controle de produção em tempo real']
+] as [$n,$i,$t,$d])
 
 <div class="text-center">
 <div class="mx-auto h-20 w-20 rounded-3xl bg-slate-900 text-white flex items-center justify-center text-4xl relative mb-5">
@@ -682,6 +626,8 @@ Comece em 3 passos
 {{ $t }}
 </h3>
 
+<p class="text-slate-500 mt-2 text-sm">{{ $d }}</p>
+
 </div>
 
 @endforeach
@@ -692,34 +638,6 @@ Comece em 3 passos
 
 </div>
 </section>
-
-
-
-{{-- ================================================= --}}
-{{-- WHY NOW --}}
-{{-- ================================================= --}}
-
-<section class="py-24 bg-white">
-
-<div class="max-w-5xl mx-auto px-4">
-
-<div class="rounded-[32px] p-12 bg-slate-900 text-white text-center">
-
-<h2 class="text-4xl font-extrabold">
-Quanto mais pedidos passam pelos apps,
-mais margem você entrega.
-</h2>
-
-<p class="mt-6 text-slate-300 text-lg">
-Quanto antes construir seu canal próprio,
-mais cedo começa a transformar pedidos em ativo.
-</p>
-
-</div>
-
-</div>
-</section>
-
 
 
 {{-- ================================================= --}}
@@ -741,7 +659,7 @@ mais cedo começa a transformar pedidos em ativo.
 <div class="rounded-3xl p-8 bg-slate-900 text-white">
 <p class="text-xs uppercase font-black text-slate-300 mb-4">Retenção</p>
 <h3 class="text-2xl font-black">Traga o cliente para seu canal próprio</h3>
-<p class="mt-4 text-slate-300">Fidelize no WhatsApp com Pix integrado e proteja sua margem nos próximos pedidos.</p>
+<p class="mt-4 text-slate-300">Fidelize no WhatsApp com Pix integrado e proteja sua margem nas recompras.</p>
 </div>
 
 </div>
@@ -750,12 +668,11 @@ mais cedo começa a transformar pedidos em ativo.
 </section>
 
 
-
 {{-- ================================================= --}}
 {{-- FAQ --}}
 {{-- ================================================= --}}
 
-<section class="py-24 bg-slate-50">
+<section class="py-24 bg-white">
 
 <div class="max-w-4xl mx-auto px-4">
 
@@ -767,35 +684,33 @@ Dúvidas comuns
 
 <div class="grid md:grid-cols-3 gap-6">
 
-<div class="bg-white rounded-3xl p-7">
+<div class="bg-slate-50 rounded-3xl p-7">
 <h3 class="font-black mb-3">
-Precisa saber tecnologia?
+Meu cliente precisa baixar algum app?
 </h3>
 
 <p class="text-slate-500">
-Não. Tudo foi pensado para operação simples.
+Não. Ele abre o link, escolhe e paga. Sem instalar nada.
 </p>
 </div>
 
-
-<div class="bg-white rounded-3xl p-7">
+<div class="bg-slate-50 rounded-3xl p-7">
 <h3 class="font-black mb-3">
-Clientes baixam app?
+Preciso sair do iFood?
 </h3>
 
 <p class="text-slate-500">
-Não. Pedem direto pelo seu link.
+Não. Use o app para atrair e o seu canal para fidelizar com mais margem.
 </p>
 </div>
 
-
-<div class="bg-white rounded-3xl p-7">
+<div class="bg-slate-50 rounded-3xl p-7">
 <h3 class="font-black mb-3">
-Posso continuar usando app?
+Quanto tempo para configurar?
 </h3>
 
 <p class="text-slate-500">
-Sim. Use para aquisição e fidelize no seu canal.
+Minutos. Cadastre produtos e você já pode compartilhar seu link.
 </p>
 </div>
 
@@ -803,23 +718,6 @@ Sim. Use para aquisição e fidelize no seu canal.
 
 </div>
 </section>
-
-
-
-{{-- ================================================= --}}
-{{-- URGENCIA --}}
-{{-- ================================================= --}}
-
-<section class="py-16 bg-white">
-<div class="max-w-4xl mx-auto px-4">
-<div class="rounded-3xl border border-slate-200 bg-slate-50 p-8 text-center">
-<p class="text-sm uppercase tracking-wide font-black text-red-600">Janela de margem</p>
-<h3 class="mt-2 text-3xl font-extrabold text-slate-900">Taxas podem subir. Seu canal é um ativo.</h3>
-<p class="mt-4 text-slate-600 text-lg">Quanto antes começar, mais pedidos você converte em margem própria.</p>
-</div>
-</div>
-</section>
-
 
 
 {{-- ================================================= --}}
@@ -831,15 +729,21 @@ Sim. Use para aquisição e fidelize no seu canal.
 <div class="max-w-4xl mx-auto px-4">
 
 <h2 class="text-5xl font-extrabold leading-tight">
-Cada pedido no app custa margem.<br>
+Tenha seu próprio canal de pedidos<br>
 <span style="color:#DC2626;">
-Cada pedido no seu canal constrói lucro.
+e venda direto para seus clientes
 </span>
 </h2>
 
 <p class="mt-8 text-xl text-slate-300">
-Comece hoje seu canal próprio de pedidos.
+Sem depender de aplicativos. Sem complicação. Pronto no mesmo dia.
 </p>
+
+<div class="mt-8 flex flex-wrap justify-center gap-4 text-sm text-slate-400">
+<span>✔ Sem mensalidade para começar</span>
+<span>✔ Sem fidelidade</span>
+<span>✔ Pix automático incluso</span>
+</div>
 
 @if(Route::has('register'))
 <a
@@ -847,13 +751,12 @@ href="{{ route('register') }}"
 class="inline-flex mt-10 rounded-2xl px-10 py-5 text-lg font-black shadow-2xl hover:scale-105 transition"
 style="background:#DC2626;"
 >
-Quero parar de pagar comissão
+Criar minha loja grátis
 </a>
 @endif
 
 </div>
 </section>
-
 
 
 <footer class="py-8 bg-white border-t border-slate-200">
@@ -872,62 +775,51 @@ Quero parar de pagar comissão
 <script>
 (function(){
 
-const range=document.getElementById('faturamentoMensal');
-const faturamentoLabel=document.getElementById('faturamentoLabel');
-const taxaApp=document.getElementById('taxaApp');
-const taxaSistema=document.getElementById('taxaSistema');
-const perdaDia=document.getElementById('perdaDia');
-const perdaMensal=document.getElementById('perdaMensal');
-const economiaAnual=document.getElementById('economiaAnual');
-const taxaMarketplace=document.getElementById('taxaMarketplace');
-const taxaSelecionada=document.getElementById('taxaSelecionada');
+const range = document.getElementById('faturamentoMensal');
+const faturamentoLabel = document.getElementById('faturamentoLabel');
+const taxaApp = document.getElementById('taxaApp');
+const taxaSistema = document.getElementById('taxaSistema');
+const perdaDia = document.getElementById('perdaDia');
+const perdaMensal = document.getElementById('perdaMensal');
+const economiaAnual = document.getElementById('economiaAnual');
+const taxaMarketplace = document.getElementById('taxaMarketplace');
+const taxaSelecionada = document.getElementById('taxaSelecionada');
 
-if(!range)return;
+if (!range) return;
 
-function br(v){
-return new Intl.NumberFormat(
-'pt-BR',
-{
-style:'currency',
-currency:'BRL',
-maximumFractionDigits:0
-}
-).format(v);
+function br(v) {
+return new Intl.NumberFormat('pt-BR', {
+style: 'currency',
+currency: 'BRL',
+maximumFractionDigits: 0
+}).format(v);
 }
 
-function update(){
+function update() {
+const faturamento = Number(range.value);
+const taxaValor = Number(taxaMarketplace?.value ?? 23) / 100;
+const app = faturamento * taxaValor;
+const proprio = faturamento * 0.03;
+const diferenca = app - proprio;
+const diferencaDia = diferenca / 30;
+const anual = diferenca * 12;
 
-let faturamento=Number(range.value);
+faturamentoLabel.textContent = br(faturamento);
+taxaApp.textContent = br(app);
+taxaSistema.textContent = br(proprio);
+perdaDia.textContent = br(diferencaDia);
+perdaMensal.textContent = br(diferenca);
+economiaAnual.textContent = br(anual);
 
-let taxaSelecionadaValor=Number(taxaMarketplace?.value ?? 23)/100;
-
-let app=faturamento*taxaSelecionadaValor;
-
-let proprio=faturamento*.03;
-
-let perdaMes=app-proprio;
-
-let perdaPorDia=perdaMes/30;
-
-let anual=perdaMes*12;
-
-faturamentoLabel.textContent=br(faturamento);
-taxaApp.textContent=br(app);
-taxaSistema.textContent=br(proprio);
-perdaDia.textContent=br(perdaPorDia);
-perdaMensal.textContent=br(perdaMes);
-economiaAnual.textContent=br(anual);
-
-if(taxaSelecionada){
-taxaSelecionada.textContent=`${Math.round(taxaSelecionadaValor*100)}%`;
+if (taxaSelecionada) {
+taxaSelecionada.textContent = `${Math.round(taxaValor * 100)}%`;
+}
 }
 
-}
+range.addEventListener('input', update);
 
-range.addEventListener('input',update);
-
-if(taxaMarketplace){
-taxaMarketplace.addEventListener('change',update);
+if (taxaMarketplace) {
+taxaMarketplace.addEventListener('change', update);
 }
 
 update();

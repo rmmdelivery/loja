@@ -33,7 +33,7 @@
                         </div>
                     @endif
 
-                    <form method="POST" action="{{ route('adm.bebidas.store') }}" enctype="multipart/form-data" data-smart-volume-form="create-beverage">
+                    <form method="POST" action="{{ route('adm.bebidas.store') }}" enctype="multipart/form-data" data-smart-volume-form="create-beverage" class="form-mobile">
                         @csrf
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -190,10 +190,10 @@
                             </div>
                         </div>
 
-                        <div class="mt-6 flex gap-2">
+                        <div class="mt-6 form-actions">
                             <x-primary-button>Criar bebida</x-primary-button>
                             <a href="{{ route('adm.bebidas.index') }}"
-                               class="inline-flex items-center justify-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-gray-50">
+                               class="inline-flex min-h-11 w-full items-center justify-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-gray-50 sm:w-auto">
                                 Cancelar
                             </a>
                         </div>

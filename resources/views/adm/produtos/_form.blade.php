@@ -7,7 +7,7 @@
         <x-input-error :messages="$errors->get('name')" class="mt-2" />
     </div>
 
-    
+
     <div>
         <x-input-label value="Preço de venda (R$)" />
         <x-text-input name="price" type="number" step="0.01" min="0" class="mt-1 block w-full"
@@ -69,7 +69,7 @@
     @endisset
 </div>
 
-<div class="mt-6 flex items-center gap-3">
+<div class="mt-6 form-actions">
     <x-primary-button>Salvar</x-primary-button>
     <a href="{{ route('adm.produtos.index') }}" class="text-sm text-gray-600 hover:text-gray-900">Voltar</a>
 </div>

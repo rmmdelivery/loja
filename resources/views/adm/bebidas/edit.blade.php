@@ -39,7 +39,7 @@
                         </div>
                     @endif
 
-                    <form method="POST" action="{{ route('adm.bebidas.update', $bebida) }}" enctype="multipart/form-data" data-smart-volume-form="edit-beverage">
+                    <form method="POST" action="{{ route('adm.bebidas.update', $bebida) }}" enctype="multipart/form-data" data-smart-volume-form="edit-beverage" class="form-mobile">
                         @csrf @method('PUT')
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -207,10 +207,10 @@
                             </div>
                         </div>
 
-                        <div class="mt-6 flex gap-2">
+                        <div class="mt-6 form-actions">
                             <x-primary-button>Salvar alterações</x-primary-button>
                             <a href="{{ route('adm.bebidas.index') }}"
-                               class="inline-flex items-center justify-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-gray-50">
+                               class="inline-flex min-h-11 w-full items-center justify-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-gray-50 sm:w-auto">
                                 Cancelar
                             </a>
                         </div>
@@ -222,7 +222,7 @@
                         <form method="POST" action="{{ route('adm.bebidas.destroy', $bebida) }}"
                               onsubmit="return confirm('Tem certeza que deseja REMOVER esta bebida? Esta ação não pode ser desfeita.');">
                             @csrf @method('DELETE')
-                            <button type="submit" class="inline-flex items-center justify-center rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700">
+                            <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700 sm:w-auto">
                                 Remover bebida
                             </button>
                         </form>

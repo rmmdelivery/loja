@@ -25,7 +25,7 @@
                     <p class="mt-1 text-sm text-gray-500">Novo usuário será criado com papel Administrador no tenant atual.</p>
                     <p class="mt-1 text-xs text-gray-500">Senha inicial sera o CPF informado. No primeiro login, o sistema exigira a troca da senha.</p>
 
-                    <form method="POST" action="{{ route('gerente.usuarios.store') }}" class="mt-4 grid gap-3 sm:grid-cols-5" id="internal-user-form">
+                    <form method="POST" action="{{ route('gerente.usuarios.store') }}" class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5" id="internal-user-form">
                         @csrf
 
                         <div class="sm:col-span-1">
@@ -66,8 +66,8 @@
                             >
                         </div>
 
-                        <div class="sm:col-span-2 flex items-end justify-end">
-                            <button class="inline-flex items-center rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
+                        <div class="sm:col-span-2 lg:col-span-2 flex items-end justify-end">
+                            <button class="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 sm:w-auto">
                                 + Criar Administrador
                             </button>
                         </div>
@@ -127,7 +127,7 @@
             {{-- Filtros --}}
             <div class="bg-white shadow-sm sm:rounded-lg mb-4">
                 <div class="p-4 sm:p-5">
-                    <form method="GET" action="{{ route('gerente.usuarios.index') }}" class="grid gap-3 sm:grid-cols-6">
+                    <form method="GET" action="{{ route('gerente.usuarios.index') }}" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
                         <div class="sm:col-span-3">
                             <label for="q" class="block text-sm font-medium text-gray-700">Buscar</label>
                             <input
@@ -154,9 +154,9 @@
                             </select>
                         </div>
 
-                        <div class="sm:col-span-1 flex items-end">
+                        <div class="sm:col-span-2 lg:col-span-1 flex items-end">
                             <button
-                                class="inline-flex w-full sm:w-auto items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+                                class="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 lg:w-auto">
                                 🔍 Filtrar
                             </button>
                         </div>
@@ -194,21 +194,23 @@
                             </span>
                         </div>
 
-                        <form method="POST" action="{{ route('gerente.usuarios.update', $u) }}" class="mt-3 grid grid-cols-1 xs:grid-cols-3 gap-2">
+                        <form method="POST" action="{{ route('gerente.usuarios.update', $u) }}" class="mt-3 form-mobile">
                             @csrf @method('PATCH')
 
                             <select
                                 name="role"
-                                class="rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
+                                class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
                             >
                                 <option value="cliente" @selected($u->role === 'cliente') @if(auth()->id() === $u->id) disabled @endif>Cliente</option>
                                 <option value="adm" @selected($u->role === 'adm') @if(auth()->id() === $u->id) disabled @endif>Administrador</option>
                                 <option value="gerente" @selected($u->role === 'gerente')>Gerente</option>
                             </select>
 
-                            <button class="xs:col-span-2 inline-flex items-center justify-center rounded-md bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700">
-                                💾 Salvar
-                            </button>
+                            <div class="form-actions">
+                                <button class="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+                                    💾 Salvar
+                                </button>
+                            </div>
                         </form>
                     </div>
                 @empty
@@ -246,7 +248,7 @@
                                         <td class="px-4 py-3 text-gray-700 max-w-[280px] truncate">{{ $u->email }}</td>
 
                                         <td class="px-4 py-3">
-                                            <form method="POST" action="{{ route('gerente.usuarios.update', $u) }}" class="flex flex-col sm:flex-row sm:items-center gap-2">
+                                            <form method="POST" action="{{ route('gerente.usuarios.update', $u) }}" class="flex flex-col gap-2 sm:flex-row sm:items-center">
                                                 @csrf
                                                 @method('PATCH')
 
@@ -259,7 +261,7 @@
                                                     <option value="gerente" @selected($u->role === 'gerente')>Gerente</option>
                                                 </select>
 
-                                                <button class="inline-flex items-center rounded-md bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700">
+                                                <button class="inline-flex min-h-11 items-center justify-center rounded-md bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700">
                                                     💾 Salvar
                                                 </button>
                                             </form>

@@ -1,5 +1,5 @@
 <x-guest-layout>
-    <form method="POST" action="{{ route('register') }}" class="space-y-6">
+    <form method="POST" action="{{ route('register') }}" class="form-mobile space-y-6">
         @csrf
 
         <!-- ALERTA FORTE -->
