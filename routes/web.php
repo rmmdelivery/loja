@@ -57,12 +57,29 @@ use App\Http\Controllers\DashboardController;
 
 // Landing page de marketing (home pública)
 Route::get('/', function () {
+    $host = strtolower((string) request()->getHost());
+    $normalizedHost = preg_replace('/^www\./', '', $host) ?? $host;
+    $domains = collect((array) config('tenancy.domains', []))
+        ->flatten()
+        ->map(static fn($domain) => strtolower(trim((string) $domain)))
+        ->filter()
+        ->values();
+
+    $isTenantSubdomain = $domains->contains(function (string $baseDomain) use ($normalizedHost): bool {
+        return $normalizedHost !== $baseDomain
+            && str_ends_with($normalizedHost, '.' . $baseDomain);
+    });
+
+    if ($isTenantSubdomain) {
+        return redirect()->to('/vitrine');
+    }
+
     return view('welcome');
 })->name('home')->middleware('web');
 
 // Vitrine do cardápio (acesso direto)
 Route::get('/welcome', function () {
-    return view('welcome');
+    return redirect()->route('home');
 })->name('welcome')->middleware('web');
 
 // Vitrine para clientes após registro
