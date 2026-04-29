@@ -32,7 +32,7 @@ it('does not leak tenant catalog on the apex domain', function () {
         'active' => true,
     ]);
 
-    $baseDomain = config('tenancy.domains.development', 'edbsystem.lvh.me');
+    $baseDomain = config('tenancy.domains.development', 'ebdsystems.lvh.me');
 
     get('http://ro.' . $baseDomain . '/')
         ->assertOk()

@@ -37,11 +37,11 @@ test('admin cannot access users management and reports', function () {
     /** @var \App\Models\User $admin */
 
     $this->actingAs($admin)
-        ->get('http://role-admin-blocked.edbsystem.lvh.me:8000/gerente/usuarios')
+        ->get('http://role-admin-blocked.ebdsystems.lvh.me:8000/gerente/usuarios')
         ->assertForbidden();
 
     $this->actingAs($admin)
-        ->get('http://role-admin-blocked.edbsystem.lvh.me:8000/gerente/relatorios')
+        ->get('http://role-admin-blocked.ebdsystems.lvh.me:8000/gerente/relatorios')
         ->assertForbidden();
 });
 
@@ -57,6 +57,6 @@ test('admin can access remaining manager operations such as orders', function ()
     /** @var \App\Models\User $admin */
 
     $this->actingAs($admin)
-        ->get('http://role-admin-allowed.edbsystem.lvh.me:8000/gerente/pedidos')
+        ->get('http://role-admin-allowed.ebdsystems.lvh.me:8000/gerente/pedidos')
         ->assertOk();
 });

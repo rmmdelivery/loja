@@ -50,9 +50,9 @@ it('serves beverage image only within the matching tenant host', function () {
 
     Storage::disk('public')->put($beverage->image_path, 'fake-beverage-image');
 
-    get('http://minhapizza.edbsystem.lvh.me/media/bebidas/' . $beverage->id . '/imagem')
+    get('http://minhapizza.ebdsystems.lvh.me/media/bebidas/' . $beverage->id . '/imagem')
         ->assertOk();
 
-    get('http://outrapizza.edbsystem.lvh.me/media/bebidas/' . $beverage->id . '/imagem')
+    get('http://outrapizza.ebdsystems.lvh.me/media/bebidas/' . $beverage->id . '/imagem')
         ->assertNotFound();
 });

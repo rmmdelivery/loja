@@ -120,7 +120,7 @@ test('users can authenticate within tenant host using slug + email + password', 
     ]);
 
     $response = $this
-        ->post('http://pizza.edbsystem.lvh.me:8000/login', [
+        ->post('http://pizza.ebdsystems.lvh.me:8000/login', [
             'email' => $user->email,
             'password' => 'password',
         ]);
@@ -170,7 +170,7 @@ test('users can not authenticate in a different tenant host', function () {
     ]);
 
     $response = $this
-        ->post('http://pizza-b.edbsystem.lvh.me:8000/login', [
+        ->post('http://pizza-b.ebdsystems.lvh.me:8000/login', [
             'email' => $user->email,
             'password' => 'password',
         ]);
@@ -214,13 +214,13 @@ test('manager from headquarters can authenticate in branch host of same organiza
     ]);
 
     $response = $this
-        ->post('http://tatuquara.edbsystem.lvh.me:8000/login', [
+        ->post('http://tatuquara.ebdsystems.lvh.me:8000/login', [
             'email' => $manager->email,
             'password' => 'password',
         ]);
 
     $this->assertAuthenticatedAs($manager);
-    $response->assertRedirect('http://pizza-c.edbsystem.lvh.me/dashboard');
+    $response->assertRedirect('http://pizza-c.ebdsystems.lvh.me/dashboard');
 });
 
 test('admin from headquarters can authenticate in branch host of same organization', function () {
@@ -258,18 +258,18 @@ test('admin from headquarters can authenticate in branch host of same organizati
     ]);
 
     $response = $this
-        ->post('http://pompeia.edbsystem.lvh.me:8000/login', [
+        ->post('http://pompeia.ebdsystems.lvh.me:8000/login', [
             'email' => $admin->email,
             'password' => 'password',
         ]);
 
     $this->assertAuthenticatedAs($admin);
-    $response->assertRedirect('http://pizza-d.edbsystem.lvh.me/dashboard');
+    $response->assertRedirect('http://pizza-d.ebdsystems.lvh.me/dashboard');
 });
 
 test('tenant user can authenticate from the base domain without redirecting to the unit slug', function () {
     /** @var \Tests\TestCase $this */
-    $baseDomain = (string) config('tenancy.domains.development', 'edbsystem.lvh.me');
+    $baseDomain = (string) config('tenancy.domains.development', 'ebdsystems.lvh.me');
 
     $org = Organization::create([
         'name' => 'Pizza Base',

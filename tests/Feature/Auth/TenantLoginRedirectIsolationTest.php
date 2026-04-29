@@ -32,7 +32,7 @@ it('ignores stale intended url from another tenant host after login', function (
 
     $response = $this
         ->withSession(['url.intended' => 'https://slug-antiga.ebdsystems.com/dashboard'])
-        ->post('http://nova-loja.edbsystem.lvh.me/login', [
+        ->post('http://nova-loja.ebdsystems.lvh.me/login', [
             'email' => $user->email,
             'password' => 'password',
         ]);
@@ -65,20 +65,20 @@ it('allows login from a stale tenant host and redirects to the current tenant sl
         'unit_id' => $unit->id,
     ]);
 
-    $response = $this->post('http://slug-antiga.edbsystem.lvh.me/login', [
+    $response = $this->post('http://slug-antiga.ebdsystems.lvh.me/login', [
         'email' => $user->email,
         'password' => 'password',
     ]);
 
     $this->assertAuthenticatedAs($user);
-    $response->assertRedirect('http://donpomodoro.edbsystem.lvh.me/dashboard');
+    $response->assertRedirect('http://donpomodoro.ebdsystems.lvh.me/dashboard');
 });
 
 it('isolates the session cookie name per tenant host when sharing is disabled', function () {
     config()->set('session.domain', null);
 
-    $firstResponse = get('http://loja-a.edbsystem.lvh.me/login');
-    $secondResponse = get('http://loja-b.edbsystem.lvh.me/login');
+    $firstResponse = get('http://loja-a.ebdsystems.lvh.me/login');
+    $secondResponse = get('http://loja-b.ebdsystems.lvh.me/login');
 
     $firstCookie = collect($firstResponse->headers->getCookies())
         ->first(fn($cookie) => str_contains($cookie->getName(), 'session'));
