@@ -59,7 +59,7 @@ it('uses product base price as reference when no product_price rows exist', func
         'active' => true,
     ]);
 
-    $response = $this->actingAs($user)->put('http://pizza-center.edbsystem.lvh.me:8000/adm/catalogo/promocao-do-dia', [
+    $response = $this->actingAs($user)->put('http://pizza-center.ebdsystems.lvh.me:8000/adm/catalogo/promocao-do-dia', [
         'title' => 'Promocao do dia',
         'description' => 'Combo principal',
         'combo_price' => '39.90',
@@ -108,7 +108,7 @@ it('uses the highest product_price row as reference price', function () {
         'active' => true,
     ]);
 
-    $response = $this->actingAs($user)->put('http://pizza-max.edbsystem.lvh.me:8000/adm/catalogo/promocao-do-dia', [
+    $response = $this->actingAs($user)->put('http://pizza-max.ebdsystems.lvh.me:8000/adm/catalogo/promocao-do-dia', [
         'title' => 'Combo Frango',
         'combo_price' => '55.00',
         'active' => '1',
@@ -153,7 +153,7 @@ it('ignores inactive product_price rows when calculating reference price', funct
         'active' => true,
     ]);
 
-    $response = $this->actingAs($user)->put('http://pizza-inactive.edbsystem.lvh.me:8000/adm/catalogo/promocao-do-dia', [
+    $response = $this->actingAs($user)->put('http://pizza-inactive.ebdsystems.lvh.me:8000/adm/catalogo/promocao-do-dia', [
         'title' => 'Combo Mussarela',
         'combo_price' => '50.00',
         'active' => '1',
@@ -197,7 +197,7 @@ it('uses the selected product_price slug as exact reference price', function () 
         'active' => true,
     ]);
 
-    $response = $this->actingAs($user)->put('http://pizza-slug.edbsystem.lvh.me:8000/adm/catalogo/promocao-do-dia', [
+    $response = $this->actingAs($user)->put('http://pizza-slug.ebdsystems.lvh.me:8000/adm/catalogo/promocao-do-dia', [
         'title' => 'Combo Portuguesa',
         'combo_price' => '49.90',
         'active' => '1',

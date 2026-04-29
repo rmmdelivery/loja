@@ -19,7 +19,7 @@ class UnitController extends Controller
         $isProduction = app()->environment('production');
         $baseDomain = $isProduction
             ? (string) config('tenancy.domains.production', 'ebdsystem.com.br')
-            : (string) config('tenancy.domains.development', 'edbsystem.lvh.me');
+            : (string) config('tenancy.domains.development', 'ebdsystems.lvh.me');
         $scheme = $isProduction
             ? (string) config('tenancy.schemes.production', 'https')
             : (string) config('tenancy.schemes.development', 'http');
@@ -50,7 +50,7 @@ class UnitController extends Controller
         $isProduction = app()->environment('production');
         $baseDomain = $isProduction
             ? (string) config('tenancy.domains.production', 'ebdsystem.com.br')
-            : (string) config('tenancy.domains.development', 'edbsystem.lvh.me');
+            : (string) config('tenancy.domains.development', 'ebdsystems.lvh.me');
         $scheme = $isProduction
             ? (string) config('tenancy.schemes.production', 'https')
             : (string) config('tenancy.schemes.development', 'http');

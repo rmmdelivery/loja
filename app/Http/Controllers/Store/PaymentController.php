@@ -99,7 +99,7 @@ class PaymentController extends Controller
         $isProduction = app()->environment('production');
         $baseDomain = $isProduction
             ? (string) config('tenancy.domains.production', 'ebdsystems.com')
-            : (string) config('tenancy.domains.development', 'edbsystem.lvh.me');
+            : (string) config('tenancy.domains.development', 'ebdsystems.lvh.me');
         $scheme = $isProduction
             ? (string) config('tenancy.schemes.production', 'https')
             : (string) config('tenancy.schemes.development', 'http');
