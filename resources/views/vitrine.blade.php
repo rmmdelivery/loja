@@ -1,4 +1,6 @@
+@auth
 <x-app-layout>
+@endif
 
 <div
     data-welcome-page
@@ -334,4 +336,6 @@
 </div>
 
 </div>
+@auth
 </x-app-layout>
+@endif
