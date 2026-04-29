@@ -1,4 +1,3 @@
-@auth
 <x-app-layout>
 
 <div class="py-3 sm:py-4 bg-gray-200 min-h-screen">
@@ -339,4 +338,3 @@
 </div>
 </div>
 </x-app-layout>
-@endauth
