@@ -19,7 +19,7 @@ class WelcomeController extends Controller
 
     public function index(TenantContext $tenantContext): View
     {
-        return view('welcome', $this->welcomePageService->getViewData($tenantContext, $this->cartService));
+        return view('vitrine', $this->welcomePageService->getViewData($tenantContext, $this->cartService));
     }
 
     public function sections(Request $request, TenantContext $tenantContext): JsonResponse

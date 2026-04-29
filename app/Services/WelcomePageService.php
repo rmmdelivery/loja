@@ -54,7 +54,7 @@ class WelcomePageService
             'promoProductPriceSlug' => $payload['promoProductPriceSlug'],
             'welcomeCart' => $welcomeCart,
             'hasBeverages' => $payload['hasBeverages'],
-            'sectionsUrl' => route('welcome.sections', absolute: false),
+            'sectionsUrl' => route('vitrine.sections', absolute: false),
             'nextSectionsOffset' => count($initialSections),
             'hasMoreSections' => count($payload['feedSections']) > count($initialSections),
             'sectionBatchSize' => self::SECTION_BATCH_SIZE,

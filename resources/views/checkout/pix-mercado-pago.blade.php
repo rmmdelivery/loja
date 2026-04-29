@@ -41,7 +41,7 @@
                     <p class="font-semibold">Aviso</p>
                     <p class="mt-1 text-sm">{{ $paymentUnavailableMessage }}</p>
                     <a
-                        href="{{ route('welcome') }}"
+                        href="{{ route('vitrine') }}"
                         class="mt-3 inline-flex items-center rounded-md border border-amber-300 bg-white px-3 py-2 text-sm font-medium text-amber-900 transition hover:bg-amber-100"
                     >
                         Voltar para a vitrine

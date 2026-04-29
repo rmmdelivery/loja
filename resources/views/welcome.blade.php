@@ -1,337 +1,531 @@
-<x-app-layout>
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Seu delivery, suas regras, seu lucro</title>
+    <meta name="description" content="Pare de pagar comissões. Crie seu próprio canal de pedidos online com pagamento integrado e entregas automatizadas.">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        :root {
+            --brand-dark: #0F172A;
+            --brand-red: #DC2626;
+            --brand-green: #16A34A;
+            --brand-base: #F8FAFC;
+        }
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        .gradient-hero {
+            background: linear-gradient(135deg, #0F172A 0%, #1E3A5F 55%, #0F2C4A 100%);
+        }
+        .gradient-close {
+            background: linear-gradient(135deg, #0F172A 0%, #1a2744 100%);
+        }
+        .badge-float {
+            animation: floatY 3s ease-in-out infinite;
+        }
+        .badge-float-delay {
+            animation: floatY 3s ease-in-out infinite 1s;
+        }
+        .badge-float-delay2 {
+            animation: floatY 3s ease-in-out infinite 2s;
+        }
+        @keyframes floatY {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .step-line {
+            background: linear-gradient(90deg, #DC2626, #DC262680);
+        }
+    </style>
+</head>
+<body class="antialiased" style="background: #F8FAFC; color: #0F172A;">
 
-<div
-    data-welcome-page
-    data-cart-add-url-template="{{ route('cart.add', ['produto' => '__ID__']) }}"
-    data-cart-update-url-template="{{ route('cart.update', ['produto' => '__ID__']) }}"
-    data-cart-remove-url-template="{{ route('cart.remove', ['produto' => '__ID__']) }}"
-    data-cart-add-promo-combo-url="{{ route('cart.add-promotion-combo') }}"
-    data-sections-url="{{ $sectionsUrl ?? '' }}"
-    data-next-sections-offset="{{ (int) ($nextSectionsOffset ?? 0) }}"
-    data-has-more-sections="{{ !empty($hasMoreSections) ? '1' : '0' }}"
-    data-section-batch-size="{{ (int) ($sectionBatchSize ?? 0) }}"
-    data-cart-state='{{ json_encode($welcomeCart ?? ['items' => [], 'subtotal' => 0, 'count' => 0], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }}'>
-{{-- HERO MOTOR DE VENDAS --}}
-<section class="relative isolate overflow-hidden bg-gradient-to-br from-red-950 via-red-900 to-orange-800 text-white">
-    <div class="pointer-events-none absolute -top-40 -right-40 h-[500px] w-[500px] rounded-full bg-orange-500/20 blur-3xl -z-10"></div>
-    <div class="pointer-events-none absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-red-400/10 blur-2xl -z-10"></div>
+{{-- ═══════════════════════════════════════════
+     NAVBAR
+═══════════════════════════════════════════ --}}
+<header class="sticky top-0 z-50 bg-white/90 backdrop-blur border-b border-slate-100 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
+        <span class="text-xl font-extrabold tracking-tight" style="color: #0F172A;">🍕</span>
+        <nav class="hidden sm:flex items-center gap-6 text-sm font-medium text-slate-600">
+            <a href="#como-funciona" class="hover:text-red-600 transition">Como funciona</a>
+            <a href="#beneficios" class="hover:text-red-600 transition">Benefícios</a>
+            <a href="#comparativo" class="hover:text-red-600 transition">Comparativo</a>
+        </nav>
+        <div class="flex items-center gap-2">
+            @if(Route::has('login'))
+                <a href="{{ route('login') }}"
+                   class="hidden sm:inline-flex text-sm font-semibold text-slate-700 hover:text-red-600 transition px-3 py-2">
+                    Entrar
+                </a>
+            @endif
+            @if(Route::has('register'))
+                <a href="{{ route('register') }}"
+                   class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-extrabold text-white shadow-md transition hover:opacity-90 active:scale-95"
+                   style="background: #DC2626;">
+                    Criar meu cardápio
+                </a>
+            @endif
+        </div>
+    </div>
+</header>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 lg:py-9">
-        <div class="mx-auto flex max-w-5xl flex-col gap-5 lg:grid lg:grid-cols-[minmax(32rem,40rem)_minmax(18rem,24rem)] lg:justify-center lg:items-center lg:gap-8 xl:grid-cols-[minmax(34rem,42rem)_minmax(19rem,25rem)] xl:gap-10">
-            <div class="min-w-0 order-1 lg:w-full lg:max-w-[40rem] xl:max-w-[42rem]">
-                <div class="flex flex-col items-start gap-1 text-xs font-semibold uppercase tracking-widest text-yellow-300">
-                    <span class="flex items-center gap-1">🔥 Promoção do dia</span>
-                    <span class="flex items-center gap-1 text-yellow-300/65">⭐ Mais pedida hoje</span>
+{{-- ═══════════════════════════════════════════
+     HERO
+═══════════════════════════════════════════ --}}
+<section class="gradient-hero relative overflow-hidden text-white">
+    {{-- Decoração de fundo --}}
+    <div class="pointer-events-none absolute -top-32 -right-32 h-[600px] w-[600px] rounded-full opacity-10"
+         style="background: radial-gradient(circle, #DC2626, transparent 70%);"></div>
+    <div class="pointer-events-none absolute bottom-0 -left-20 h-80 w-80 rounded-full opacity-10"
+         style="background: radial-gradient(circle, #3B82F6, transparent 70%);"></div>
+
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24 lg:py-28">
+        <div class="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+
+            {{-- Conteúdo --}}
+            <div class="order-2 lg:order-1">
+                <div class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-blue-200 mb-6">
+                    🚀 Plataforma para pizzarias independentes
                 </div>
 
-                <h1 class="mt-3 flex flex-wrap items-end gap-2 text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight tracking-tight">
-                    <span>{{ data_get($promoProduct, 'name', 'Pizza especial do dia') }}</span>
-                    @if(!empty($promoProductPriceSlug))
-                        <span class="mb-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-white/70">
-                            {{ $promoProductPriceSlug }}
-                        </span>
-                    @endif
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.1] tracking-tight">
+                    Pague muito menos<br>
+                    em <span style="color: #DC2626;">taxas</span> e venda<br>
+                    direto pelo WhatsApp
                 </h1>
 
-                <p class="mt-2 max-w-md text-sm sm:text-base text-white/75 leading-relaxed">
-                    {{ data_get($promotion, 'description', 'Pizza quentinha saindo do forno com bebida gelada.') }}
+                <p class="mt-6 text-lg sm:text-xl text-slate-300 leading-relaxed max-w-lg">
+                    Transforme sua pizzaria em seu próprio canal de vendas com pedidos online, entregas automatizadas e pagamentos integrados.
                 </p>
 
-                <div class="mt-4 flex items-end justify-center gap-3 sm:gap-4 lg:hidden">
-                    <div class="relative z-10">
-                        <div class="w-[180px] sm:w-[220px]">
-                            <img
-                                src="{{ filled(data_get($promoProduct, 'cover_url')) ? data_get($promoProduct, 'cover_url') : asset('images/todos.png') }}"
-                                @if(filled(data_get($promoProduct, 'cover_srcset')))
-                                    srcset="{{ data_get($promoProduct, 'cover_srcset') }}"
-                                @endif
-                                sizes="(min-width: 640px) 220px, 180px"
-                                class="w-full aspect-square object-contain mix-blend-multiply drop-shadow-2xl"
-                                alt="{{ data_get($promoProduct, 'name', 'Pizza destaque') }}"
-                                loading="eager"
-                                fetchpriority="high"
-                                onerror="this.onerror=null;this.src='{{ asset('images/todos.png') }}';this.srcset='';"
-                            >
-                        </div>
-                    </div>
+                {{-- CTA duplo --}}
+                <div class="mt-8 flex flex-wrap gap-3">
+                    @if(Route::has('register'))
+                        <a href="{{ route('register') }}"
+                           class="inline-flex items-center gap-2 rounded-2xl px-7 py-4 text-base font-extrabold text-white shadow-xl transition hover:opacity-90 hover:scale-105 active:scale-100"
+                           style="background: #DC2626; box-shadow: 0 8px 24px rgba(220,38,38,0.4);">
+                            Criar meu cardápio agora
+                            <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                <path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                            </svg>
+                        </a>
+                    @endif
+                    <a href="#como-funciona"
+                       class="inline-flex items-center gap-2 rounded-2xl border border-white/30 bg-white/10 px-7 py-4 text-base font-bold text-white backdrop-blur transition hover:bg-white/20">
+                        Ver demonstração
+                    </a>
+                </div>
 
-                    @if($promoBeverage)
-                        <div class="relative z-20 flex-shrink-0">
-                            <div class="rounded-2xl overflow-hidden shadow-xl ring-2 ring-white/20 bg-white w-[84px] sm:w-[104px]">
-                                <img
-                                    src="{{ filled(data_get($promoBeverage, 'cover_url')) ? data_get($promoBeverage, 'cover_url') : asset('images/bebidas.png') }}"
-                                    @if(filled(data_get($promoBeverage, 'cover_srcset')))
-                                        srcset="{{ data_get($promoBeverage, 'cover_srcset') }}"
-                                    @endif
-                                    sizes="(min-width: 640px) 104px, 84px"
-                                    class="w-full h-24 sm:h-34 object-cover"
-                                    alt="{{ data_get($promoBeverage, 'name') }}"
-                                    loading="eager"
-                                    onerror="this.onerror=null;this.src='{{ asset('images/bebidas.png') }}';this.srcset='';"
-                                >
-                                <div class="bg-white px-2 py-1.5 text-center">
-                                    <p class="text-[11px] font-bold text-gray-900 truncate">{{ data_get($promoBeverage, 'name') }}</p>
-                                    <p class="text-[10px] text-gray-500">{{ data_get($promoBeverage, 'volume_ml') }}ml</p>
+                {{-- Micro prova --}}
+                <div class="mt-8 flex flex-wrap gap-4 text-sm font-medium text-slate-300">
+                    <span class="flex items-center gap-1.5">
+                        <span class="text-green-400">✔</span> Sem mensalidade escondida
+                    </span>
+                    <span class="flex items-center gap-1.5">
+                        <span class="text-green-400">✔</span> Configuração rápida
+                    </span>
+                    <span class="flex items-center gap-1.5">
+                        <span class="text-green-400">✔</span> Seus clientes são seus
+                    </span>
+                </div>
+            </div>
+
+            {{-- Mockup com badges --}}
+            <div class="order-1 lg:order-2 relative flex justify-center lg:justify-end">
+                {{-- Tela principal --}}
+                <div class="relative w-[280px] sm:w-[320px]">
+                    <div class="rounded-[28px] overflow-hidden shadow-2xl ring-1 ring-white/20"
+                         style="background: #1E293B;">
+                        {{-- Barra de status simulada --}}
+                        <div class="flex items-center justify-between px-5 py-3 border-b border-white/10">
+                            <div class="flex gap-1.5">
+                                <div class="h-2.5 w-2.5 rounded-full bg-red-500"></div>
+                                <div class="h-2.5 w-2.5 rounded-full bg-yellow-400"></div>
+                                <div class="h-2.5 w-2.5 rounded-full bg-green-500"></div>
+                            </div>
+                            <span class="text-[10px] text-slate-400 font-mono">pizzaria.cardapio.link</span>
+                        </div>
+                        {{-- Conteúdo mockup --}}
+                        <div class="p-4 space-y-3">
+                            <div class="rounded-xl p-3" style="background: #DC2626;">
+                                <p class="text-[11px] font-bold text-white">🔥 Promoção do dia</p>
+                                <p class="text-lg font-extrabold text-white mt-0.5">Pizza Calabresa</p>
+                                <p class="text-[11px] text-red-200 mt-0.5">Grande + Coca-Cola 2L</p>
+                                <p class="text-xl font-black text-white mt-1">R$ 59,90</p>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div class="rounded-xl p-2.5 bg-white/10">
+                                    <div class="h-10 w-10 rounded-lg bg-white/20 mb-2"></div>
+                                    <p class="text-[10px] font-bold text-white">Margherita</p>
+                                    <p class="text-[11px] text-green-400 font-bold">R$ 42,00</p>
+                                </div>
+                                <div class="rounded-xl p-2.5 bg-white/10">
+                                    <div class="h-10 w-10 rounded-lg bg-white/20 mb-2"></div>
+                                    <p class="text-[10px] font-bold text-white">Frango</p>
+                                    <p class="text-[11px] text-green-400 font-bold">R$ 44,00</p>
                                 </div>
                             </div>
-                        </div>
-                    @endif
-                </div>
-
-                @if(data_get($promotion, 'combo_price'))
-                    <div class="mt-4 flex flex-wrap items-baseline gap-3">
-                        @if(data_get($promotion, 'combo_compare_price'))
-                            <span class="text-base text-white/50 line-through">
-                                R$ {{ number_format((float) data_get($promotion, 'combo_compare_price'), 2, ',', '.') }}
-                            </span>
-                            <span class="rounded-full bg-emerald-400/20 border border-emerald-400/40 px-2 py-0.5 text-xs font-bold text-emerald-300 uppercase">
-                                Economize R$ {{ number_format((float) data_get($promotion, 'combo_compare_price') - (float) data_get($promotion, 'combo_price'), 2, ',', '.') }}
-                            </span>
-                        @endif
-                    </div>
-                    <div class="mt-1 text-4xl sm:text-5xl font-extrabold tracking-tight">
-                        R$ {{ number_format((float) data_get($promotion, 'combo_price'), 2, ',', '.') }}
-                    </div>
-                @endif
-
-                <div class="mt-4 sm:mt-6 flex flex-wrap items-center gap-3">
-                    @if($promoProduct && $promoBeverage && data_get($promotion, 'combo_price'))
-                        <form method="POST" action="{{ route('cart.add-promotion-combo') }}">
-                            @csrf
-                            <button type="submit" data-add-promo-combo class="inline-flex items-center gap-2 rounded-xl bg-yellow-400 px-6 py-3 text-base font-extrabold text-gray-900 shadow-lg shadow-yellow-500/30 transition hover:bg-yellow-300 hover:scale-105 active:scale-100">
-                                Pedir combo agora
-                                <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M3 3a1 1 0 000 2h1.22l.305 1.222a.997.997 0 00.01.042l1.358 5.43-.893.892C3.74 13.846 4.632 15 6.414 15H15a1 1 0 000-2H6.414l1-1H14a1 1 0 00.894-.553l3-6A1 1 0 0017 5H6.28l-.31-1.243A1 1 0 005 3H3z"/><circle cx="6.5" cy="16.5" r="1.5"/><circle cx="15.5" cy="16.5" r="1.5"/></svg>
-                            </button>
-                        </form>
-                    @endif
-                </div>
-            </div>
-
-            <div class="hidden lg:flex order-2 w-full flex-shrink-0 items-end justify-start gap-3 lg:max-w-[24rem] lg:gap-4 xl:max-w-[25rem]">
-                <div class="relative z-10">
-                    <div class="w-[220px] sm:w-[250px] lg:w-[280px]">
-                        <img
-                            src="{{ filled(data_get($promoProduct, 'cover_url')) ? data_get($promoProduct, 'cover_url') : asset('images/todos.png') }}"
-                            @if(filled(data_get($promoProduct, 'cover_srcset')))
-                                srcset="{{ data_get($promoProduct, 'cover_srcset') }}"
-                            @endif
-                            sizes="(min-width: 1024px) 280px, (min-width: 640px) 250px, 220px"
-                            class="w-full aspect-square object-contain mix-blend-multiply drop-shadow-2xl"
-                            alt="{{ data_get($promoProduct, 'name', 'Pizza destaque') }}"
-                            loading="eager"
-                            fetchpriority="high"
-                            onerror="this.onerror=null;this.src='{{ asset('images/todos.png') }}';this.srcset='';"
-                        >
-                    </div>
-                </div>
-
-                @if($promoBeverage)
-                    <div class="relative z-20 flex-shrink-0">
-                        <div class="rounded-2xl overflow-hidden shadow-xl ring-2 ring-white/20 bg-white w-[90px] sm:w-[110px] lg:w-[120px]">
-                            <img
-                                src="{{ filled(data_get($promoBeverage, 'cover_url')) ? data_get($promoBeverage, 'cover_url') : asset('images/bebidas.png') }}"
-                                @if(filled(data_get($promoBeverage, 'cover_srcset')))
-                                    srcset="{{ data_get($promoBeverage, 'cover_srcset') }}"
-                                @endif
-                                sizes="(min-width: 1024px) 120px, (min-width: 640px) 110px, 90px"
-                                class="w-full h-28 sm:h-36 lg:h-40 object-cover"
-                                alt="{{ data_get($promoBeverage, 'name') }}"
-                                loading="eager"
-                                onerror="this.onerror=null;this.src='{{ asset('images/bebidas.png') }}';this.srcset='';"
-                            >
-                            <div class="bg-white px-2 py-1.5 text-center">
-                                <p class="text-[11px] font-bold text-gray-900 truncate">{{ data_get($promoBeverage, 'name') }}</p>
-                                <p class="text-[10px] text-gray-500">{{ data_get($promoBeverage, 'volume_ml') }}ml</p>
+                            <div class="rounded-xl p-2.5" style="background: #16A34A;">
+                                <p class="text-[10px] font-bold text-white">🛒 Fechar pedido (2 itens)</p>
+                                <p class="text-[11px] text-green-200 font-semibold">Total: R$ 101,90</p>
                             </div>
                         </div>
                     </div>
-                @endif
+
+                    {{-- Painel admin ao lado --}}
+                    <div class="absolute -right-16 top-8 w-36 rounded-2xl overflow-hidden shadow-xl ring-1 ring-white/20 hidden sm:block"
+                         style="background: #0F172A;">
+                        <div class="px-3 py-2 border-b border-white/10">
+                            <p class="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Pedidos hoje</p>
+                        </div>
+                        <div class="p-2.5 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[9px] text-slate-300">#0042</span>
+                                <span class="rounded-full px-1.5 py-0.5 text-[8px] font-bold" style="background:#16A34A20; color: #16A34A;">Pago</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-[9px] text-slate-300">#0041</span>
+                                <span class="rounded-full px-1.5 py-0.5 text-[8px] font-bold" style="background:#DC262620; color: #DC2626;">Preparo</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-[9px] text-slate-300">#0040</span>
+                                <span class="rounded-full px-1.5 py-0.5 text-[8px] font-bold" style="background:#3B82F620; color: #93C5FD;">Entrega</span>
+                            </div>
+                            <div class="mt-2 pt-2 border-t border-white/10">
+                                <p class="text-[9px] text-slate-400">Receita do dia</p>
+                                <p class="text-sm font-extrabold text-white">R$ 1.247</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Badges flutuantes --}}
+                <div class="badge-float absolute -left-4 top-12 rounded-2xl bg-white px-3 py-2 shadow-xl ring-1 ring-slate-100 hidden sm:block">
+                    <p class="text-[10px] font-extrabold" style="color: #16A34A;">✓ Taxa mínima</p>
+                    <p class="text-[9px] text-slate-500">muito abaixo do mercado</p>
+                </div>
+                <div class="badge-float-delay absolute -left-4 bottom-20 rounded-2xl bg-white px-3 py-2 shadow-xl ring-1 ring-slate-100 hidden sm:block">
+                    <p class="text-[10px] font-extrabold text-slate-800">📱 WhatsApp</p>
+                    <p class="text-[9px] text-slate-500">integrado</p>
+                </div>
+                <div class="badge-float-delay2 absolute right-0 bottom-6 rounded-2xl bg-white px-3 py-2 shadow-xl ring-1 ring-slate-100 hidden sm:block">
+                    <p class="text-[10px] font-extrabold text-slate-800">⚡ Pix</p>
+                    <p class="text-[9px] text-slate-500">integrado</p>
+                </div>
             </div>
+
         </div>
     </div>
 </section>
 
-{{-- MENU DE CATEGORIAS --}}
-<section class="bg-white sticky top-0 z-40 border-b">
-    <div class="max-w-3xl mx-auto px-4 py-3 overflow-x-auto">
-        <div class="flex gap-2">
-            <a
-                href="{{ route('pizza-builder.index') }}"
-                class="flex-shrink-0 inline-flex items-center gap-1 bg-red-700 text-white px-3 py-1 rounded-full text-sm font-bold hover:bg-red-800 transition">
-                🍕 Montar pizza
-            </a>
-
-            <button type="button" data-category-filter="all" class="categoria-btn bg-red-600 text-white px-3 py-1 rounded-full text-sm">
-                Todos
-            </button>
-
-            @foreach($categorias as $cat)
-                <button type="button" data-category-filter="{{ $cat['id'] }}"
-                    class="categoria-btn bg-gray-100 px-3 py-1 rounded-full text-sm"
-                    aria-pressed="false">
-                    {{ $cat['name'] }}
-                </button>
+{{-- ═══════════════════════════════════════════
+     TRUST STRIP
+═══════════════════════════════════════════ --}}
+<section class="bg-white border-y border-slate-100 py-8">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 text-center">
+        <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-6">
+            Pizzarias independentes estão reduzindo taxas e aumentando lucro com pedidos próprios
+        </p>
+        <div class="flex flex-wrap justify-center gap-8">
+            @foreach(['Pizzaria Bellagio', 'Don Fornetto', 'Forno do Bairro', 'Pizza Villa', 'Napoli Express'] as $nome)
+                <div class="flex items-center gap-2 opacity-40">
+                    <div class="h-8 w-8 rounded-xl flex items-center justify-center text-lg"
+                         style="background: #F1F5F9;">🍕</div>
+                    <span class="text-sm font-bold text-slate-700">{{ $nome }}</span>
+                </div>
             @endforeach
-
-            @if(!empty($hasBeverages))
-                <button type="button" data-category-filter="bebidas"
-                    class="categoria-btn bg-gray-100 px-3 py-1 rounded-full text-sm"
-                    aria-pressed="false">
-                    Bebidas
-                </button>
-            @endif
-
-        </div>
-
-        <div class="mt-3">
-            <label for="menu-search" class="sr-only">Pesquisar no cardápio</label>
-            <div class="relative">
-                <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" />
-                    </svg>
-                </span>
-                <input
-                    id="menu-search"
-                    type="search"
-                    data-menu-search
-                    class="block w-full rounded-xl border border-gray-200 bg-gray-50 py-3 pl-10 pr-4 text-sm text-gray-900 placeholder:text-gray-400 focus:border-red-300 focus:bg-white focus:ring-0"
-                    placeholder="Pesquisar produto ou bebida"
-                    autocomplete="off"
-                >
-            </div>
         </div>
     </div>
 </section>
 
-{{-- PRODUTOS --}}
-<section id="produtos" class="bg-white pb-28">
-    <div class="max-w-3xl mx-auto px-4 py-6">
-
-        <div class="mb-4">
-            <h2 class="text-xl font-extrabold text-gray-900">
-                Cardápio
+{{-- ═══════════════════════════════════════════
+     DOR
+═══════════════════════════════════════════ --}}
+<section class="py-20 sm:py-24" style="background: #F8FAFC;">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6">
+        <div class="text-center mb-14">
+            <span class="inline-block rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider text-red-600 mb-4"
+                  style="background: #FEF2F2;">
+                O problema
+            </span>
+            <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight" style="color: #0F172A;">
+                Quanto você perde em taxas<br class="hidden sm:block"> todo mês?
             </h2>
-            <p class="text-sm text-gray-500">
-                Escolha seus itens e monte seu pedido
+            <p class="mt-4 text-lg text-slate-500 max-w-xl mx-auto">
+                Cada pedido pelo aplicativo é parte do seu lucro indo embora — sem você perceber.
             </p>
         </div>
 
-        @isset($feedSections)
-            @if(!empty($feedSections))
-
-                <div class="space-y-4" data-products-list>
-                    @include('partials.welcome-feed-sections', ['feedSections' => $feedSections, 'productAdditionalsByClass' => $productAdditionalsByClass ?? []])
-
-                    <div class="hidden py-4 text-center text-sm text-gray-500" data-feed-loader>
-                        Carregando mais itens...
-                    </div>
-                    <div class="hidden py-4 text-center text-xs text-gray-400" data-feed-end>
-                        Todos os itens foram carregados.
-                    </div>
-                    <div class="h-4" data-feed-sentinel aria-hidden="true"></div>
-
-                </div>
-
-                <p class="hidden rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-8 text-center text-sm text-gray-500" data-category-empty-state>
-                    Nenhum item encontrado para os filtros atuais.
+        <div class="grid sm:grid-cols-3 gap-6">
+            {{-- Card 1 --}}
+            <div class="rounded-3xl bg-white p-8 shadow-sm ring-1 ring-slate-100 hover:shadow-md transition">
+                <div class="h-12 w-12 rounded-2xl flex items-center justify-center text-2xl mb-5"
+                     style="background: #FEF2F2;">💸</div>
+                <h3 class="text-lg font-extrabold text-slate-900 mb-2">Aplicativos tiram sua margem</h3>
+                <p class="text-slate-500 text-sm leading-relaxed">
+                    Você vende mais e lucra menos. A cada pedido, parte do valor vai para a plataforma — não para você.
                 </p>
+            </div>
 
-            @else
-                <p class="text-center text-gray-400 mt-10">
-                    Nenhum produto disponível no momento.
+            {{-- Card 2 --}}
+            <div class="rounded-3xl bg-white p-8 shadow-sm ring-1 ring-slate-100 hover:shadow-md transition">
+                <div class="h-12 w-12 rounded-2xl flex items-center justify-center text-2xl mb-5"
+                     style="background: #FEF2F2;">👤</div>
+                <h3 class="text-lg font-extrabold text-slate-900 mb-2">O cliente não é seu</h3>
+                <p class="text-slate-500 text-sm leading-relaxed">
+                    Quem controla recompra é a plataforma. Seu cliente se fideliza ao app, não à sua pizzaria.
                 </p>
+            </div>
+
+            {{-- Card 3 --}}
+            <div class="rounded-3xl bg-white p-8 shadow-sm ring-1 ring-slate-100 hover:shadow-md transition">
+                <div class="h-12 w-12 rounded-2xl flex items-center justify-center text-2xl mb-5"
+                     style="background: #FEF2F2;">⚠️</div>
+                <h3 class="text-lg font-extrabold text-slate-900 mb-2">Dependência gera risco</h3>
+                <p class="text-slate-500 text-sm leading-relaxed">
+                    Mudança de taxa, banimento ou algoritmo pode afetar seu faturamento do dia para a noite.
+                </p>
+            </div>
+        </div>
+
+        <div class="mt-10 text-center">
+            @if(Route::has('register'))
+                <a href="{{ route('register') }}"
+                   class="inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-extrabold text-white transition hover:opacity-90"
+                   style="background: #DC2626;">
+                    Quero vender direto
+                </a>
             @endif
-        @endisset
-
+        </div>
     </div>
 </section>
 
-{{-- BOTÃO FIXO CARRINHO --}}
-<div id="cartBar" class="hidden fixed bottom-0 left-0 right-0 z-50">
-    <div class="max-w-3xl mx-auto px-4 pb-4">
-
-        <button
-            type="button"
-            class="w-full flex items-center justify-center gap-3 bg-green-600 text-white font-extrabold py-4 rounded-xl shadow-lg hover:bg-green-700 active:scale-95 transition"
-            data-cart-button
-            data-cart-url="{{ route('cart.index') }}">
-
-            <span class="relative text-2xl">
-                🛒
-                <span id="cartCount" class="absolute -top-2 -right-2 bg-red-600 text-white text-[10px] px-1.5 rounded-full">
-                    0
-                </span>
+{{-- ═══════════════════════════════════════════
+     BENEFÍCIOS
+═══════════════════════════════════════════ --}}
+<section id="beneficios" class="py-20 sm:py-24 bg-white">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6">
+        <div class="text-center mb-14">
+            <span class="inline-block rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider mb-4"
+                  style="background: #F0FDF4; color: #16A34A;">
+                A solução
             </span>
+            <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight" style="color: #0F172A;">
+                Seu próprio canal de vendas,<br class="hidden sm:block"> sem intermediários
+            </h2>
+            <p class="mt-4 text-lg text-slate-500 max-w-xl mx-auto">
+                Tudo que você precisa para vender mais, gastar menos e ter controle total.
+            </p>
+        </div>
 
-            <span data-cart-button-label>Fechar pedido (0)</span>
-
-        </button>
-
-    </div>
-</div>
-
-<div class="fixed inset-0 z-[60] hidden" data-product-modal aria-hidden="true">
-    <div class="absolute inset-0 bg-gray-950/60" data-modal-backdrop></div>
-
-    <div class="relative flex min-h-full items-end justify-center p-4 sm:items-center">
-        <div class="w-full max-w-sm overflow-hidden rounded-[24px] bg-white shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="welcome-product-modal-title">
-            <div class="flex items-start gap-3 border-b border-gray-100 px-4 py-3">
-                <img src="{{ asset('images/todos.png') }}" alt="" class="h-14 w-14 rounded-2xl object-cover" sizes="56px" data-modal-product-image>
-
-                <div class="min-w-0 flex-1 pt-0.5">
-                    <h3 id="welcome-product-modal-title" class="text-[15px] font-extrabold leading-tight text-gray-900" data-modal-product-name></h3>
-                    <p class="mt-1 text-[11px] leading-snug text-gray-500" data-modal-product-description></p>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            @foreach([
+                ['💰', 'Mais lucro por pedido',       'Nossa taxa é muito menor que a dos grandes apps. Você fica com o que é seu.',        '#F0FDF4', '#16A34A'],
+                ['🔁', 'Mais clientes recorrentes',   'Clientes salvam seu link e voltam a pedir direto. Sem disputar atenção no app.',  '#EFF6FF', '#2563EB'],
+                ['📊', 'Mais controle da operação',   'Pedidos, cozinha e entrega em um fluxo único. Visão completa em tempo real.',     '#F8FAFC', '#475569'],
+                ['⚡', 'Pagamento integrado',         'Pix e checkout sem complicação. Confirmação automática no painel.',               '#FFFBEB', '#D97706'],
+                ['🚴', 'Entrega automatizada',        'Raio de entrega e taxas configuráveis por região. Você decide as regras.',        '#FFF1F2', '#DC2626'],
+                ['🎛️', 'Gestão simples',              'Cadastre produtos, fotos e promoções em minutos. Sem precisar de TI.',           '#F5F3FF', '#7C3AED'],
+            ] as [$icon, $title, $desc, $bg, $color])
+                <div class="rounded-3xl p-7 ring-1 ring-slate-100 hover:shadow-md transition"
+                     style="background: {{ $bg }};">
+                    <div class="h-12 w-12 rounded-2xl flex items-center justify-center text-2xl mb-4 bg-white shadow-sm">
+                        {{ $icon }}
+                    </div>
+                    <h3 class="text-base font-extrabold text-slate-900 mb-2">{{ $title }}</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">{{ $desc }}</p>
                 </div>
-
-                <button type="button" class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-500 transition hover:bg-gray-200 hover:text-gray-700" data-modal-close aria-label="Fechar modal">
-                    <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
-                </button>
-            </div>
-
-            <div class="max-h-[70vh] space-y-4 overflow-y-auto px-4 py-3">
-                <section class="space-y-2.5" data-modal-size-section>
-                    <div class="flex items-center justify-between gap-3">
-                        <h4 class="text-[13px] font-extrabold text-gray-900">Tamanho</h4>
-                        <span class="text-[10px] font-semibold text-gray-400">Selecione 1</span>
-                    </div>
-
-                    <div class="space-y-2" data-modal-size-options></div>
-                </section>
-
-                <section class="space-y-2.5" data-modal-additional-section>
-                    <div class="flex items-center justify-between gap-3">
-                        <h4 class="text-[13px] font-extrabold text-gray-900">Adicional</h4>
-                        <span class="text-[10px] font-semibold text-gray-400">Selecione 1</span>
-                    </div>
-
-                    <div class="space-y-2" data-modal-additional-options></div>
-                </section>
-
-                <div class="border-t border-dashed border-gray-200 pt-3">
-                    <div class="flex items-center justify-between gap-3">
-                        <strong class="text-lg font-black text-gray-900">Total</strong>
-                        <strong class="text-xl font-black text-orange-600" data-modal-total-price>R$ 0,00</strong>
-                    </div>
-                    <p class="mt-1 text-[11px] text-gray-500" data-modal-selection-summary></p>
-                </div>
-            </div>
-
-            <div class="flex gap-2 border-t border-gray-100 px-4 py-3">
-                <p class="hidden w-full pb-1 text-center text-xs font-semibold text-orange-500" data-modal-hint></p>
-                <div class="flex w-full gap-2">
-                <button type="button" class="inline-flex items-center justify-center rounded-2xl border border-gray-200 px-4 py-3 text-sm font-bold text-gray-700 transition hover:bg-gray-50" data-modal-close>
-                    Fechar
-                </button>
-
-                <button type="button" class="inline-flex flex-1 items-center justify-center rounded-2xl bg-orange-500 px-4 py-3 text-sm font-extrabold text-white shadow-lg shadow-orange-500/20 transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-orange-300" data-modal-confirm>
-                    Confirmar item
-                </button>
-                    </div>
-                </div>
+            @endforeach
         </div>
     </div>
-</div>
+</section>
 
-</div>
-</x-app-layout>
+{{-- ═══════════════════════════════════════════
+     COMPARATIVO
+═══════════════════════════════════════════ --}}
+<section id="comparativo" class="py-20 sm:py-24" style="background: #F8FAFC;">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6">
+        <div class="text-center mb-14">
+            <span class="inline-block rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider text-slate-600 mb-4"
+                  style="background: #E2E8F0;">
+                Comparativo
+            </span>
+            <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight" style="color: #0F172A;">
+                Seu sistema vs aplicativos
+            </h2>
+        </div>
+
+        <div class="rounded-3xl overflow-hidden shadow-sm ring-1 ring-slate-200">
+            {{-- Cabeçalho --}}
+            <div class="grid grid-cols-3 text-center text-xs sm:text-sm font-extrabold uppercase tracking-wider">
+                <div class="py-4 px-4 text-left text-slate-500" style="background: #F1F5F9;">Critério</div>
+                <div class="py-4 px-4 text-white" style="background: #0F172A;">Seu Sistema</div>
+                <div class="py-4 px-4 text-slate-600" style="background: #E2E8F0;">Apps de Delivery</div>
+            </div>
+
+            @foreach([
+                ['Comissão por pedido',     '✅ Taxa mínima', '❌ Até 30% por pedido'],
+                ['Cliente é seu',           '✅ Sim',    '❌ Não'],
+                ['Controle de preços',      '✅ Total',  '❌ Limitado'],
+                ['Fidelização direta',      '✅ Sim',    '❌ Não'],
+                ['Margem de lucro',         '🟢 Alta',   '🔴 Menor'],
+                ['Dados dos clientes',      '✅ Seus',   '❌ Deles'],
+            ] as $i => [$label, $good, $bad])
+                <div class="grid grid-cols-3 text-center text-sm {{ $i % 2 === 0 ? 'bg-white' : '' }}"
+                     style="{{ $i % 2 !== 0 ? 'background: #F8FAFC;' : '' }}">
+                    <div class="py-4 px-4 text-left font-medium text-slate-700 border-r border-slate-100">{{ $label }}</div>
+                    <div class="py-4 px-4 font-bold border-r border-slate-100" style="color: #16A34A;">{{ $good }}</div>
+                    <div class="py-4 px-4 font-medium text-slate-500">{{ $bad }}</div>
+                </div>
+            @endforeach
+        </div>
+
+        <div class="mt-10 text-center">
+            @if(Route::has('register'))
+                <a href="{{ route('register') }}"
+                   class="inline-flex items-center gap-2 rounded-2xl px-8 py-4 text-base font-extrabold text-white transition hover:opacity-90 hover:scale-105 shadow-xl"
+                   style="background: #DC2626; box-shadow: 0 8px 24px rgba(220,38,38,0.3);">
+                    Começar meu sistema próprio
+                    <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+                </a>
+            @endif
+        </div>
+    </div>
+</section>
+
+{{-- ═══════════════════════════════════════════
+     COMO FUNCIONA
+═══════════════════════════════════════════ --}}
+<section id="como-funciona" class="py-20 sm:py-24 bg-white">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6">
+        <div class="text-center mb-16">
+            <span class="inline-block rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider text-red-600 mb-4"
+                  style="background: #FEF2F2;">
+                Simples assim
+            </span>
+            <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight" style="color: #0F172A;">
+                Comece em minutos
+            </h2>
+            <p class="mt-4 text-lg text-slate-500">
+                Três passos para ter seu canal de pedidos funcionando.
+            </p>
+        </div>
+
+        <div class="relative">
+            {{-- Linha conectora --}}
+            <div class="hidden sm:block absolute top-10 left-[calc(16.67%+1px)] right-[calc(16.67%+1px)] h-0.5 step-line z-0"></div>
+
+            <div class="grid sm:grid-cols-3 gap-8 relative z-10">
+                @foreach([
+                    ['1', '🍕', 'Monte seu cardápio',         'Adicione produtos, fotos, tamanhos e promoções em poucos minutos. Sem precisar de programador.'],
+                    ['2', '📱', 'Compartilhe no WhatsApp',    'Envie seu link direto no status, Instagram e grupos. Seus clientes pedem sem baixar app.'],
+                    ['3', '💵', 'Receba os pedidos direto',   'Confirme e processe pagamentos pelo painel. Pix cai automaticamente na sua conta.'],
+                ] as [$num, $icon, $title, $desc])
+                    <div class="flex flex-col items-center text-center">
+                        <div class="relative h-20 w-20 rounded-3xl flex items-center justify-center text-3xl shadow-lg ring-4 ring-white mb-5"
+                             style="background: #0F172A;">
+                            {{ $icon }}
+                            <span class="absolute -top-2 -right-2 h-7 w-7 rounded-full flex items-center justify-center text-xs font-extrabold text-white ring-2 ring-white"
+                                  style="background: #DC2626;">{{ $num }}</span>
+                        </div>
+                        <h3 class="text-base font-extrabold text-slate-900 mb-2">{{ $title }}</h3>
+                        <p class="text-sm text-slate-500 leading-relaxed max-w-[220px]">{{ $desc }}</p>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </div>
+</section>
+
+{{-- ═══════════════════════════════════════════
+     NÚMEROS / PROVA
+═══════════════════════════════════════════ --}}
+<section class="py-20 sm:py-24" style="background: #F8FAFC;">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6">
+        <div class="text-center mb-12">
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: #0F172A;">
+                Resultados reais para pizzarias independentes
+            </h2>
+        </div>
+
+        <div class="grid sm:grid-cols-3 gap-6">
+            <div class="rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-100">
+                <p class="text-5xl font-black mb-2" style="color: #DC2626;">+30%</p>
+                <p class="text-base font-extrabold text-slate-800 mb-1">Mais margem por pedido</p>
+                <p class="text-sm text-slate-500">Nossa taxa é muito menor que a dos grandes apps.</p>
+            </div>
+            <div class="rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-100">
+                <p class="text-5xl font-black mb-2" style="color: #16A34A;">Baixa</p>
+                <p class="text-base font-extrabold text-slate-800 mb-1">Taxa muito abaixo do mercado</p>
+                <p class="text-sm text-slate-500">Muito menor que os apps tradicionais. Você fica com a maior parte.</p>
+            </div>
+            <div class="rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-100">
+                <p class="text-5xl font-black mb-2" style="color: #2563EB;">🔁</p>
+                <p class="text-base font-extrabold text-slate-800 mb-1">Clientes voltam direto</p>
+                <p class="text-sm text-slate-500">Seu link é o atalho. Sem perder cliente para o algoritmo.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+{{-- ═══════════════════════════════════════════
+     CLOSE / CTA FINAL
+═══════════════════════════════════════════ --}}
+<section class="gradient-close py-20 sm:py-28 text-white text-center relative overflow-hidden">
+    <div class="pointer-events-none absolute inset-0 opacity-5"
+         style="background: radial-gradient(ellipse at center, #DC2626 0%, transparent 70%);"></div>
+
+    <div class="relative max-w-3xl mx-auto px-4 sm:px-6">
+        <h2 class="text-4xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+            Seu delivery, suas regras,<br>
+            <span style="color: #DC2626;">seu lucro.</span>
+        </h2>
+        <p class="mt-6 text-lg text-slate-300 max-w-xl mx-auto">
+            Comece a vender direto para seus clientes hoje. Taxa mínima, sem mensalidade surpresa.
+        </p>
+
+        <div class="mt-10 flex flex-wrap justify-center gap-4">
+            @if(Route::has('register'))
+                <a href="{{ route('register') }}"
+                   class="inline-flex items-center gap-2 rounded-2xl px-9 py-4 text-lg font-extrabold text-white shadow-2xl transition hover:opacity-90 hover:scale-105 active:scale-100"
+                   style="background: #DC2626; box-shadow: 0 12px 32px rgba(220,38,38,0.45);">
+                    Criar meu cardápio agora
+                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+                </a>
+            @endif
+            @if(Route::has('login'))
+                <a href="{{ route('login') }}"
+                   class="inline-flex items-center gap-2 rounded-2xl border border-white/30 bg-white/10 px-9 py-4 text-lg font-bold text-white backdrop-blur transition hover:bg-white/20">
+                    Já tenho conta
+                </a>
+            @endif
+        </div>
+
+        <div class="mt-8 flex flex-wrap justify-center gap-6 text-sm text-slate-400">
+            <span class="flex items-center gap-1.5"><span class="text-green-400">✔</span> Sem mensalidade escondida</span>
+            <span class="flex items-center gap-1.5"><span class="text-green-400">✔</span> Configuração em minutos</span>
+            <span class="flex items-center gap-1.5"><span class="text-green-400">✔</span> Suporte incluído</span>
+        </div>
+    </div>
+</section>
+
+{{-- ═══════════════════════════════════════════
+     FOOTER
+═══════════════════════════════════════════ --}}
+<footer class="py-8 border-t border-slate-200 bg-white">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500">
+        <span class="font-bold text-slate-800">🍕</span>
+        <p>© {{ date('Y') }} — Todos os direitos reservados.</p>
+        <div class="flex gap-4">
+            @if(Route::has('login'))
+                <a href="{{ route('login') }}" class="hover:text-red-600 transition">Entrar</a>
+            @endif
+            @if(Route::has('register'))
+                <a href="{{ route('register') }}" class="hover:text-red-600 transition">Criar conta</a>
+            @endif
+        </div>
+    </div>
+</footer>
+
+</body>
+</html>

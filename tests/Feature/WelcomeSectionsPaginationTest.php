@@ -119,7 +119,7 @@ it('returns paginated welcome sections scoped to the current tenant', function (
         'active' => true,
     ]);
 
-    $response = $this->getJson('http://pizza-alfa.edbsystem.lvh.me:8000/welcome/feed-sections?offset=4&limit=4');
+    $response = $this->getJson('http://pizza-alfa.edbsystem.lvh.me:8000/vitrine/feed-sections?offset=4&limit=4');
 
     $response
         ->assertOk()

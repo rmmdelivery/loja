@@ -4,7 +4,7 @@
     $firstName = null;
     $managedUnits = collect();
     $managedUnitsBySlug = collect();
-    $isWelcomePage = request()->routeIs('welcome');
+    $isWelcomePage = request()->routeIs('vitrine');
     $hideMobileWelcomeHeader = $isWelcomePage;
 
     if (auth()->check()) {

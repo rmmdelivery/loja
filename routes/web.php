@@ -55,18 +55,23 @@ use App\Http\Controllers\DashboardController;
 |--------------------------------------------------------------------------
 */
 
-// Página inicial (home)
-Route::get('/', [WelcomeController::class, 'index'])
-    ->name('home')
+// Landing page de marketing (home pública)
+Route::get('/', function () {
+    return view('welcome');
+})->name('home')->middleware('web');
+
+// Vitrine do cardápio (acesso direto)
+Route::get('/welcome', function () {
+    return view('welcome');
+})->name('welcome')->middleware('web');
+
+// Vitrine para clientes após registro
+Route::get('/vitrine', [WelcomeController::class, 'index'])
+    ->name('vitrine')
     ->middleware(['web', 'tenant.context']);
 
-// Página Welcome para clientes após registro
-Route::get('/welcome', [WelcomeController::class, 'index'])
-    ->name('welcome')
-    ->middleware(['web', 'tenant.context']);
-
-Route::get('/welcome/feed-sections', [WelcomeController::class, 'sections'])
-    ->name('welcome.sections')
+Route::get('/vitrine/feed-sections', [WelcomeController::class, 'sections'])
+    ->name('vitrine.sections')
     ->middleware(['web', 'tenant.context']);
 
 /*
