@@ -31,11 +31,11 @@
             $managedUnitsBySlug = $managedUnits->keyBy('slug');
         }
 
-        $host = \\Illuminate\\Support\\Str::lower((string) request()->getHost());
-        $baseDomain = \\Illuminate\\Support\\Str::lower($tenantBaseDomain);
+        $host = \Illuminate\Support\Str::lower((string) request()->getHost());
+        $baseDomain = \Illuminate\Support\Str::lower($tenantBaseDomain);
         $subdomain = '';
 
-        if ($host !== $baseDomain && \\Illuminate\\Support\\Str::endsWith($host, '.'.$baseDomain)) {
+        if ($host !== $baseDomain && \Illuminate\Support\Str::endsWith($host, '.'.$baseDomain)) {
             $subdomain = substr($host, 0, -strlen('.'.$baseDomain));
         }
 
