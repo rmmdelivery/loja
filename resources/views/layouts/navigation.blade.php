@@ -16,8 +16,6 @@
         ? config('tenancy.ports.production')
         : config('tenancy.ports.development');
     $isWelcomePage = request()->routeIs('vitrine');
-    $hideMobileWelcomeHeader = $isWelcomePage;
-
     if (auth()->check()) {
         $fullName = trim((string) auth()->user()->name);
         $firstName = $fullName !== '' ? explode(' ', $fullName)[0] : null;
@@ -75,12 +73,12 @@
         $vitrineUrl = "{$tenantScheme}://{$tenantHost}{$portSuffix}/vitrine";
     }
 @endphp
-<nav x-data="{ open: false }" class="{{ $hideMobileWelcomeHeader ? 'hidden sm:block' : 'block' }} bg-white border-b border-gray-100">
+<nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
             <div class="flex items-center">
                 @if($isWelcomePage)
-                    <div class="flex items-center gap-2 whitespace-nowrap">
+                    <div class="flex items-center gap-2 whitespace-nowrap sm:hidden">
                         <a href="{{ url('/') }}" class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-red-600 text-base font-bold text-white shadow-sm" aria-label="Início">
                             🍕
                         </a>
@@ -90,7 +88,8 @@
                             <span>Carrinho</span>
                         </a>
                     </div>
-                @else
+                @endif
+
                     {{-- DESKTOP --}}
                     <div class="hidden sm:flex sm:items-center sm:-my-px space-x-8">
                         {{-- CARRINHO --}}
@@ -174,11 +173,42 @@
                         <x-nav-link class="h-16" :href="$vitrineUrl" :active="request()->routeIs('vitrine')">Vitrine</x-nav-link>
 
                     </div>
-                @endif
             </div>
 
             {{-- PERFIL / LOGIN (direita) --}}
-            <div class="{{ $isWelcomePage ? 'flex items-center ms-3 gap-2' : 'hidden sm:flex sm:items-center sm:ms-6 sm:gap-3' }}">
+            @if($isWelcomePage)
+            <div class="flex items-center ms-3 gap-2 sm:hidden">
+                @auth
+                <details class="relative">
+                    <summary class="list-none inline-flex cursor-pointer items-center justify-center h-10 w-10 rounded-full border border-gray-200 text-gray-700 focus:outline-none transition" title="Perfil">
+                        <span class="text-lg">👤</span>
+                    </summary>
+
+                    <div class="absolute z-50 mt-2 end-0 w-56 rounded-md bg-white shadow border">
+                        <div class="py-1">
+                            <x-dropdown-link :href="route('profile.edit')">Perfil</x-dropdown-link>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit" class="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-700 hover:bg-gray-100 focus:outline-none focus:bg-gray-100 transition duration-150 ease-in-out">
+                                    Sair
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </details>
+                @endauth
+
+                @guest
+                    <div class="flex items-center gap-2">
+                        <a href="https://ebdsystems.com/login" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 text-gray-700 hover:text-red-600" aria-label="Entrar">
+                            👤
+                        </a>
+                    </div>
+                @endguest
+            </div>
+            @endif
+
+            <div class="hidden sm:flex sm:items-center sm:ms-6 sm:gap-3">
                 @auth
                 @if(! $isWelcomePage && auth()->user()?->hasRole(['adm','gerente','desenvolvedor']) && Route::has('adm.entrega.index'))
                     <a href="{{ route('adm.entrega.index') }}" class="inline-flex items-center rounded-md bg-amber-600 px-3 py-2 text-sm font-semibold text-white hover:bg-amber-700">
@@ -244,20 +274,12 @@
                 @endauth
 
                 @guest
-                @if($isWelcomePage)
-                    <div class="flex items-center gap-2">
-                        <a href="https://ebdsystems.com/login" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 text-gray-700 hover:text-red-600" aria-label="Entrar">
-                            👤
-                        </a>
-                    </div>
-                @else
                     <div class="flex items-center gap-3">
                         <a href="{{ route('login') }}" class="text-sm font-medium text-gray-600 hover:text-gray-900">Entrar</a>
                         @if (Route::has('register'))
                         <a href="https://ebdsystems.com/register" class="inline-flex items-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Cadastrar</a>
                         @endif
                     </div>
-                @endif
                 @endguest
             </div>
 
