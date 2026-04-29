@@ -146,7 +146,7 @@ style="background:radial-gradient(circle,#DC2626,transparent 70%);"></div>
 
 <h1 class="text-5xl lg:text-6xl font-extrabold leading-[1.05] tracking-tight">
 Pare de perder<br>
-30% em comissões<br>
+23% em comissões<br>
 em cada pedido
 </h1>
 
@@ -354,7 +354,7 @@ R$30.000
 No app
 </p>
 <p id="taxaApp" class="mt-3 text-3xl font-black text-red-600">
-R$9.000
+R$6.900
 </p>
 </div>
 
@@ -372,7 +372,7 @@ R$900
 Economia mensal
 </p>
 <p id="economiaMensal" class="mt-3 text-3xl font-black text-red-700">
-R$8.100
+R$6.000
 </p>
 </div>
 
@@ -381,7 +381,7 @@ R$8.100
 Economia anual
 </p>
 <p id="economiaAnual" class="mt-3 text-3xl font-black">
-R$97.200
+R$72.000
 </p>
 </div>
 
@@ -707,7 +707,7 @@ function update(){
 
 let faturamento=Number(range.value);
 
-let app=faturamento*.30;
+let app=faturamento*.23;
 
 let proprio=faturamento*.03;
 
