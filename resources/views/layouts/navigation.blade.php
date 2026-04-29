@@ -15,7 +15,6 @@
     $tenantPort = $isProduction
         ? config('tenancy.ports.production')
         : config('tenancy.ports.development');
-    $isWelcomePage = request()->routeIs('vitrine');
     if (auth()->check()) {
         $fullName = trim((string) auth()->user()->name);
         $firstName = $fullName !== '' ? explode(' ', $fullName)[0] : null;
@@ -77,19 +76,6 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
             <div class="flex items-center">
-                @if($isWelcomePage)
-                    <div class="flex items-center gap-2 whitespace-nowrap sm:hidden">
-                        <a href="{{ url('/') }}" class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-red-600 text-base font-bold text-white shadow-sm" aria-label="Início">
-                            🍕
-                        </a>
-
-                        <a href="{{ route('cart.index') }}" class="inline-flex items-center gap-2 rounded-md px-2 py-2 text-sm font-semibold text-gray-700 transition hover:text-red-600" aria-label="Carrinho">
-                            <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M3 3a1 1 0 000 2h1.22l.305 1.222a.997.997 0 00.01.042l1.358 5.43-.893.892C3.74 13.846 4.632 15 6.414 15H15a1 1 0 000-2H6.414l1-1H14a1 1 0 00.894-.553l3-6A1 1 0 0017 5H6.28l-.31-1.243A1 1 0 005 3H3z"/><circle cx="6.5" cy="16.5" r="1.5"/><circle cx="15.5" cy="16.5" r="1.5"/></svg>
-                            <span>Carrinho</span>
-                        </a>
-                    </div>
-                @endif
-
                     {{-- DESKTOP --}}
                     <div class="hidden sm:flex sm:items-center sm:-my-px space-x-8">
                         {{-- CARRINHO --}}
@@ -176,72 +162,36 @@
             </div>
 
             {{-- PERFIL / LOGIN (direita) --}}
-            @if($isWelcomePage)
-            <div class="flex items-center ms-3 gap-2 sm:hidden">
-                @auth
-                <details class="relative">
-                    <summary class="list-none inline-flex cursor-pointer items-center justify-center h-10 w-10 rounded-full border border-gray-200 text-gray-700 focus:outline-none transition" title="Perfil">
-                        <span class="text-lg">👤</span>
-                    </summary>
-
-                    <div class="absolute z-50 mt-2 end-0 w-56 rounded-md bg-white shadow border">
-                        <div class="py-1">
-                            <x-dropdown-link :href="route('profile.edit')">Perfil</x-dropdown-link>
-                            <form method="POST" action="{{ route('logout') }}">
-                                @csrf
-                                <button type="submit" class="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-700 hover:bg-gray-100 focus:outline-none focus:bg-gray-100 transition duration-150 ease-in-out">
-                                    Sair
-                                </button>
-                            </form>
-                        </div>
-                    </div>
-                </details>
-                @endauth
-
-                @guest
-                    <div class="flex items-center gap-2">
-                        <a href="https://ebdsystems.com/login" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 text-gray-700 hover:text-red-600" aria-label="Entrar">
-                            👤
-                        </a>
-                    </div>
-                @endguest
-            </div>
-            @endif
-
             <div class="hidden sm:flex sm:items-center sm:ms-6 sm:gap-3">
                 @auth
-                @if(! $isWelcomePage && auth()->user()?->hasRole(['adm','gerente','desenvolvedor']) && Route::has('adm.entrega.index'))
+                @if(auth()->user()?->hasRole(['adm','gerente','desenvolvedor']) && Route::has('adm.entrega.index'))
                     <a href="{{ route('adm.entrega.index') }}" class="inline-flex items-center rounded-md bg-amber-600 px-3 py-2 text-sm font-semibold text-white hover:bg-amber-700">
                         Endereco da loja
                     </a>
                 @endif
-                @if(! $isWelcomePage && auth()->user()?->hasRole(['adm','gerente','desenvolvedor']) && Route::has('admin.mercado-pago.index'))
+                @if(auth()->user()?->hasRole(['adm','gerente','desenvolvedor']) && Route::has('admin.mercado-pago.index'))
                     <a href="{{ route('admin.mercado-pago.index') }}" class="inline-flex items-center rounded-md bg-sky-600 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-700">
                         Mercado Pago
                     </a>
                 @endif
-                @if(! $isWelcomePage && auth()->user()?->hasRole('desenvolvedor') && Route::has('adm.saas.organizations.index'))
+                @if(auth()->user()?->hasRole('desenvolvedor') && Route::has('adm.saas.organizations.index'))
                     <a href="{{ route('adm.saas.organizations.index') }}" class="inline-flex items-center rounded-md bg-gray-900 px-3 py-2 text-sm font-semibold text-white hover:bg-black">
                         SaaS
                     </a>
                 @endif
                 <details class="relative">
-                    <summary class="list-none inline-flex cursor-pointer items-center {{ $isWelcomePage ? 'justify-center h-10 w-10 rounded-full border border-gray-200 text-gray-700' : 'px-3 py-2 text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700' }} focus:outline-none transition" title="Perfil">
-                        @if($isWelcomePage)
-                            <span class="text-lg">👤</span>
-                        @else
-                            <span>
-                                {{ $firstName ?? auth()->user()?->name }}
-                                @if($displayUnitName)
-                                    <span class="ml-2 text-xs text-gray-500">Unidade: {{ $displayUnitName }}</span>
-                                @endif
-                            </span>
-                            <span class="ms-1">
-                                <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                                </svg>
-                            </span>
-                        @endif
+                    <summary class="list-none inline-flex cursor-pointer items-center px-3 py-2 text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition" title="Perfil">
+                        <span>
+                            {{ $firstName ?? auth()->user()?->name }}
+                            @if($displayUnitName)
+                                <span class="ml-2 text-xs text-gray-500">Unidade: {{ $displayUnitName }}</span>
+                            @endif
+                        </span>
+                        <span class="ms-1">
+                            <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                            </svg>
+                        </span>
                     </summary>
 
                     <div class="absolute z-50 mt-2 end-0 w-56 rounded-md bg-white shadow border">
@@ -284,7 +234,6 @@
             </div>
 
             {{-- HAMBURGUER (mobile) --}}
-            @unless($isWelcomePage)
             <div class="-mr-2 flex items-center sm:hidden">
                 <button @click="open = ! open" class="p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none transition" aria-label="Abrir menu">
                     <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
@@ -293,11 +242,9 @@
                     </svg>
                 </button>
             </div>
-            @endunless
         </div>
     </div>
 
-    @unless($isWelcomePage)
     {{-- MOBILE --}}
     <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden" x-data="{ cartOpen:false, catalogOpen:false }">
         <div class="pt-2 pb-3 space-y-1">
@@ -420,5 +367,4 @@
         </div>
         @endauth
     </div>
-    @endunless
 </nav>
