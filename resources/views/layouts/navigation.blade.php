@@ -31,7 +31,13 @@
             $managedUnitsBySlug = $managedUnits->keyBy('slug');
         }
 
-        $subdomain = explode('.', request()->getHost())[0] ?? '';
+        $host = \\Illuminate\\Support\\Str::lower((string) request()->getHost());
+        $baseDomain = \\Illuminate\\Support\\Str::lower($tenantBaseDomain);
+        $subdomain = '';
+
+        if ($host !== $baseDomain && \\Illuminate\\Support\\Str::endsWith($host, '.'.$baseDomain)) {
+            $subdomain = substr($host, 0, -strlen('.'.$baseDomain));
+        }
 
         if ($subdomain !== '') {
             $unitSlug = str_contains($subdomain, '_')
