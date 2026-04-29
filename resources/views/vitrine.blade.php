@@ -1,6 +1,8 @@
 @auth
 <x-app-layout>
 
+<div class="py-3 sm:py-4 bg-gray-200 min-h-screen">
+
 <div
     data-welcome-page
     data-cart-add-url-template="{{ route('cart.add', ['produto' => '__ID__']) }}"
@@ -334,6 +336,7 @@
     </div>
 </div>
 
+</div>
 </div>
 </x-app-layout>
 @endauth
