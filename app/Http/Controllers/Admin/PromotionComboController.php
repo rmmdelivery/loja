@@ -18,34 +18,32 @@ class PromotionComboController extends Controller
         $organizationId = $tenantContext->organizationId();
         $unitId = $tenantContext->unitId();
 
-        $products = Product::query()
-            ->tenant($organizationId, $unitId)
-            ->where('active', true)
-            ->orderBy('name')
-            ->get();
-
-        $beverages = Beverage::query()
-            ->tenant($organizationId, $unitId)
-            ->where('active', true)
-            ->orderBy('brand')
-            ->orderBy('name')
-            ->get();
-
         $combos = PromotionCombo::query()
             ->tenant($organizationId, $unitId)
-            ->with([
-                'items.product',
-                'items.beverage',
-            ])
+            ->with(['items.product', 'items.beverage'])
             ->orderBy('sort_order')
             ->orderByDesc('id')
             ->get();
 
-        return view('adm.combos.index', compact(
-            'combos',
-            'products',
-            'beverages'
-        ));
+        return view('adm.combos.index', compact('combos'));
+    }
+
+    public function create(TenantContext $tenantContext): View
+    {
+        [$products, $beverages] = $this->loadCatalog($tenantContext);
+
+        return view('adm.combos.create', compact('products', 'beverages'));
+    }
+
+    public function edit(TenantContext $tenantContext, PromotionCombo $combo): View
+    {
+        $this->authorizeTenantCombo($combo, $tenantContext);
+
+        $combo->load(['items.product', 'items.beverage']);
+
+        [$products, $beverages] = $this->loadCatalog($tenantContext);
+
+        return view('adm.combos.edit', compact('combo', 'products', 'beverages'));
     }
 
     public function store(Request $request, TenantContext $tenantContext): RedirectResponse
@@ -68,7 +66,7 @@ class PromotionComboController extends Controller
         $comparePrice = $this->syncItems($combo, $data, $tenantContext);
         $combo->update(['combo_compare_price' => $comparePrice ?: null]);
 
-        return back()->with('success', 'Combo criado com sucesso.');
+        return redirect()->route('adm.combos.index')->with('success', 'Combo criado com sucesso.');
     }
 
     public function update(Request $request, TenantContext $tenantContext, PromotionCombo $combo): RedirectResponse
@@ -91,7 +89,7 @@ class PromotionComboController extends Controller
         $comparePrice = $this->syncItems($combo, $data, $tenantContext);
         $combo->update(['combo_compare_price' => $comparePrice ?: null]);
 
-        return back()->with('success', 'Combo atualizado com sucesso.');
+        return redirect()->route('adm.combos.index')->with('success', 'Combo atualizado com sucesso.');
     }
 
     public function destroy(TenantContext $tenantContext, PromotionCombo $combo): RedirectResponse
@@ -194,6 +192,30 @@ class PromotionComboController extends Controller
         }
 
         return $comparePrice;
+    }
+
+    /**
+     * @return array{0: \Illuminate\Database\Eloquent\Collection, 1: \Illuminate\Database\Eloquent\Collection}
+     */
+    private function loadCatalog(TenantContext $tenantContext): array
+    {
+        $organizationId = $tenantContext->organizationId();
+        $unitId = $tenantContext->unitId();
+
+        $products = Product::query()
+            ->tenant($organizationId, $unitId)
+            ->where('active', true)
+            ->orderBy('name')
+            ->get();
+
+        $beverages = Beverage::query()
+            ->tenant($organizationId, $unitId)
+            ->where('active', true)
+            ->orderBy('brand')
+            ->orderBy('name')
+            ->get();
+
+        return [$products, $beverages];
     }
 
     private function authorizeTenantCombo(PromotionCombo $combo, TenantContext $tenantContext): void

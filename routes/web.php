@@ -202,8 +202,12 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
 
         Route::get('/catalogo/combos', [PromotionComboController::class, 'index'])
             ->name('combos.index');
+        Route::get('/catalogo/combos/criar', [PromotionComboController::class, 'create'])
+            ->name('combos.create');
         Route::post('/catalogo/combos', [PromotionComboController::class, 'store'])
             ->name('combos.store');
+        Route::get('/catalogo/combos/{combo}/editar', [PromotionComboController::class, 'edit'])
+            ->name('combos.edit');
         Route::put('/catalogo/combos/{combo}', [PromotionComboController::class, 'update'])
             ->name('combos.update');
         Route::delete('/catalogo/combos/{combo}', [PromotionComboController::class, 'destroy'])
