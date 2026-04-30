@@ -55,6 +55,19 @@ class Beverage extends Model
         return $this->belongsTo(Unit::class);
     }
 
+    public function getVolumeLabelAttribute(): string
+    {
+        if (!$this->volume_ml) {
+            return '';
+        }
+        if ($this->volume_ml >= 1000) {
+            $liters = $this->volume_ml / 1000;
+            $formatted = rtrim(rtrim(number_format($liters, 3, ',', ''), '0'), ',');
+            return $formatted . ' L';
+        }
+        return $this->volume_ml . ' ml';
+    }
+
     public function getCoverUrlAttribute(): string
     {
         return $this->resolveResponsiveCoverData(
