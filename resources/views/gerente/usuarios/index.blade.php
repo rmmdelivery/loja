@@ -151,6 +151,7 @@
                                 <option value="cliente" @selected($filters['role']==='cliente')>Cliente</option>
                                 <option value="adm" @selected($filters['role']==='adm')>Administrador</option>
                                 <option value="gerente" @selected($filters['role']==='gerente')>Gerente</option>
+                                <option value="producao" @selected($filters['role']==='producao')>Produção</option>
                             </select>
                         </div>
 
@@ -168,6 +169,7 @@
                                 <a href="{{ route('gerente.usuarios.index', ['role' => 'cliente']) }}" class="text-xs rounded-full border px-3 py-1">Clientes</a>
                                 <a href="{{ route('gerente.usuarios.index', ['role' => 'adm']) }}" class="text-xs rounded-full border px-3 py-1">Administradores</a>
                                 <a href="{{ route('gerente.usuarios.index', ['role' => 'gerente']) }}" class="text-xs rounded-full border px-3 py-1">Gerentes</a>
+                                <a href="{{ route('gerente.usuarios.index', ['role' => 'producao']) }}" class="text-xs rounded-full border px-3 py-1">Produção</a>
                             </div>
                         </div>
                     </form>
@@ -189,8 +191,9 @@
                                 'bg-gray-100 text-gray-700' => $u->role === 'cliente',
                                 'bg-amber-50 text-amber-700' => $u->role === 'adm',
                                 'bg-indigo-50 text-indigo-700' => $u->role === 'gerente',
+                                'bg-cyan-50 text-cyan-700' => $u->role === 'producao',
                             ])>
-                                {{ $u->role === 'adm' ? 'Administrador' : ($u->role === 'gerente' ? 'Gerente' : 'Cliente') }}
+                                {{ $u->role === 'adm' ? 'Administrador' : ($u->role === 'gerente' ? 'Gerente' : ($u->role === 'producao' ? 'Produção' : 'Cliente')) }}
                             </span>
                         </div>
 
@@ -204,6 +207,7 @@
                                 <option value="cliente" @selected($u->role === 'cliente') @if(auth()->id() === $u->id) disabled @endif>Cliente</option>
                                 <option value="adm" @selected($u->role === 'adm') @if(auth()->id() === $u->id) disabled @endif>Administrador</option>
                                 <option value="gerente" @selected($u->role === 'gerente')>Gerente</option>
+                                <option value="producao" @selected($u->role === 'producao') @if(auth()->id() === $u->id) disabled @endif>Produção</option>
                             </select>
 
                             <div class="form-actions">
@@ -259,6 +263,7 @@
                                                     <option value="cliente" @selected($u->role === 'cliente') @if(auth()->id() === $u->id) disabled @endif>Cliente</option>
                                                     <option value="adm" @selected($u->role === 'adm') @if(auth()->id() === $u->id) disabled @endif>Administrador</option>
                                                     <option value="gerente" @selected($u->role === 'gerente')>Gerente</option>
+                                                    <option value="producao" @selected($u->role === 'producao') @if(auth()->id() === $u->id) disabled @endif>Produção</option>
                                                 </select>
 
                                                 <button class="inline-flex min-h-11 items-center justify-center rounded-md bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700">
@@ -273,8 +278,9 @@
                                                 'bg-gray-100 text-gray-700' => $u->role === 'cliente',
                                                 'bg-amber-50 text-amber-700' => $u->role === 'adm',
                                                 'bg-indigo-50 text-indigo-700' => $u->role === 'gerente',
+                                                'bg-cyan-50 text-cyan-700' => $u->role === 'producao',
                                             ])>
-                                                {{ $u->role === 'adm' ? 'Administrador' : ($u->role === 'gerente' ? 'Gerente' : 'Cliente') }}
+                                                {{ $u->role === 'adm' ? 'Administrador' : ($u->role === 'gerente' ? 'Gerente' : ($u->role === 'producao' ? 'Produção' : 'Cliente')) }}
                                             </span>
                                         </td>
                                     </tr>

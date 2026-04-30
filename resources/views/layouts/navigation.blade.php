@@ -109,7 +109,7 @@
                         @endif
 
                         {{-- DASHBOARD (staff) --}}
-                        @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('dashboard'))
+                        @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm') || auth()->user()?->hasRole('producao') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('dashboard'))
                         <x-nav-link class="h-16" :href="route('dashboard')" :active="request()->routeIs('dashboard')">Dashboard</x-nav-link>
                         @endif
 
@@ -273,7 +273,7 @@
             @endif
 
             {{-- Dashboard --}}
-            @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('dashboard'))
+            @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm') || auth()->user()?->hasRole('producao') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('dashboard'))
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">Dashboard</x-responsive-nav-link>
             @endif
 
