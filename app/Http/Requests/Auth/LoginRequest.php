@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Models\Organization;
+use App\Models\Unit;
 use App\Models\User;
 use App\Rules\CpfCnpj;
 use Illuminate\Auth\Events\Lockout;
@@ -10,6 +11,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -47,12 +49,18 @@ class LoginRequest extends FormRequest
 
         $tenantCredentials = $this->resolveTenantCredentials();
 
+        if ($this->authenticateWithDeveloperEnvUser($tenantCredentials)) {
+            return;
+        }
+
         if ($tenantCredentials !== null) {
             $tenantUser = $this->resolveUserByIdentifier();
+            $canCrossOrganization = $tenantUser?->hasRole(User::ROLE_DESENVOLVEDOR) ?? false;
 
             if (
                 ! $tenantUser
-                || (int) $tenantUser->organization_id !== (int) $tenantCredentials['organization_id']
+                || (! $canCrossOrganization
+                    && (int) $tenantUser->organization_id !== (int) $tenantCredentials['organization_id'])
             ) {
                 RateLimiter::hit($this->throttleKey());
 
@@ -61,7 +69,7 @@ class LoginRequest extends FormRequest
                 ]);
             }
 
-            $canCrossUnit = in_array($tenantUser->role, [User::ROLE_GERENTE, User::ROLE_ADM], true);
+            $canCrossUnit = in_array($tenantUser->role, [User::ROLE_GERENTE, User::ROLE_ADM, User::ROLE_DESENVOLVEDOR], true);
             $sameUnit = (int) $tenantUser->unit_id === (int) $tenantCredentials['unit_id'];
 
             if (! $canCrossUnit && ! $sameUnit) {
@@ -218,5 +226,101 @@ class LoginRequest extends FormRequest
         }
 
         return strtolower((string) $this->getHost());
+    }
+
+    private function authenticateWithDeveloperEnvUser(?array $tenantCredentials): bool
+    {
+        $enabled = filter_var(config('auth.developer_login.enabled', false), FILTER_VALIDATE_BOOL);
+
+        if (! $enabled) {
+            return false;
+        }
+
+        $devEmail = trim((string) config('auth.developer_login.email', ''));
+        $devPassword = (string) config('auth.developer_login.password', '');
+        $devName = trim((string) config('auth.developer_login.name', 'Desenvolvedor'));
+        $inputIdentifier = strtolower(trim((string) $this->input('email', '')));
+
+        if ($devEmail === '' || $devPassword === '' || $inputIdentifier !== strtolower($devEmail)) {
+            return false;
+        }
+
+        if (! hash_equals($devPassword, (string) $this->string('password'))) {
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => trans('auth.failed'),
+            ]);
+        }
+
+        $tenant = $tenantCredentials ?? $this->resolveTenantCredentialsFromFallback();
+
+        if ($tenant === null) {
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => 'Nao foi possivel resolver o tenant para login de desenvolvedor.',
+            ]);
+        }
+
+        $user = User::query()->firstOrNew([
+            'email' => $devEmail,
+        ]);
+
+        $user->name = $devName !== '' ? $devName : 'Desenvolvedor';
+        $user->role = User::ROLE_DESENVOLVEDOR;
+        $user->organization_id = (int) $tenant['organization_id'];
+        $user->unit_id = (int) $tenant['unit_id'];
+        $user->must_change_password = false;
+
+        if (! $user->email_verified_at) {
+            $user->email_verified_at = Carbon::now();
+        }
+
+        if (! $user->exists || ! Hash::check($devPassword, (string) $user->password)) {
+            $user->password = Hash::make($devPassword);
+        }
+
+        $user->save();
+
+        Auth::login($user, $this->boolean('remember'));
+        RateLimiter::clear($this->throttleKey());
+
+        return true;
+    }
+
+    /**
+     * @return array{organization_id:int, unit_id:int}|null
+     */
+    private function resolveTenantCredentialsFromFallback(): ?array
+    {
+        $organizationSlug = trim((string) config('tenancy.fallback.organization_slug', ''));
+        $unitSlug = trim((string) config('tenancy.fallback.unit_slug', ''));
+
+        if ($organizationSlug === '') {
+            return null;
+        }
+
+        $org = Organization::query()
+            ->active()
+            ->bySlug($organizationSlug)
+            ->first();
+
+        if (! $org) {
+            return null;
+        }
+
+        $unit = $unitSlug !== ''
+            ? $org->units()->active()->bySlug($unitSlug)->first()
+            : ($org->units()->active()->headquarters()->first() ?? $org->units()->active()->first());
+
+        if (! $unit instanceof Unit) {
+            return null;
+        }
+
+        return [
+            'organization_id' => (int) $org->id,
+            'unit_id' => (int) $unit->id,
+        ];
     }
 }

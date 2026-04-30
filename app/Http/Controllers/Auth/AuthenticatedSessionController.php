@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
-use App\Models\Organization;
+use App\Models\User;
 use App\Models\Unit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -67,6 +67,10 @@ class AuthenticatedSessionController extends Controller
             return null;
         }
 
+        if ($user->hasRole(User::ROLE_DESENVOLVEDOR)) {
+            return null;
+        }
+
         $unitSlug = (string) Unit::query()
             ->where('organization_id', $user->organization_id)
             ->whereKey($user->unit_id)
@@ -109,6 +113,10 @@ class AuthenticatedSessionController extends Controller
         $user = $request->user();
 
         if (! $user) {
+            return $safeTarget;
+        }
+
+        if ($user->hasRole(User::ROLE_DESENVOLVEDOR)) {
             return $safeTarget;
         }
 

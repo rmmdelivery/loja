@@ -112,4 +112,11 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    'developer_login' => [
+        'enabled' => env('DEV_LOGIN_ENABLED', false),
+        'email' => env('DEV_LOGIN_EMAIL', ''),
+        'password' => env('DEV_LOGIN_PASSWORD', ''),
+        'name' => env('DEV_LOGIN_NAME', 'Desenvolvedor'),
+    ],
+
 ];
