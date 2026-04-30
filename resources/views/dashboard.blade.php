@@ -94,7 +94,7 @@
         <div class="mx-auto max-w-7xl px-3 mb-3">
             <div class="bg-white border-2 border-gray-300 rounded-lg px-4 py-3 flex justify-between items-center shadow-sm">
                 <div>
-                    <div class="font-bold text-gray-800">Painel da Cozinha</div>
+                    <div class="font-bold text-gray-800">👉 Painel de Produção</div>
                     <div class="text-xs text-gray-500">Pedidos em tempo real</div>
                 </div>
 

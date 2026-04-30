@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<title>Receba pedidos direto no WhatsApp sem pagar comissão</title>
+<title>Pare de pagar comissões elevadas. Tenha seu próprio canal de pedidos.</title>
 
 <meta
 name="description"
@@ -142,14 +142,14 @@ Começar agora
 </div>
 
 <h1 class="text-5xl lg:text-6xl font-extrabold leading-[1.05] tracking-tight">
-Pare de pagar comissão<br>
-em cada pedido.<br>
-<span class="text-green-400">Fique com o lucro.</span>
+A cada pedido no app,<br>
+você perde lucro.<br>
+<span class="text-green-400">Tenha seu próprio canal e fique com o dinheiro.</span>
 </h1>
 
 <p class="mt-6 text-xl text-slate-300 max-w-xl leading-relaxed">
-Crie sua própria loja com Pix automático, entrega por raio e painel de pedidos —
-sem depender de aplicativos.
+Seu cliente pede pelo WhatsApp, acessa seu cardápio e paga com Pix automático.
+Simples, rápido e sem taxa abusiva.
 </p>
 
 <div class="mt-8 flex flex-wrap gap-4">
@@ -160,7 +160,7 @@ href="{{ route('register') }}"
 class="rounded-2xl px-8 py-5 text-lg font-black shadow-2xl hover:scale-105 transition"
 style="background:#DC2626;"
 >
-Criar minha loja grátis
+Começar sem pagar nada
 </a>
 @endif
 
@@ -173,21 +173,25 @@ Ver como funciona
 
 </div>
 
+<p class="text-sm text-slate-400 mt-4">
+Não substitui os apps. Funciona junto — aumentando seu lucro nas recompras.
+</p>
+
 <div class="mt-8 grid sm:grid-cols-3 gap-4 text-sm">
 
 <div class="rounded-2xl bg-white/10 px-4 py-4">
-<p class="text-2xl font-black text-green-400">Sem comissão</p>
-<p class="mt-1 font-semibold">nos pedidos diretos</p>
+<p class="text-2xl font-black text-green-400">Mais lucro por pedido</p>
+<p class="mt-1 font-semibold">sem taxas abusivas</p>
 </div>
 
 <div class="rounded-2xl bg-white/10 px-4 py-4">
 <p class="text-2xl font-black text-green-400">Pix automático</p>
-<p class="mt-1 font-semibold">confirmação instantânea</p>
+<p class="mt-1 font-semibold">sem comprovante falso</p>
 </div>
 
 <div class="rounded-2xl bg-white/10 px-4 py-4">
-<p class="text-2xl font-black text-green-400">Pronto hoje</p>
-<p class="mt-1 font-semibold">sem fidelidade</p>
+<p class="text-2xl font-black text-green-400">Recupere pedidos perdidos</p>
+<p class="mt-1 font-semibold">chame no WhatsApp</p>
 </div>
 
 </div>
@@ -315,6 +319,7 @@ R$72.000
 <div class="mt-6 rounded-2xl bg-red-50 border border-red-100 px-6 py-4 text-center">
 <p class="text-sm uppercase font-bold text-red-700">Diferença por mês</p>
 <p id="perdaMensal" class="text-4xl font-black text-red-700 mt-1">R$6.000</p>
+<p class="text-sm text-red-600 mt-2 font-semibold">Esse valor está indo para o aplicativo — não para o seu lucro.</p>
 </div>
 
 @if(Route::has('register'))
@@ -324,7 +329,7 @@ href="{{ route('register') }}"
 class="inline-flex rounded-2xl px-8 py-4 text-base font-black text-white shadow-xl hover:scale-105 transition"
 style="background:#DC2626;"
 >
-Criar minha loja grátis
+Começar sem pagar nada
 </a>
 </div>
 @endif
@@ -436,8 +441,8 @@ Aplicativos
 </h3>
 
 <div class="space-y-4 font-semibold">
-<p>❌ Comissão em cada pedido</p>
-<p>❌ Cliente pertence à plataforma</p>
+<p>❌ Comissão alta em cada pedido</p>
+<p>❌ Você não tem acesso ao seu cliente</p>
 <p>❌ Disputa com concorrentes lado a lado</p>
 <p>❌ Dependência do ranking</p>
 <p>❌ Margem reduzida</p>
@@ -451,10 +456,22 @@ Seu próprio sistema
 </h3>
 
 <div class="space-y-4 font-semibold">
-<p>✅ Cliente direto no seu WhatsApp</p>
-<p>✅ Mais lucro por pedido</p>
-<p>✅ Recompra sem intermediários</p>
-<p>✅ Controle total do cardápio</p>
+<p>✅ Link próprio de pedidos (sem depender de aplicativos)</p>
+
+<p>✅ Vitrine sem concorrência </p>
+
+<p>✅ Mais lucro por pedido (sem taxas abusivas)</p>
+
+<p>✅ Pedido começa no WhatsApp e você controla o fechamento</p>
+
+<p>✅ Pix automático com confirmação em tempo real</p>
+
+<p>✅ Carrinho inteligente com controle de abandono</p>
+
+<p>✅ Painel de produção em tempo real</p>
+
+<p>✅ Controle total de cardápio, tamanhos e adicionais</p>
+
 <p>✅ Canal próprio da sua marca</p>
 </div>
 
@@ -462,82 +479,34 @@ Seu próprio sistema
 
 </div>
 
-</div>
-</section>
+<div class="mt-16 rounded-3xl bg-slate-900 text-white p-10 text-center">
+<span class="text-xs uppercase font-black text-slate-400">Recuperação de vendas</span>
 
+<h3 class="text-3xl font-extrabold mt-3">
+Você está perdendo pedidos todos os dias — sem saber.
+</h3>
 
-{{-- ================================================= --}}
-{{-- ROI / SIMULAÇÃO --}}
-{{-- ================================================= --}}
-
-<section class="py-24 bg-white">
-<div class="max-w-5xl mx-auto px-4">
-
-<div class="rounded-[36px] bg-slate-900 text-white p-12 text-center shadow-2xl">
-
-<span class="inline-block px-4 py-2 rounded-full bg-white/10 text-xs font-black uppercase mb-6">
-Simulação real
-</span>
-
-<h2 class="text-4xl md:text-5xl font-extrabold leading-tight">
-Uma pizzaria com 300 pedidos por mês pode deixar
-<span class="text-red-500">R$45 mil por ano</span>
-em comissões.
-</h2>
-
-<p class="mt-6 text-slate-300 text-lg">
-300 pedidos/mês x R$55 de ticket = R$16.500. Com 23% de taxa, são R$3.795 por mês
-que poderiam virar lucro, marketing ou expansão.
+<p class="mt-4 text-slate-300 max-w-2xl mx-auto">
+Se o cliente não finaliza o pagamento, você vê isso em tempo real
+e pode chamar no WhatsApp para fechar a venda.
 </p>
 
-<div class="mt-10 grid md:grid-cols-2 gap-6 text-left">
-<div class="rounded-3xl bg-red-500/10 border border-red-400/20 p-6">
-<p class="text-xs uppercase font-bold text-red-200">No app</p>
-<p class="mt-3 text-4xl font-black text-red-300">R$45 mil</p>
-<p class="mt-2 text-slate-300">em taxas por ano saindo do seu caixa.</p>
+<div class="mt-8 grid md:grid-cols-3 gap-6 text-left">
+<div class="bg-white/5 rounded-2xl p-5">
+<p class="font-black">Cliente iniciou pedido</p>
 </div>
-<div class="rounded-3xl bg-green-500/10 border border-green-400/20 p-6">
-<p class="text-xs uppercase font-bold text-green-200">No seu canal</p>
-<p class="mt-3 text-4xl font-black text-green-300">R$45 mil</p>
-<p class="mt-2 text-slate-300">que ficam com você para lucro e crescimento.</p>
+<div class="bg-white/5 rounded-2xl p-5">
+<p class="font-black">Não pagou</p>
+</div>
+<div class="bg-green-500/10 border border-green-400/20 rounded-2xl p-5">
+<p class="font-black text-green-400">Você chama e recupera</p>
 </div>
 </div>
-
-<div class="grid md:grid-cols-3 gap-5 mt-10">
-
-<div class="rounded-3xl bg-white/5 p-6">
-<p class="text-sm uppercase font-bold text-slate-400">
-Ticket médio
-</p>
-<p class="text-4xl font-black mt-3">
-R$55
-</p>
-</div>
-
-<div class="rounded-3xl bg-white/5 p-6">
-<p class="text-sm uppercase font-bold text-slate-400">
-Taxas/ano no app
-</p>
-<p class="text-4xl font-black mt-3 text-red-400">
-R$45 mil
-</p>
-</div>
-
-<div class="rounded-3xl bg-white/5 p-6">
-<p class="text-sm uppercase font-bold text-slate-400">
-No seu canal
-</p>
-<p class="text-4xl font-black mt-3 text-green-400">
-fica com você
-</p>
-</div>
-
-</div>
-
 </div>
 
 </div>
 </section>
+
 
 
 {{-- ================================================= --}}
@@ -609,7 +578,7 @@ Comece a receber pedidos hoje
 @foreach([
 ['1','🛠️','Cadastre seu cardápio em minutos','Produtos, tamanhos, adicionais e preços'],
 ['2','🔗','Envie o link no Instagram e WhatsApp','Compartilhe onde seu cliente já está'],
-['3','📲','Receba pedidos prontos, pagos via Pix','Com controle de produção em tempo real']
+['3','📲','Receba pedidos organizados e pagos via Pix','Com controle de produção em tempo real']
 ] as [$n,$i,$t,$d])
 
 <div class="text-center">
@@ -729,14 +698,14 @@ Minutos. Cadastre produtos e você já pode compartilhar seu link.
 <div class="max-w-4xl mx-auto px-4">
 
 <h2 class="text-5xl font-extrabold leading-tight">
-Tenha seu próprio canal de pedidos<br>
+Comece hoje e pare de perder<br>
 <span style="color:#DC2626;">
-e venda direto para seus clientes
+dinheiro em cada pedido
 </span>
 </h2>
 
 <p class="mt-8 text-xl text-slate-300">
-Sem depender de aplicativos. Sem complicação. Pronto no mesmo dia.
+Seu próprio canal. Sem depender de apps. Pronto no mesmo dia.
 </p>
 
 <div class="mt-8 flex flex-wrap justify-center gap-4 text-sm text-slate-400">
@@ -751,7 +720,7 @@ href="{{ route('register') }}"
 class="inline-flex mt-10 rounded-2xl px-10 py-5 text-lg font-black shadow-2xl hover:scale-105 transition"
 style="background:#DC2626;"
 >
-Criar minha loja grátis
+Começar sem pagar nada
 </a>
 @endif
 

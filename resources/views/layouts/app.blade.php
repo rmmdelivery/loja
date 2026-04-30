@@ -18,9 +18,11 @@
     <div class="min-h-screen bg-gray-100 flex flex-col">
 
         {{-- Cabeçalho de navegação --}}
+        @if(empty($hideNav))
         <div class="sticky top-0 z-40">
             @include('layouts.navigation')
         </div>
+        @endif
 
         {{-- Header opcional (por página) --}}
         @isset($header)

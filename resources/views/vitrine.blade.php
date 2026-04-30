@@ -1,4 +1,4 @@
-<x-app-layout>
+<x-app-layout :hideNav="true">
 
 <div class="py-3 sm:py-4 bg-gray-200 min-h-screen">
 
