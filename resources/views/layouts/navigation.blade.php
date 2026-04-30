@@ -130,6 +130,9 @@
                                     @if(Route::has('adm.catalogo.estrutura.index'))
                                     <a href="{{ route('adm.catalogo.estrutura.index', absolute: false) }}" class="block px-4 py-2 text-sm hover:bg-gray-50">Classes e sub-classes</a>
                                     @endif
+                                    @if(Route::has('adm.combos.index'))
+                                    <a href="{{ route('adm.combos.index', absolute: false) }}" class="block px-4 py-2 text-sm hover:bg-gray-50">Combos</a>
+                                    @endif
                                 </div>
                             </div>
                         </div>
@@ -291,6 +294,9 @@
             <div x-show="catalogOpen" x-cloak class="pl-4 space-y-1">
                 @if(Route::has('adm.produtos.create'))
                 <x-responsive-nav-link :href="route('adm.produtos.create')" :active="request()->routeIs('adm.produtos.create')">Novo produto</x-responsive-nav-link>
+                @endif
+                @if(Route::has('adm.combos.index'))
+                <x-responsive-nav-link :href="route('adm.combos.index')" :active="request()->routeIs('adm.combos.*')">Combos</x-responsive-nav-link>
                 @endif
             </div>
             @endif

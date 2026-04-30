@@ -21,6 +21,7 @@ export function initWelcomePage() {
   const addPromoComboUrl = String(root.getAttribute('data-cart-add-promo-combo-url') || '');
   const categoryButtons = Array.from(root.querySelectorAll('[data-category-filter]'));
   const productsList = root.querySelector('[data-products-list]');
+  const combosList = root.querySelector('[data-combos-list]');
   const welcomePageCacheKey = buildScopedSessionCacheKey('welcome:page', `${window.location.origin}${window.location.pathname}`);
   const sharedCartCacheKey = buildScopedSessionCacheKey('welcome:cart', window.location.origin);
   const cachedWelcomeView = readSessionCache(welcomePageCacheKey);
@@ -38,13 +39,33 @@ export function initWelcomePage() {
     }
   }
 
+  if (combosList && typeof cachedWelcomeView?.combosHtml === 'string' && cachedWelcomeView.combosHtml.trim() !== '') {
+    combosList.innerHTML = cachedWelcomeView.combosHtml;
+
+    if (Number.isFinite(Number(cachedWelcomeView.nextCombosOffset))) {
+      root.dataset.nextCombosOffset = String(Math.max(0, Number(cachedWelcomeView.nextCombosOffset)));
+    }
+
+    if (typeof cachedWelcomeView.hasMoreCombos === 'boolean') {
+      root.dataset.hasMoreCombos = cachedWelcomeView.hasMoreCombos ? '1' : '0';
+    }
+  }
+
   const feedLoader = root.querySelector('[data-feed-loader]');
   const feedEnd = root.querySelector('[data-feed-end]');
   const feedSentinel = root.querySelector('[data-feed-sentinel]');
+  const combosLoader = root.querySelector('[data-combos-loader]');
+  const combosEnd = root.querySelector('[data-combos-end]');
+  const combosEmpty = root.querySelector('[data-combos-empty]');
+  const combosSentinel = root.querySelector('[data-combos-sentinel]');
   const sectionsUrl = String(root.dataset.sectionsUrl || '').trim();
+  const combosUrl = String(root.dataset.combosUrl || '').trim();
   let nextSectionsOffset = Number(root.dataset.nextSectionsOffset || 0);
+  let nextCombosOffset = Number(root.dataset.nextCombosOffset || 0);
   let hasMoreSections = root.dataset.hasMoreSections === '1';
+  let hasMoreCombos = root.dataset.hasMoreCombos === '1';
   const sectionBatchSize = Math.max(1, Number(root.dataset.sectionBatchSize || 4));
+  const comboBatchSize = Math.max(1, Number(root.dataset.comboBatchSize || 4));
   let productSections = Array.from(root.querySelectorAll('[data-product-section]'));
   let productCards = Array.from(root.querySelectorAll('[data-product-card]'));
   let addButtons = Array.from(root.querySelectorAll('[data-add-to-cart]'));
@@ -78,8 +99,10 @@ export function initWelcomePage() {
     mode: 'create',
   };
   let isLoadingSections = false;
+  let isLoadingCombos = false;
   let loadAllSectionsPromise = null;
   let feedObserver = null;
+  let combosObserver = null;
   let snapshotTimer = 0;
 
   root.setAttribute('data-cart-state', JSON.stringify(currentCartState));
@@ -158,9 +181,13 @@ export function initWelcomePage() {
 
     writeSessionCache(welcomePageCacheKey, {
       productsHtml: productsList.innerHTML,
+      combosHtml: combosList ? combosList.innerHTML : '',
       nextSectionsOffset,
+      nextCombosOffset,
       hasMoreSections,
+      hasMoreCombos,
       sectionBatchSize,
+      comboBatchSize,
       activeCategoryId,
       searchValue: String(searchInput?.value || ''),
       cartState: currentCartState,
@@ -207,6 +234,26 @@ export function initWelcomePage() {
 
     if (feedSentinel) {
       feedSentinel.classList.toggle('hidden', !hasMoreSections);
+    }
+  }
+
+  function syncCombosUiState() {
+    if (combosLoader) {
+      combosLoader.classList.toggle('hidden', !isLoadingCombos);
+    }
+
+    const hasAnyCombo = Number(combosList?.children.length || 0) > 0;
+
+    if (combosEnd) {
+      combosEnd.classList.toggle('hidden', hasMoreCombos || isLoadingCombos || !hasAnyCombo);
+    }
+
+    if (combosEmpty) {
+      combosEmpty.classList.toggle('hidden', hasAnyCombo || isLoadingCombos || hasMoreCombos);
+    }
+
+    if (combosSentinel) {
+      combosSentinel.classList.toggle('hidden', !hasMoreCombos);
     }
   }
 
@@ -261,6 +308,53 @@ export function initWelcomePage() {
     }
   }
 
+  async function fetchMoreCombos() {
+    if (!combosUrl || !hasMoreCombos || isLoadingCombos || !combosList) {
+      return false;
+    }
+
+    isLoadingCombos = true;
+    syncCombosUiState();
+
+    try {
+      const url = new URL(combosUrl, window.location.origin);
+      url.searchParams.set('offset', String(nextCombosOffset));
+      url.searchParams.set('limit', String(comboBatchSize));
+
+      const response = await fetch(url.toString(), {
+        headers: {
+          Accept: 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Erro ao carregar combos: ${response.status}`);
+      }
+
+      const payload = await response.json();
+      const html = String(payload?.html || '').trim();
+
+      if (html !== '') {
+        combosList.insertAdjacentHTML('beforeend', html);
+      }
+
+      nextCombosOffset = Number(payload?.nextOffset || nextCombosOffset);
+      hasMoreCombos = Boolean(payload?.hasMore);
+      root.dataset.nextCombosOffset = String(nextCombosOffset);
+      root.dataset.hasMoreCombos = hasMoreCombos ? '1' : '0';
+      scheduleWelcomeSnapshot();
+
+      return html !== '';
+    } catch (error) {
+      console.error(error);
+      return false;
+    } finally {
+      isLoadingCombos = false;
+      syncCombosUiState();
+    }
+  }
+
   async function loadAllRemainingSections() {
     if (!hasMoreSections) {
       return;
@@ -310,6 +404,29 @@ export function initWelcomePage() {
 
     feedObserver.observe(feedSentinel);
     syncFeedUiState();
+  }
+
+  function initializeCombosObserver() {
+    if (!combosSentinel || !combosUrl || !hasMoreCombos || typeof IntersectionObserver !== 'function') {
+      syncCombosUiState();
+      return;
+    }
+
+    combosObserver?.disconnect();
+    combosObserver = new IntersectionObserver((entries) => {
+      const isVisible = entries.some((entry) => entry.isIntersecting);
+
+      if (!isVisible) {
+        return;
+      }
+
+      void fetchMoreCombos();
+    }, {
+      rootMargin: '500px 0px',
+    });
+
+    combosObserver.observe(combosSentinel);
+    syncCombosUiState();
   }
 
   async function sendCartRequest(url, method, payload = null) {
@@ -1423,6 +1540,12 @@ export function initWelcomePage() {
 
   restoreCachedViewState();
   initializeFeedObserver();
+  initializeCombosObserver();
+  if (!cachedWelcomeView?.combosHtml && hasMoreCombos) {
+    void fetchMoreCombos();
+  } else {
+    syncCombosUiState();
+  }
   void applyCategoryFilterFromUrl().then(() => {
     applyFilters();
     scheduleWelcomeSnapshot(true);

@@ -8,10 +8,15 @@
     data-cart-update-url-template="{{ route('cart.update', ['produto' => '__ID__']) }}"
     data-cart-remove-url-template="{{ route('cart.remove', ['produto' => '__ID__']) }}"
     data-cart-add-promo-combo-url="{{ route('cart.add-promotion-combo') }}"
+    data-cart-add-catalog-combo-url-template="{{ route('cart.add-catalog-combo', ['combo' => '__ID__']) }}"
     data-sections-url="{{ $sectionsUrl ?? '' }}"
+    data-combos-url="{{ $combosUrl ?? '' }}"
     data-next-sections-offset="{{ (int) ($nextSectionsOffset ?? 0) }}"
+    data-next-combos-offset="{{ (int) ($nextCombosOffset ?? 0) }}"
     data-has-more-sections="{{ !empty($hasMoreSections) ? '1' : '0' }}"
+    data-has-more-combos="{{ !empty($hasMoreCombos) ? '1' : '0' }}"
     data-section-batch-size="{{ (int) ($sectionBatchSize ?? 0) }}"
+    data-combo-batch-size="{{ (int) ($comboBatchSize ?? 0) }}"
     data-cart-state='{{ json_encode($welcomeCart ?? ['items' => [], 'subtotal' => 0, 'count' => 0], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }}'>
 {{-- HERO MOTOR DE VENDAS --}}
 <section class="relative isolate overflow-hidden bg-gradient-to-br from-red-950 via-red-900 to-orange-800 text-white">
@@ -154,6 +159,28 @@
                 @endif
             </div>
         </div>
+    </div>
+</section>
+
+<section class="bg-white border-b" data-combos-section>
+    <div class="max-w-3xl mx-auto px-4 py-5">
+        <div class="mb-3">
+            <h2 class="text-xl font-extrabold text-gray-900">Combos da loja</h2>
+            <p class="text-sm text-gray-500">Ofertas prontas para adicionar em um clique.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" data-combos-list></div>
+
+        <div class="hidden py-4 text-center text-sm text-gray-500" data-combos-loader>
+            Carregando combos...
+        </div>
+        <p class="hidden py-3 text-center text-xs text-gray-400" data-combos-end>
+            Nao ha mais combos para carregar.
+        </p>
+        <p class="hidden rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-6 text-center text-sm text-gray-500" data-combos-empty>
+            Nenhum combo ativo no momento.
+        </p>
+        <div class="h-4" data-combos-sentinel aria-hidden="true"></div>
     </div>
 </section>
 
