@@ -73,7 +73,7 @@
                                                             –
                                                         </button>
                                                         <input type="text"
-                                                               class="qty-input w-7 flex-none bg-transparent text-center text-sm font-semibold outline-none"
+                                                               class="qty-input w-10 shrink-0 bg-transparent text-center text-sm font-semibold outline-none"
                                                             value="{{ (int)($it['qty'] ?? 0) }}" inputmode="numeric" aria-label="Quantidade" readonly>
                                                         <button type="button"
                                                                 class="qty-btn inline-flex h-8 w-8 items-center justify-center text-sm font-bold text-gray-700 transition hover:bg-white"
