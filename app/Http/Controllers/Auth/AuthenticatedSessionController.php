@@ -33,7 +33,7 @@ class AuthenticatedSessionController extends Controller
 
         // Proteção multi-tenant: nunca reaproveitar host antigo e sempre
         // redirecionar para o tenant canônico atual do usuário quando necessário.
-        if ($user && ($user->hasRole('gerente') || $user->hasRole('adm') || $user->hasRole('desenvolvedor'))) {
+        if ($user && ($user->hasRole('gerente') || $user->hasRole('adm') || $user->hasRole('producao') || $user->hasRole('desenvolvedor'))) {
             return redirect($this->resolveTenantAwareRedirect($request, route('dashboard', absolute: false)));
         }
 

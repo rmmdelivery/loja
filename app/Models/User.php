@@ -17,6 +17,7 @@ class User extends Authenticatable
     public const ROLE_CLIENTE      = 'cliente';
     public const ROLE_ADM          = 'adm';
     public const ROLE_GERENTE      = 'gerente';
+    public const ROLE_PRODUCAO     = 'producao';
     public const ROLE_DESENVOLVEDOR = 'desenvolvedor';
 
     protected $fillable = [

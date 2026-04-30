@@ -60,3 +60,27 @@ test('admin can access remaining manager operations such as orders', function ()
         ->get('http://role-admin-allowed.ebdsystems.lvh.me:8000/gerente/pedidos')
         ->assertOk();
 });
+
+test('producao can access dashboard but cannot access manager orders and users', function () {
+    /** @var \Tests\TestCase $this */
+    [$org, $unit] = createTenantForRoleTests('role-producao-dashboard-only');
+
+    $producao = User::factory()->create([
+        'role' => 'producao',
+        'organization_id' => $org->id,
+        'unit_id' => $unit->id,
+    ]);
+    /** @var \App\Models\User $producao */
+
+    $this->actingAs($producao)
+        ->get('http://role-producao-dashboard-only.ebdsystems.lvh.me:8000/dashboard')
+        ->assertOk();
+
+    $this->actingAs($producao)
+        ->get('http://role-producao-dashboard-only.ebdsystems.lvh.me:8000/gerente/pedidos')
+        ->assertForbidden();
+
+    $this->actingAs($producao)
+        ->get('http://role-producao-dashboard-only.ebdsystems.lvh.me:8000/gerente/usuarios')
+        ->assertForbidden();
+});

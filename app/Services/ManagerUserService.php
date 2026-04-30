@@ -26,7 +26,7 @@ class ManagerUserService
                 });
             })
             ->when(
-                in_array($role, [User::ROLE_CLIENTE, User::ROLE_ADM, User::ROLE_GERENTE], true),
+                in_array($role, [User::ROLE_CLIENTE, User::ROLE_ADM, User::ROLE_GERENTE, User::ROLE_PRODUCAO], true),
                 fn($query) => $query->where('role', $role)
             )
             ->orderByDesc('id')

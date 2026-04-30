@@ -100,11 +100,11 @@ require __DIR__ . '/auth.php';
 
 /*
 |--------------------------------------------------------------------------
-| Dashboard (APENAS gerente/adm)
+| Dashboard (APENAS gerente/adm/producao)
 | - Não usar Closure aqui. Sempre passar pelo controller para preencher os indicadores.
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'verified', 'tenant.context', 'role:adm|gerente'])->group(function () {
+Route::middleware(['auth', 'verified', 'tenant.context', 'role:adm|gerente|producao'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/kds', [DashboardController::class, 'kds'])->name('dashboard.kds');
 });

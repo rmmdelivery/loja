@@ -19,6 +19,7 @@ class UpdateUserRoleRequest extends FormRequest
                 User::ROLE_CLIENTE,
                 User::ROLE_ADM,
                 User::ROLE_GERENTE,
+                User::ROLE_PRODUCAO,
             ])],
         ];
     }
