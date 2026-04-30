@@ -77,7 +77,7 @@
                                 >
                                 <div class="bg-white px-2 py-1.5 text-center">
                                     <p class="text-[11px] font-bold text-gray-900 truncate">{{ data_get($promoBeverage, 'name') }}</p>
-                                    <p class="text-[10px] text-gray-500">{{ data_get($promoBeverage, 'volume_ml') }}ml</p>
+                                    <p class="text-[10px] text-gray-500">{{ data_get($promoBeverage, 'volume_label') ?: data_get($promoBeverage, 'volume_ml').'ml' }}</p>
                                 </div>
                             </div>
                         </div>
@@ -147,7 +147,7 @@
                             >
                             <div class="bg-white px-2 py-1.5 text-center">
                                 <p class="text-[11px] font-bold text-gray-900 truncate">{{ data_get($promoBeverage, 'name') }}</p>
-                                <p class="text-[10px] text-gray-500">{{ data_get($promoBeverage, 'volume_ml') }}ml</p>
+                                <p class="text-[10px] text-gray-500">{{ data_get($promoBeverage, 'volume_label') ?: data_get($promoBeverage, 'volume_ml').'ml' }}</p>
                             </div>
                         </div>
                     </div>

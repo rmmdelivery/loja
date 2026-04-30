@@ -46,7 +46,7 @@
                             <p class="mt-1 text-xs text-gray-500 line-clamp-2">
                                 {{ $item['brand'] }}
                                 @if($item['volume_ml'])
-                                    • {{ $item['volume_ml'] }}ml
+                                    • {{ $item['volume_label'] ?? $item['volume_ml'].'ml' }}
                                 @endif
                                 @if($item['package_type'])
                                     • {{ $item['package_type'] }}
@@ -140,7 +140,7 @@
 
                             <button
                                 type="button"
-                                class="mt-2 hidden inline-flex items-center gap-2 text-xs font-semibold text-orange-600"
+                                class="mt-2 hidden items-center gap-2 text-xs font-semibold text-orange-600"
                                 data-selected-summary>
                             </button>
                         </div>
