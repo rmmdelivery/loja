@@ -27,6 +27,7 @@ use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\BeverageBarcodeLookupController;
 use App\Http\Controllers\Admin\CatalogStructureController;
 use App\Http\Controllers\Admin\GlobalBeverageController;
+use App\Http\Controllers\Admin\PromotionComboController;
 use App\Http\Controllers\Admin\BeverageController;
 use App\Http\Controllers\Admin\DailyPromotionController;
 use App\Http\Controllers\Admin\DeliverySettingsController;
@@ -89,6 +90,10 @@ Route::get('/vitrine', [WelcomeController::class, 'index'])
 
 Route::get('/vitrine/feed-sections', [WelcomeController::class, 'sections'])
     ->name('vitrine.sections')
+    ->middleware(['web', 'tenant.context']);
+
+Route::get('/vitrine/combos', [WelcomeController::class, 'combos'])
+    ->name('vitrine.combos')
     ->middleware(['web', 'tenant.context']);
 
 /*
@@ -195,6 +200,15 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
         Route::put('/catalogo/promocao-do-dia', [DailyPromotionController::class, 'update'])
             ->name('promocoes.update');
 
+        Route::get('/catalogo/combos', [PromotionComboController::class, 'index'])
+            ->name('combos.index');
+        Route::post('/catalogo/combos', [PromotionComboController::class, 'store'])
+            ->name('combos.store');
+        Route::put('/catalogo/combos/{combo}', [PromotionComboController::class, 'update'])
+            ->name('combos.update');
+        Route::delete('/catalogo/combos/{combo}', [PromotionComboController::class, 'destroy'])
+            ->name('combos.destroy');
+
         Route::get('/configuracoes/entrega', [DeliverySettingsController::class, 'index'])
             ->name('entrega.index');
         Route::post('/configuracoes/entrega/endereco-loja', [DeliverySettingsController::class, 'upsertStoreAddress'])
@@ -299,6 +313,7 @@ Route::prefix('carrinho')->middleware('tenant.context')->group(function () {
     Route::get('/',                   [CartController::class, 'index'])->name('cart.index');
     Route::post('/adicionar/{produto}', [CartController::class, 'add'])->name('cart.add');
     Route::post('/adicionar-combo-promocao', [CartController::class, 'addPromotionCombo'])->name('cart.add-promotion-combo');
+    Route::post('/adicionar-combo/{combo}', [CartController::class, 'addCatalogCombo'])->name('cart.add-catalog-combo');
     Route::patch('/alterar/{produto}',  [CartController::class, 'update'])->name('cart.update');
     Route::delete('/remover/{produto}', [CartController::class, 'remove'])->name('cart.remove');
     Route::post('/limpar',              [CartController::class, 'clear'])->name('cart.clear');

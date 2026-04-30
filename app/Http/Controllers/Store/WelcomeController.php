@@ -34,4 +34,17 @@ class WelcomeController extends Controller
 
         return response()->json($this->welcomePageService->getDeferredSectionsData($tenantContext, $offset, $limit));
     }
+
+    public function combos(Request $request, TenantContext $tenantContext): JsonResponse
+    {
+        $validated = $request->validate([
+            'offset' => ['nullable', 'integer', 'min:0'],
+            'limit' => ['nullable', 'integer', 'min:1', 'max:12'],
+        ]);
+
+        $offset = (int) ($validated['offset'] ?? 0);
+        $limit = (int) ($validated['limit'] ?? WelcomePageService::COMBO_BATCH_SIZE);
+
+        return response()->json($this->welcomePageService->getDeferredCombosData($tenantContext, $offset, $limit));
+    }
 }

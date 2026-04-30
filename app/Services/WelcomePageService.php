@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Beverage;
 use App\Models\CatalogClass;
 use App\Models\DailyPromotion;
+use App\Models\PromotionCombo;
 use App\Models\Product;
 use App\Models\ProductAdditional;
 use App\Support\Tenancy\TenantContext;
@@ -15,6 +16,8 @@ class WelcomePageService
     public const INITIAL_SECTION_LIMIT = 4;
 
     public const SECTION_BATCH_SIZE = 4;
+
+    public const COMBO_BATCH_SIZE = 4;
 
     public function getViewData(TenantContext $tenantContext, CartService $cartService): array
     {
@@ -32,6 +35,10 @@ class WelcomePageService
                 'promoProduct' => null,
                 'promoBeverage' => null,
                 'promoProductPriceSlug' => null,
+                'combosUrl' => null,
+                'nextCombosOffset' => 0,
+                'hasMoreCombos' => false,
+                'comboBatchSize' => self::COMBO_BATCH_SIZE,
                 'welcomeCart' => $welcomeCart,
                 'hasBeverages' => false,
                 'sectionsUrl' => null,
@@ -52,6 +59,10 @@ class WelcomePageService
             'promoProduct' => $payload['promoProduct'],
             'promoBeverage' => $payload['promoBeverage'],
             'promoProductPriceSlug' => $payload['promoProductPriceSlug'],
+            'combosUrl' => route('vitrine.combos', absolute: false),
+            'nextCombosOffset' => 0,
+            'hasMoreCombos' => count($payload['promotionCombos']) > 0,
+            'comboBatchSize' => self::COMBO_BATCH_SIZE,
             'welcomeCart' => $welcomeCart,
             'hasBeverages' => $payload['hasBeverages'],
             'sectionsUrl' => route('vitrine.sections', absolute: false),
@@ -85,6 +96,32 @@ class WelcomePageService
             ])->render(),
             'nextOffset' => $offset + count($slice),
             'hasMore' => ($offset + count($slice)) < count($feedSections),
+        ];
+    }
+
+    public function getDeferredCombosData(TenantContext $tenantContext, int $offset, int $limit): array
+    {
+        $organizationId = $tenantContext->organizationId();
+        $unitId = $tenantContext->unitId();
+
+        if ($organizationId <= 0 || $unitId <= 0) {
+            return [
+                'html' => '',
+                'nextOffset' => 0,
+                'hasMore' => false,
+            ];
+        }
+
+        $payload = $this->getTenantPayload($organizationId, $unitId);
+        $combos = $payload['promotionCombos'];
+        $slice = array_slice($combos, $offset, $limit);
+
+        return [
+            'html' => view('partials.welcome-combos', [
+                'combos' => $slice,
+            ])->render(),
+            'nextOffset' => $offset + count($slice),
+            'hasMore' => ($offset + count($slice)) < count($combos),
         ];
     }
 
@@ -296,6 +333,31 @@ class WelcomePageService
         $promoBeverageModel = $promotion?->beverages?->first();
         $promoProductPriceSlug = null;
 
+        $promotionCombos = PromotionCombo::query()
+            ->tenant($organizationId, $unitId)
+            ->activeWindow()
+            ->with([
+                'items.product' => fn($query) => $query
+                    ->tenant($organizationId, $unitId)
+                    ->where('active', true)
+                    ->with([
+                        'sizes' => fn($sizeQuery) => $sizeQuery
+                            ->where('active', true)
+                            ->orderBy('sort_order')
+                            ->orderBy('id'),
+                    ]),
+                'items.beverage' => fn($query) => $query
+                    ->tenant($organizationId, $unitId)
+                    ->where('active', true),
+            ])
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->map(fn(PromotionCombo $combo): array => $this->mapPromotionCombo($combo))
+            ->filter(fn(array $combo): bool => ! empty($combo['items']))
+            ->values()
+            ->all();
+
         if ($promotion?->combo_compare_price !== null && $promoProductModel && $promoBeverageModel) {
             $targetProductPrice = (float) $promotion->combo_compare_price - (float) $promoBeverageModel->price;
             $matchedSize = $promoProductModel->sizes
@@ -323,7 +385,73 @@ class WelcomePageService
             'promoProduct' => $promoProductModel ? $this->mapPromoProduct($promoProductModel) : null,
             'promoBeverage' => $promoBeverageModel ? $this->mapPromoBeverage($promoBeverageModel) : null,
             'promoProductPriceSlug' => $promoProductPriceSlug,
+            'promotionCombos' => $promotionCombos,
             'hasBeverages' => $beverages->isNotEmpty(),
+        ];
+    }
+
+    private function mapPromotionCombo(PromotionCombo $combo): array
+    {
+        $mappedItems = $combo->items
+            ->map(function ($item): ?array {
+                if ($item->item_type === 'product' && $item->product) {
+                    $productName = (string) $item->product->name;
+                    $sizeLabel = '';
+
+                    if (filled($item->product_price_slug)) {
+                        $size = $item->product->sizes->firstWhere('slug', (string) $item->product_price_slug);
+                        $sizeLabel = (string) ($size?->name ?: $item->product_price_slug);
+                    }
+
+                    return [
+                        'type' => 'product',
+                        'quantity' => max(1, (int) $item->quantity),
+                        'name' => $sizeLabel !== '' ? sprintf('%s (%s)', $productName, $sizeLabel) : $productName,
+                        'image_url' => $item->product->cover_url,
+                    ];
+                }
+
+                if ($item->item_type === 'beverage' && $item->beverage) {
+                    $name = trim((string) $item->beverage->brand . ' ' . (string) $item->beverage->name);
+
+                    return [
+                        'type' => 'beverage',
+                        'quantity' => max(1, (int) $item->quantity),
+                        'name' => $name,
+                        'image_url' => $item->beverage->cover_url,
+                    ];
+                }
+
+                return null;
+            })
+            ->filter()
+            ->values();
+
+        $summary = $mappedItems
+            ->take(3)
+            ->map(static fn(array $item): string => sprintf('%dx %s', (int) $item['quantity'], (string) $item['name']))
+            ->implode(' + ');
+
+        $mainImage = (string) ($mappedItems->first()['image_url'] ?? asset('images/todos.png'));
+        $thumbnails = $mappedItems
+            ->take(4)
+            ->map(static fn(array $item): array => [
+                'name' => (string) $item['name'],
+                'image_url' => (string) $item['image_url'],
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'id' => (int) $combo->id,
+            'name' => (string) $combo->name,
+            'description' => (string) ($combo->description ?? ''),
+            'combo_price' => (float) $combo->combo_price,
+            'combo_compare_price' => $combo->combo_compare_price !== null ? (float) $combo->combo_compare_price : null,
+            'summary' => $summary,
+            'items' => $mappedItems->all(),
+            'main_image_url' => $mainImage,
+            'thumbnails' => $thumbnails,
         ];
     }
 

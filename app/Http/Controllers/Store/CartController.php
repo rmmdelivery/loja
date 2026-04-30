@@ -10,6 +10,7 @@ use App\Models\ProductAdditional;
 use App\Models\Product;
 use App\Models\ProductSize;
 use App\Models\Beverage;
+use App\Models\PromotionCombo;
 use App\Models\Unit;
 use App\Services\CartService;
 use App\Support\Tenancy\TenantContext;
@@ -136,6 +137,64 @@ class CartController extends Controller
         }
 
         return redirect()->route('cart.index')->with('status', 'Combo promocional adicionado ao carrinho.');
+    }
+
+    public function addCatalogCombo(AddCartItemRequest $request, PromotionCombo $combo, TenantContext $tenantContext)
+    {
+        abort_unless(
+            $combo->organization_id === $tenantContext->organizationId()
+                && $combo->unit_id === $tenantContext->unitId(),
+            404
+        );
+
+        $combo->load([
+            'items.product' => fn($query) => $query
+                ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+                ->where('active', true),
+            'items.beverage' => fn($query) => $query
+                ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+                ->where('active', true),
+        ]);
+
+        $mainImage = null;
+        $summaryParts = [];
+
+        foreach ($combo->items as $item) {
+            if ($item->item_type === 'product' && $item->product) {
+                $mainImage ??= $item->product->cover_url;
+                $summaryParts[] = sprintf('%dx %s', max(1, (int) $item->quantity), (string) $item->product->name);
+                continue;
+            }
+
+            if ($item->item_type === 'beverage' && $item->beverage) {
+                $mainImage ??= $item->beverage->cover_url;
+                $summaryParts[] = sprintf('%dx %s', max(1, (int) $item->quantity), trim($item->beverage->brand . ' ' . $item->beverage->name));
+            }
+        }
+
+        if ($summaryParts === []) {
+            return redirect()->route('home')->with('status', 'Combo indisponivel no momento.');
+        }
+
+        $summary = implode(' + ', array_slice($summaryParts, 0, 3));
+
+        $cart = $this->cartService->addCatalogCombo(
+            (int) $combo->id,
+            (string) $combo->name,
+            (float) $combo->combo_price,
+            $mainImage,
+            $summary,
+            (int) $request->validated('qty', 1)
+        );
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'cart' => $cart,
+            ]);
+        }
+
+        return redirect()->route('cart.index')->with('status', 'Combo adicionado ao carrinho.');
     }
 
     private function normalizePromotionComboBeverageName(string $brand, string $name): string

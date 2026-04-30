@@ -214,6 +214,39 @@ class CartService
         return $this->storeCart($items);
     }
 
+    public function addCatalogCombo(
+        int $comboId,
+        string $name,
+        float $comboPrice,
+        ?string $image,
+        ?string $summary,
+        int $qty
+    ): array {
+        $qty = $this->domain->normalizeAddQuantity($qty);
+
+        $cart = $this->getCart();
+        $items = $cart['items'];
+
+        $lineId = 'combo-catalog-' . $comboId;
+
+        $line = $items[$lineId] ?? [
+            'key' => $lineId,
+            'id' => $lineId,
+            'name' => $name,
+            'price' => max(0, $comboPrice),
+            'image' => $image,
+            'qty' => 0,
+            'type' => 'catalog_combo',
+            'summary' => $summary,
+        ];
+
+        $line['qty'] = (int) $line['qty'] + $qty;
+        $line['summary'] = $summary;
+        $items[$lineId] = $line;
+
+        return $this->storeCart($items);
+    }
+
     public function updateByKey(string $lineId, int $qty): array
     {
         $qty = $this->domain->normalizeUpdateQuantity($qty);
