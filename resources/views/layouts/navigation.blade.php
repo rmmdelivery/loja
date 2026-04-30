@@ -127,6 +127,9 @@
                                     @if(Route::has('adm.produtos.create'))
                                     <a href="{{ route('adm.produtos.create', absolute: false) }}" class="block px-4 py-2 text-sm hover:bg-gray-50">Novo produto</a>
                                     @endif
+                                    @if(Route::has('adm.catalogo.estrutura.index'))
+                                    <a href="{{ route('adm.catalogo.estrutura.index', absolute: false) }}" class="block px-4 py-2 text-sm hover:bg-gray-50">Classes e sub-classes</a>
+                                    @endif
                                 </div>
                             </div>
                         </div>
