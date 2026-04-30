@@ -270,8 +270,8 @@ class WelcomePageService
         $promotion = DailyPromotion::query()
             ->where('organization_id', $organizationId)
             ->where('unit_id', $unitId)
-            ->where('promotion_date', now()->toDateString())
             ->where('active', true)
+            ->forCurrentPeriod()
             ->with([
                 'products' => fn($query) => $query
                     ->tenant($organizationId, $unitId)
