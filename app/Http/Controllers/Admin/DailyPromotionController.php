@@ -7,6 +7,7 @@ use App\Models\Beverage;
 use App\Models\DailyPromotion;
 use App\Models\Product;
 use App\Models\ProductSize;
+use App\Services\WelcomePageService;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,6 +16,10 @@ use Illuminate\View\View;
 
 class DailyPromotionController extends Controller
 {
+    public function __construct(
+        private readonly WelcomePageService $welcomePageService,
+    ) {}
+
     public function edit(TenantContext $tenantContext): View
     {
         $today = now()->toDateString();
@@ -203,6 +208,11 @@ class DailyPromotionController extends Controller
                 'unit_id' => $tenantContext->unitId(),
             ],
         ]);
+
+        $this->welcomePageService->forgetTenantCache(
+            $tenantContext->organizationId(),
+            $tenantContext->unitId()
+        );
 
         return back()->with('success', 'Promocao do dia atualizada com sucesso.');
     }
