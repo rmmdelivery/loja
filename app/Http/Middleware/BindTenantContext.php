@@ -49,7 +49,7 @@ class BindTenantContext
         }
 
         // Fora do domínio base, mantém o host canônico da unidade do usuário autenticado.
-        if ($user) {
+        if ($user && ! $user->hasRole(User::ROLE_DESENVOLVEDOR)) {
             $unitSlug = (string) Unit::query()
                 ->where('organization_id', $user->organization_id)
                 ->whereKey($user->unit_id)
