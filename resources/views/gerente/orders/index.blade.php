@@ -142,7 +142,7 @@
                             <div class="mt-1 flex flex-wrap gap-2">
                                 <a href="{{ route('gerente.pedidos.index') }}" class="text-xs rounded-full border px-3 py-1">Todos</a>
                                 <a href="{{ route('gerente.pedidos.index', ['status' => 'pending']) }}" class="text-xs rounded-full border px-3 py-1">Pendentes</a>
-                                <a href="{{ route('gerente.pedidos.index', ['status' => 'paid']) }}" class="text-xs rounded-full border px-3 py-1">Pagos</a>
+                                <a href="{{ route('gerente.pedidos.index', ['status' => 'approved']) }}" class="text-xs rounded-full border px-3 py-1">Pagos</a>
                                 <a href="{{ route('gerente.pedidos.index', ['status' => 'cancelled']) }}" class="text-xs rounded-full border px-3 py-1">Cancelados</a>
                             </div>
                         </div>
@@ -158,13 +158,7 @@
                                         <div class="text-xs text-gray-500">{{ $o->created_at?->format('d/m/Y H:i') }}</div>
                                     </div>
                                     <div class="flex flex-col items-end gap-1">
-                                        <span @class([
-                                            'inline-flex items-center px-2 py-1 rounded-full text-xs',
-                                            'bg-yellow-100 text-yellow-800' => $o->status === 'pending',
-                                            'bg-green-100 text-green-800' => $o->status === 'paid',
-                                            'bg-red-100 text-red-800' => $o->status === 'cancelled',
-                                            'bg-gray-100 text-gray-800' => !in_array($o->status, ['pending', 'paid', 'cancelled']),
-                                        ])>
+                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs {{ $o->payment_status_badge }}">
                                             {{ $o->payment_status_label }}
                                         </span>
                                         @if ($o->payment_confirmed_at)
@@ -207,6 +201,14 @@
                                             {{ $o->fulfillment_status_label }}
                                         </span>
                                     </div>
+
+                                    <div class="text-gray-600">Produção</div>
+                                    <div class="text-right">
+                                        @php($producao = (string) ($o->producao ?? 'aguardando'))
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] {{ $producao === 'preparado' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800' }}">
+                                            {{ $producao === 'preparado' ? 'Preparado' : 'Aguardando' }}
+                                        </span>
+                                    </div>
                                 </div>
 
                                 {{-- Atualização rápida --}}
@@ -216,7 +218,6 @@
                                     <select name="fulfillment_status" class="w-full rounded-md border-gray-300 text-sm">
                                         <option value="aguardando" @selected($o->fulfillment_status === 'aguardando')>Aguardando</option>
                                         <option value="em_transito" @selected($o->fulfillment_status === 'em_transito')>Em trânsito</option>
-                                        <option value="preparado" @selected($o->fulfillment_status === 'preparado')>Preparado</option>
                                         <option value="entregue" @selected($o->fulfillment_status === 'entregue')>Entregue</option>
                                         <option value="cancelado" @selected($o->fulfillment_status === 'cancelado')>Cancelado</option>
                                     </select>
@@ -229,9 +230,6 @@
                                 <div class="mt-2 grid grid-cols-2 gap-2">
                                     <a href="{{ route('gerente.pedidos.receipt', ['order' => $o->id]) }}" target="_blank" rel="noopener noreferrer" class="inline-flex w-full items-center justify-center rounded-md border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50">
                                         Ver extrato
-                                    </a>
-                                    <a href="{{ route('gerente.pedidos.receipt', ['order' => $o->id, 'print' => 1]) }}" target="_blank" rel="noopener noreferrer" class="inline-flex w-full items-center justify-center rounded-md border border-indigo-300 px-3 py-2 text-xs font-medium text-indigo-700 hover:bg-indigo-50">
-                                        Imprimir
                                     </a>
                                 </div>
                             </div>
@@ -247,7 +245,17 @@
                     {{-- TABELA DESKTOP — visível ≥ sm --}}
                     <div class="hidden sm:block">
                         <div class="overflow-x-auto">
-                            <table class="min-w-full text-sm">
+                            <table class="min-w-full text-sm table-fixed">
+                                <colgroup>
+                                    <col class="w-12">
+                                    <col class="w-36">
+                                    <col class="w-48">
+                                    <col class="w-24">
+                                    <col class="w-36">
+                                    <col class="w-24">
+                                    <col class="w-24">
+                                    <col class="w-64">
+                                </colgroup>
                                 <thead class="text-left text-gray-500 border-b">
                                     <tr>
                                         <th class="py-2 pr-4">#</th>
@@ -255,17 +263,18 @@
                                         <th class="py-2 pr-4">Cliente</th>
                                         <th class="py-2 pr-4">Total</th>
                                         <th class="py-2 pr-4">Pagamento</th>
+                                        <th class="py-2 pr-4">Produção</th>
                                         <th class="py-2 pr-4">Rastreio</th>
-                                        <th class="py-2 pr-4 w-52 sm:w-64">Atualizar</th>
+                                        <th class="py-2 pr-4">Atualizar</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y">
                                     @forelse ($orders as $o)
-                                        <tr class="align-top">
+                                        <tr class="align-middle">
                                             <td class="py-3 pr-4 font-medium">#{{ $o->id }}</td>
                                             <td class="py-3 pr-4 whitespace-nowrap">{{ $o->created_at?->format('d/m/Y H:i') }}</td>
                                             <td class="py-3 pr-4">
-                                                <div class="font-medium truncate max-w-[220px]">{{ $o->customer_name ?? $o->user?->name }}</div>
+                                                <div class="font-medium break-words">{{ $o->customer_name ?? $o->user?->name }}</div>
                                                 @if($o->customer_phone)
                                                     <a href="https://web.whatsapp.com/send?phone={{ preg_replace('/[^0-9+]/', '', $o->customer_phone) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 mt-1 text-xs text-green-600 hover:text-green-700 hover:underline">
                                                         <svg class="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.149-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.67-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.076 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421-7.403h-.004a9.87 9.87 0 00-5.031 1.378l-.361.214-3.741-.982.998 3.645-.235.364a9.964 9.964 0 001.512 5.224c.767 1.327 1.783 2.487 3.03 3.352l.355.236 3.87.925-.96-3.71.231-.362a9.968 9.968 0 002.869-5.335c.17-.763.133-1.59-.098-2.4-.27-1.37-.8-2.636-1.577-3.752-.777-1.115-1.735-2.038-2.866-2.726-1.13-.688-2.432-1.084-3.77-1.084-1.338 0-2.642.396-3.77 1.084-1.131.688-2.089 1.61-2.866 2.726-.777 1.115-1.307 2.38-1.577 3.752-.27 1.37-.226 2.796.156 4.238.27 1.37.8 2.636 1.577 3.752.777 1.116 1.735 2.038 2.866 2.726 1.13.688 2.432 1.084 3.77 1.084z"/></svg>
@@ -278,21 +287,21 @@
                                             </td>
                                             <td class="py-3 pr-4">
                                                 <div class="flex flex-col gap-1">
-                                                    <span @class([
-                                                        'inline-flex items-center px-2 py-1 rounded-full text-xs w-fit',
-                                                        'bg-yellow-100 text-yellow-800' => $o->status === 'pending',
-                                                        'bg-green-100 text-green-800' => $o->status === 'paid',
-                                                        'bg-red-100 text-red-800' => $o->status === 'cancelled',
-                                                        'bg-gray-100 text-gray-800' => !in_array($o->status, ['pending', 'paid', 'cancelled']),
-                                                    ])>
+                                                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs w-fit {{ $o->payment_status_badge }}">
                                                         {{ $o->payment_status_label }}
                                                     </span>
                                                     @if ($o->payment_confirmed_at)
                                                         <span class="text-xs text-gray-500">Confirmado em {{ $o->payment_confirmed_at->format('d/m/Y H:i') }}</span>
                                                     @elseif ($o->payment && $o->payment->status)
-                                                        <span class="text-xs text-gray-500">Status MP: {{ ucfirst(str_replace('_', ' ', $o->payment->status)) }}</span>
+                                                        <span class="text-xs text-gray-500">Status MP: {{ $o->payment_status_label }}</span>
                                                     @endif
                                                 </div>
+                                            </td>
+                                            <td class="py-3 pr-4">
+                                                @php($producao = (string) ($o->producao ?? 'aguardando'))
+                                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs {{ $producao === 'preparado' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800' }}">
+                                                    {{ $producao === 'preparado' ? 'Preparado' : 'Aguardando' }}
+                                                </span>
                                             </td>
                                             <td class="py-3 pr-4">
                                                 <span class="inline-flex items-center px-2 py-1 rounded-full text-xs {{ $o->fulfillment_badge_class }}">
@@ -301,31 +310,26 @@
                                             </td>
                                             <td class="py-3 pr-4">
                                                 <form method="POST" action="{{ route('gerente.pedidos.update', $o) }}"
-                                                      class="flex flex-col gap-2 xl:flex-row xl:items-center">
+                                                      class="flex items-center gap-2">
                                                     @csrf @method('PATCH')
 
-                                                    <select name="fulfillment_status" class="rounded-md border-gray-300 text-xs xl:min-w-[148px]">
+                                                    <select name="fulfillment_status" class="rounded-md border-gray-300 text-xs min-w-[120px]">
                                                         <option value="aguardando" @selected($o->fulfillment_status === 'aguardando')>Aguardando</option>
                                                         <option value="em_transito" @selected($o->fulfillment_status === 'em_transito')>Em trânsito</option>
                                                         <option value="entregue" @selected($o->fulfillment_status === 'entregue')>Entregue</option>
                                                         <option value="cancelado" @selected($o->fulfillment_status === 'cancelado')>Cancelado</option>
                                                     </select>
 
-                                                    <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                                                        <x-primary-button class="text-xs px-3 py-2 whitespace-nowrap">Salvar</x-primary-button>
-                                                        <a href="{{ route('gerente.pedidos.receipt', ['order' => $o->id]) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center rounded-md border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 whitespace-nowrap">
-                                                            Ver extrato
-                                                        </a>
-                                                        <a href="{{ route('gerente.pedidos.receipt', ['order' => $o->id, 'print' => 1]) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center rounded-md border border-indigo-300 px-3 py-2 text-xs font-medium text-indigo-700 hover:bg-indigo-50 whitespace-nowrap">
-                                                            Imprimir
-                                                        </a>
-                                                    </div>
+                                                    <x-primary-button class="text-xs px-3 py-2 whitespace-nowrap">Salvar</x-primary-button>
+                                                    <a href="{{ route('gerente.pedidos.receipt', ['order' => $o->id]) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center rounded-md border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 whitespace-nowrap">
+                                                        Ver extrato
+                                                    </a>
                                                 </form>
                                             </td>
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="7" class="py-6 text-center text-gray-500">Nenhum pedido encontrado.</td>
+                                            <td colspan="8" class="py-6 text-center text-gray-500">Nenhum pedido encontrado.</td>
                                         </tr>
                                     @endforelse
                                 </tbody>

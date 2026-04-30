@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="py-3 sm:py-4 bg-gray-200 min-h-screen" x-data="kdsState({ orders: {{ Js::from($kdsOrders) }}, statusFilter: {{ Js::from($statusFilter ?? 'paid') }}, pollUrl: '{{ route("dashboard.kds") }}', updateOrderUrlTemplate: '{{ route("gerente.pedidos.update", ["order" => "__ORDER__"]) }}', gerenteOrdersIndexUrl: '{{ route("gerente.pedidos.index") }}', csrfToken: '{{ csrf_token() }}' })" x-cloak>
+    <div class="py-3 sm:py-4 bg-gray-200 min-h-screen" x-data="kdsState({ orders: {{ Js::from($kdsOrders) }}, statusFilter: {{ Js::from($statusFilter ?? 'approved') }}, pollUrl: '{{ route("dashboard.kds") }}', updateOrderUrlTemplate: '{{ route("gerente.pedidos.update", ["order" => "__ORDER__"]) }}', gerenteOrdersIndexUrl: '{{ route("gerente.pedidos.index") }}', csrfToken: '{{ csrf_token() }}' })" x-cloak>
 
         <script>
                 window.kdsState = ({ orders, statusFilter, pollUrl, updateOrderUrlTemplate, gerenteOrdersIndexUrl, csrfToken }) => ({
@@ -31,6 +31,12 @@
                     elapsedSec(order) {
                         void this._tick;
                         const ref = order.arrived_at ? new Date(order.arrived_at) : new Date(order.created_at);
+
+                        if (order.producao === 'preparado' && order.producao_preparado_at) {
+                            const finished = new Date(order.producao_preparado_at);
+                            return Math.max(0, Math.floor((finished.getTime() - ref.getTime()) / 1000));
+                        }
+
                         return Math.max(0, Math.floor((Date.now() - ref.getTime()) / 1000));
                     },
 
@@ -49,22 +55,41 @@
                     },
 
                     cardClasses(order) {
+                        if (order.is_recovered) return 'border-blue-500';
+
                         const u = this.urgency(order);
                         if (u === 'critical') return 'border-red-500';
-                        if (u === 'warning') return 'border-yellow-500';
-                        return 'border-gray-300';
+                        if (u === 'warning') return 'border-orange-500';
+                        return 'border-transparent';
                     },
 
                     timerClasses(order) {
                         const u = this.urgency(order);
                         if (u === 'critical') return 'text-red-600';
-                        if (u === 'warning') return 'text-yellow-600';
+                        if (u === 'warning') return 'text-orange-600';
                         return 'text-green-600';
                     },
 
                     fmtTime(iso) {
                         if (!iso) return '-';
                         return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                    },
+
+                    fmtDateTime(iso) {
+                        if (!iso) return '-';
+                        return new Date(iso).toLocaleString('pt-BR', {
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                        });
+                    },
+
+                    applyFilter() {
+                        const pageUrl = new URL(window.location.href);
+                        pageUrl.searchParams.set('status', this.statusFilter);
+                        window.location.assign(pageUrl.toString());
                     },
 
                     async poll(updateUrl) {
@@ -101,10 +126,10 @@
                 <div class="text-xl sm:text-2xl font-mono font-bold text-gray-700" x-text="clock"></div>
 
                 <select x-model="statusFilter"
-                        @change="poll(true)"
+                    @change="applyFilter()"
                         class="border border-gray-300 rounded px-2 py-1 text-sm">
-                    <option value="paid">Pago</option>
-                    <option value="pending">Pendente</option>
+                    <option value="approved">Pago</option>
+                    <option value="pending">Aguardando</option>
                     <option value="prepared">Preparado</option>
                 </select>
             </div>
@@ -167,19 +192,26 @@
 
                             <!-- tempo -->
                             <div class="px-3 py-2 border-t flex justify-between items-center">
-                                <span class="text-xs text-gray-400">Tempo</span>
+                                <span class="text-xs text-gray-400" x-text="order.producao === 'preparado' ? 'Tempo finalizado' : 'Tempo'"></span>
                                 <span class="font-mono font-bold text-lg"
                                       :class="timerClasses(order)"
                                       x-text="elapsed(order)"></span>
                             </div>
 
+                            <div x-show="order.producao === 'preparado' && order.producao_preparado_at" class="px-3 py-2 border-t text-xs text-gray-600">
+                                Finalizado em <span class="font-semibold" x-text="fmtDateTime(order.producao_preparado_at)"></span>
+                            </div>
+
                             <form method="POST" class="px-3 py-2 border-t" :action="orderUpdateUrl(order.id)">
                                 <input type="hidden" name="_token" :value="csrfToken">
                                 <input type="hidden" name="_method" value="PATCH">
-                                <input type="hidden" name="fulfillment_status" value="preparado">
+                                <input type="hidden" name="source" value="dashboard_kds">
+                                <input type="hidden" name="producao" :value="order.producao === 'preparado' ? 'aguardando' : 'preparado'">
                                 <input type="hidden" name="redirect_to" :value="gerenteOrdersIndexUrl">
-                                <button type="submit" class="w-full inline-flex items-center justify-center rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700">
-                                    Finalizado
+                                <button type="submit"
+                                        class="w-full inline-flex items-center justify-center rounded-md px-3 py-2 text-sm font-semibold text-white"
+                                        :class="order.producao === 'preparado' ? 'bg-amber-600 hover:bg-amber-700' : 'bg-green-600 hover:bg-green-700'"
+                                        x-text="order.producao === 'preparado' ? 'Voltar para aguardando' : 'Finalizado'">
                                 </button>
                             </form>
 
