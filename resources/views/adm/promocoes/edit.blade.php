@@ -62,18 +62,20 @@
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         <div class="lg:col-span-2">
                             <x-input-label value="Titulo da promocao" />
-                            <x-text-input
-                                name="title"
-                                type="text"
-                                class="mt-1 block w-full"
-                                required
-                                :value="old('title', $promotion->title)"
-                            />
+                            <select name="title" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm focus:border-gray-400 focus:ring-0">
+                                <option value="" disabled @selected(!old('title', $promotion->title))>Selecione o periodo</option>
+                                <option value="Promoção do Dia" @selected(old('title', $promotion->title) === 'Promoção do Dia')>Promoção do Dia</option>
+                                <option value="Promoção da Semana" @selected(old('title', $promotion->title) === 'Promoção da Semana')>Promoção da Semana</option>
+                                <option value="Promoção do Mês" @selected(old('title', $promotion->title) === 'Promoção do Mês')>Promoção do Mês</option>
+                            </select>
                         </div>
 
                         <div class="lg:col-span-2">
                             <x-input-label value="Descricao" />
-                            <textarea name="description" rows="2" class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0">{{ old('description', $promotion->description) }}</textarea>
+                            <input type="hidden" name="description" data-promotion-title value="{{ old('description', $promotion->description) }}">
+                            <div class="mt-1 block w-full rounded-md border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700 min-h-[2.5rem]" data-promotion-title-display>
+                                {{ old('description', $promotion->description) ?: 'Selecione um produto e uma bebida' }}
+                            </div>
                         </div>
 
                         <div>
@@ -109,15 +111,18 @@
                                 <span class="text-sm text-gray-700">Ativar promocao na vitrine hoje</span>
                             </label>
 
+                            <x-primary-button type="submit">Salvar promocao</x-primary-button>
+
                             <div class="w-full md:max-w-xs">
                                 <x-input-label for="product_price_slug" value="Tamanho do produto" />
                                 <select
                                     id="product_price_slug"
                                     name="product_price_slug"
+                                    required
                                     class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-gray-400 focus:ring-0"
                                     data-product-price-slug
                                 >
-                                    <option value="">Usar maior valor ativo do produto</option>
+                                    <option value="" disabled @selected(!$selectedProductPriceSlug)>Selecione o tamanho</option>
                                     @foreach($availableProductPriceOptions as $priceOption)
                                         <option value="{{ $priceOption['slug'] }}" @selected($selectedProductPriceSlug === $priceOption['slug'])>
                                             {{ $priceOption['name'] ?: $priceOption['slug'] }}
@@ -173,6 +178,8 @@
                                             class="border-gray-300"
                                             data-promotion-beverage
                                             data-price="{{ number_format((float) $b->price, 2, '.', '') }}"
+                                            data-beverage-name="{{ $b->name }}"
+                                            data-volume-ml="{{ $b->volume_ml }}"
                                             @checked($selectedBeverageId === (int) $b->id)
                                         >
                                         <img src="{{ $b->cover_url }}" alt="" class="h-10 w-10 rounded object-cover border">
@@ -186,7 +193,6 @@
                     </div>
 
                     <div class="mt-6 flex gap-2">
-                        <x-primary-button>Salvar promocao</x-primary-button>
                         <a href="{{ route('adm.produtos.index') }}"
                            class="inline-flex items-center justify-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-gray-50">
                             Cancelar
@@ -213,10 +219,29 @@
                 maximumFractionDigits: 2,
             });
 
+            const titleInput = document.querySelector('[data-promotion-title]');
+            const titleDisplay = document.querySelector('[data-promotion-title-display]');
+
             const getSelectedProduct = () => productInputs.find((input) => input.checked) ?? null;
+            const getSelectedBeverage = () => beverageInputs.find((input) => input.checked) ?? null;
             const getSelectedBeveragePrice = () => {
-                const beverage = beverageInputs.find((input) => input.checked);
+                const beverage = getSelectedBeverage();
                 return beverage ? Number(beverage.dataset.price || 0) : 0;
+            };
+
+            const updateTitle = () => {
+                const beverage = getSelectedBeverage();
+                const beverageName = beverage?.dataset.beverageName || '';
+                const volumeMl = beverage?.dataset.volumeMl || '';
+                const beveragePart = beverageName && volumeMl ? `${beverageName} ${volumeMl}ml` : beverageName;
+                if (titleInput) titleInput.value = beveragePart;
+                if (titleDisplay) {
+                    if (beveragePart) {
+                        titleDisplay.innerHTML = '<span class="text-green-500">➕</span> ' + beveragePart;
+                    } else {
+                        titleDisplay.textContent = 'Selecione uma bebida';
+                    }
+                }
             };
 
             const getDefaultProductPrice = (product, options) => {
@@ -258,11 +283,12 @@
                 updateProductCards();
             };
 
-            productInputs.forEach((input) => input.addEventListener('change', updateReferencePrice));
-            beverageInputs.forEach((input) => input.addEventListener('change', updateReferencePrice));
+            productInputs.forEach((input) => input.addEventListener('change', () => { updateReferencePrice(); updateTitle(); }));
+            beverageInputs.forEach((input) => input.addEventListener('change', () => { updateReferencePrice(); updateTitle(); }));
             slugSelect.addEventListener('change', updateReferencePrice);
 
             updateReferencePrice();
+            updateTitle();
         });
     </script>
 </x-app-layout>

@@ -36,7 +36,11 @@
                 </h1>
 
                 <p class="mt-2 max-w-md text-sm sm:text-base text-white/75 leading-relaxed">
-                    {{ data_get($promotion, 'description', 'Pizza quentinha saindo do forno com bebida gelada.') }}
+                    @if(filled(data_get($promotion, 'description')))
+                        <span class="text-green-400 text-xs font-bold">+</span> {{ data_get($promotion, 'description') }}
+                    @else
+                        Pizza quentinha saindo do forno com bebida gelada.
+                    @endif
                 </p>
 
                 <div class="mt-4 flex items-end justify-center gap-3 sm:gap-4 lg:hidden">
