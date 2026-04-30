@@ -233,7 +233,11 @@
                 const beverage = getSelectedBeverage();
                 const beverageName = beverage?.dataset.beverageName || '';
                 const volumeMl = beverage?.dataset.volumeMl || '';
-                const beveragePart = beverageName && volumeMl ? `${beverageName} ${volumeMl}ml` : beverageName;
+                const volNum = Number(volumeMl);
+                const volFormatted = volNum >= 1000
+                    ? (volNum / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 3 }) + ' L'
+                    : volNum > 0 ? volumeMl + 'ml' : '';
+                const beveragePart = beverageName && volFormatted ? `${beverageName} ${volFormatted}` : beverageName;
                 if (titleInput) titleInput.value = beveragePart;
                 if (titleDisplay) {
                     if (beveragePart) {

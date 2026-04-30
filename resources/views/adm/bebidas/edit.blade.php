@@ -432,6 +432,18 @@
     });
 
     valueInput.addEventListener('input', () => {
+        if (unitSelect.value === 'ml') {
+            const val = parseNumber(valueInput.value);
+            if (val !== null && val > 999) {
+                const liters = Number((val / 1000).toFixed(3)).toString();
+                unitSelect.value = 'l';
+                applyUnitConstraints();
+                valueInput.value = liters;
+                hiddenMlInput.value = String(Math.round(val));
+                renderPresetButtons();
+                return;
+            }
+        }
         syncHiddenMl();
         renderPresetButtons();
     });

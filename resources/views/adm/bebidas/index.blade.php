@@ -83,7 +83,7 @@
                                     <td class="px-4 py-3 text-sm text-gray-900">{{ $beverage->brand }}</td>
                                     <td class="px-4 py-3 text-sm text-gray-900">{{ $beverage->name }}</td>
                                     <td class="px-4 py-3 text-sm text-gray-500">{{ $beverage->sku ?: '—' }}</td>
-                                    <td class="px-4 py-3 text-sm text-gray-500">{{ $beverage->volume_ml ? $beverage->volume_ml . ' ml' : '—' }}</td>
+                                    <td class="px-4 py-3 text-sm text-gray-500">{{ $beverage->volume_label ?: '—' }}</td>
                                     <td class="px-4 py-3 text-sm text-gray-500">{{ $beverage->package_type ?: '—' }}</td>
                                     <td class="px-4 py-3 text-right text-sm font-medium text-gray-900">R$ {{ number_format($beverage->price, 2, ',', '.') }}</td>
                                     <td class="px-4 py-3 text-center">

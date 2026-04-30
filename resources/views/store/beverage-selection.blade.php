@@ -81,7 +81,7 @@
                                         <p class="truncate text-xs font-bold text-gray-900">{{ $b->brand }}</p>
                                         <p class="truncate text-[11px] text-gray-500">{{ $b->name }}</p>
                                         @if(isset($b->volume_ml) && $b->volume_ml)
-                                            <p class="text-[11px] text-gray-400">{{ $b->volume_ml }}ml</p>
+                                            <p class="text-[11px] text-gray-400">{{ $b->volume_label ?: $b->volume_ml.'ml' }}</p>
                                         @endif
                                         <p class="mt-1 text-xs font-extrabold text-red-600">
                                             R$ {{ number_format((float) $b->price, 2, ',', '.') }}

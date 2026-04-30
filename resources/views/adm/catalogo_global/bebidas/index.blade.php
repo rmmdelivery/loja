@@ -69,7 +69,7 @@
                                     </td>
                                     <td class="px-4 py-3">{{ $item->brand }}</td>
                                     <td class="px-4 py-3">{{ $item->name }}</td>
-                                    <td class="px-4 py-3">{{ $item->volume_ml ? $item->volume_ml . ' ml' : '-' }}</td>
+                                    <td class="px-4 py-3">{{ $item->volume_label ?: '-' }}</td>
                                     <td class="px-4 py-3">{{ $item->package_type ?: '-' }}</td>
                                     <td class="px-4 py-3">{{ $item->barcode ?: '-' }}</td>
                                 </tr>
