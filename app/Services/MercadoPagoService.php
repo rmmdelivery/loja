@@ -114,6 +114,7 @@ class MercadoPagoService
             }
 
             $data = $response->json();
+            $normalizedStatus = $this->normalizePaymentStatus((string) ($data['status'] ?? 'pending'));
             $settlement = $this->buildSettlementSnapshot($unit, (float) $order->total, $data);
 
             // Salvar payment no banco
@@ -123,7 +124,7 @@ class MercadoPagoService
                 'unit_id' => $order->unit_id,
                 'mercado_pago_payment_id' => $data['id'],
                 'payment_method' => 'pix',
-                'status' => $data['status'],
+                'status' => $normalizedStatus,
                 'amount' => (float) $order->total,
                 'platform_fee' => $settlement['platform_fee'],
                 'mercado_pago_fee' => $settlement['mercado_pago_fee'],
@@ -137,7 +138,7 @@ class MercadoPagoService
             // Atualizar order
             $order->update([
                 'mercado_pago_payment_id' => $data['id'],
-                'payment_status' => $data['status'],
+                'payment_status' => $normalizedStatus,
                 'payment_method' => 'pix',
             ]);
 
@@ -227,8 +228,8 @@ class MercadoPagoService
             return false;
         }
 
-        $currentGatewayStatus = (string) ($payment->status ?? '');
-        $fetchedGatewayStatus = (string) ($paymentData['status'] ?? '');
+        $currentGatewayStatus = $this->normalizePaymentStatus((string) ($payment->status ?? ''));
+        $fetchedGatewayStatus = $this->normalizePaymentStatus((string) ($paymentData['status'] ?? ''));
 
         if ($fetchedGatewayStatus === '' || (
             $currentGatewayStatus === $fetchedGatewayStatus
@@ -247,7 +248,7 @@ class MercadoPagoService
     {
         $this->assertPaymentMatchesOrderTenant($payment, $order);
 
-        $newStatus = (string) ($paymentData['status'] ?? 'pending');
+        $newStatus = $this->normalizePaymentStatus((string) ($paymentData['status'] ?? 'pending'));
         $order->loadMissing(['unit.organization']);
         $settlement = $this->buildSettlementSnapshot($order->unit, (float) $order->total, $paymentData);
 
@@ -409,6 +410,11 @@ class MercadoPagoService
     private function resolveMoneyValue(mixed $value): ?float
     {
         return is_numeric($value) ? round((float) $value, 2) : null;
+    }
+
+    private function normalizePaymentStatus(?string $status): string
+    {
+        return Order::normalizePaymentStatus($status) ?: 'pending';
     }
 
     private function assertUnitMatchesOrderTenant(Unit $unit, Order $order): void

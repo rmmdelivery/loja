@@ -66,6 +66,7 @@ class CheckoutService
                 'unit_id'         => $tenantContext->unitId(),
                 'user_id'         => $user?->id,
                 'status'          => 'pending',
+                'payment_status'  => 'pending',
                 'total'           => $total,
                 'customer_name'   => $customer['name'] ?? $user?->name,
                 'customer_email'  => $customer['email'] ?? $user?->email,

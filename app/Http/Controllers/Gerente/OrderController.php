@@ -23,7 +23,7 @@ class OrderController extends Controller
 
         $filters = [
             'q' => $request->input('q'),
-            'status' => $request->input('status'),
+            'status' => Order::normalizePaymentStatus((string) $request->input('status')),
             'fulfillment' => $request->input('fulfillment'),
         ];
 
@@ -40,8 +40,11 @@ class OrderController extends Controller
 
         // opções para selects (inclui rota_entrega aqui também)
         $paymentStatuses = [
-            'pending'   => 'Pendente',
-            'paid'      => 'Pago',
+            'pending'   => 'Aguardando',
+            'approved'  => 'Pago',
+            'in_process' => 'Processando',
+            'denied'    => 'Recusado',
+            'refunded'  => 'Reembolsado',
             'cancelled' => 'Cancelado',
         ];
 
@@ -61,9 +64,16 @@ class OrderController extends Controller
 
     public function update(UpdateOrderStatusRequest $request, Order $order, TenantContext $tenantContext)
     {
+        $payload = $request->validated();
+
+        // Produção só pode ser alterada via botão "Finalizado" do Dashboard (KDS).
+        if (($payload['source'] ?? null) !== 'dashboard_kds') {
+            unset($payload['producao']);
+        }
+
         $this->managerOrderService->update(
             $order,
-            $request->validated(),
+            $payload,
             $tenantContext->organizationId(),
             $tenantContext->unitId()
         );

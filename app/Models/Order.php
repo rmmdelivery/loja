@@ -14,6 +14,8 @@ class Order extends Model
         'user_id',
         'status',
         'fulfillment_status',
+        'producao',
+        'producao_preparado_at',
         'total',
         'mercado_pago_payment_id',
         'payment_method',
@@ -31,6 +33,7 @@ class Order extends Model
         'total' => 'decimal:2',
         'delivery_snapshot' => 'array',
         'payment_confirmed_at' => 'datetime',
+        'producao_preparado_at' => 'datetime',
     ];
 
     // Se você quiser que o label apareça também em toArray()/JSON, deixe 'status_label' aqui:
@@ -75,6 +78,17 @@ class Order extends Model
         return $this->status === 'paid';
     }
 
+    public static function normalizePaymentStatus(?string $status): string
+    {
+        $normalized = strtolower(trim((string) $status));
+
+        return match ($normalized) {
+            'paid' => 'approved',
+            'canceled' => 'cancelled',
+            default => $normalized,
+        };
+    }
+
     // Label PT-BR do PAGAMENTO
     public function getStatusLabelAttribute(): string
     {
@@ -104,41 +118,48 @@ class Order extends Model
     // Label PT-BR do STATUS DE PAGAMENTO (do Payment model se disponível)
     public function getPaymentStatusLabelAttribute(): string
     {
-        if ($this->relationLoaded('payment') && $this->payment) {
-            return match ($this->payment->status) {
-                'approved'  => 'Aprovado',
-                'denied'    => 'Recusado',
-                'cancelled' => 'Cancelado',
-                'in_process' => 'Processando',
-                'pending'   => 'Aguardando',
-                'refunded'  => 'Reembolsado',
-                default     => ucfirst((string) $this->payment->status),
-            };
-        }
+        $status = $this->resolveEffectivePaymentStatus();
 
-        return $this->status_label;
+        return match ($status) {
+            'pending' => 'Aguardando',
+            'approved' => 'Pago',
+            'in_process' => 'Processando',
+            'denied' => 'Recusado',
+            'refunded' => 'Reembolsado',
+            'cancelled' => 'Cancelado',
+            default => $status !== '' ? ucfirst(str_replace('_', ' ', $status)) : $this->status_label,
+        };
     }
 
     // Badge visual do STATUS DE PAGAMENTO
     public function getPaymentStatusBadgeAttribute(): string
     {
-        if ($this->relationLoaded('payment') && $this->payment) {
-            return match ($this->payment->status) {
-                'approved'   => 'bg-green-100 text-green-800',
-                'denied'     => 'bg-red-100 text-red-800',
-                'cancelled'  => 'bg-red-100 text-red-800',
-                'in_process' => 'bg-yellow-100 text-yellow-800',
-                'pending'    => 'bg-yellow-100 text-yellow-800',
-                'refunded'   => 'bg-orange-100 text-orange-800',
-                default      => 'bg-gray-100 text-gray-800',
-            };
+        return match ($this->resolveEffectivePaymentStatus()) {
+            'approved' => 'bg-green-100 text-green-800',
+            'pending', 'in_process' => 'bg-yellow-100 text-yellow-800',
+            'denied', 'cancelled' => 'bg-red-100 text-red-800',
+            'refunded' => 'bg-orange-100 text-orange-800',
+            default => 'bg-gray-100 text-gray-800',
+        };
+    }
+
+    private function resolveEffectivePaymentStatus(): string
+    {
+        $paymentStatus = $this->relationLoaded('payment') && $this->payment
+            ? (string) $this->payment->status
+            : (string) $this->payment_status;
+
+        $normalizedPaymentStatus = self::normalizePaymentStatus($paymentStatus);
+        if ($normalizedPaymentStatus !== '') {
+            return $normalizedPaymentStatus;
         }
 
-        return match ($this->status) {
-            'pending'   => 'bg-yellow-100 text-yellow-800',
-            'paid'      => 'bg-green-100 text-green-800',
-            'cancelled' => 'bg-red-100 text-red-800',
-            default     => 'bg-gray-100 text-gray-800',
+        return match ((string) $this->status) {
+            'paid' => 'approved',
+            'pending' => 'pending',
+            'cancelled' => 'cancelled',
+            'refunded' => 'refunded',
+            default => '',
         };
     }
 

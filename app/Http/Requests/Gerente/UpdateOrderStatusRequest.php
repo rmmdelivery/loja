@@ -14,8 +14,9 @@ class UpdateOrderStatusRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['nullable', 'in:pending,paid,cancelled'],
-            'fulfillment_status' => ['nullable', 'in:aguardando,separacao,preparado,em_transito,rota_entrega,entregue,problema,cancelado'],
+            'fulfillment_status' => ['nullable', 'in:aguardando,em_transito,entregue,cancelado'],
+            'producao' => ['nullable', 'in:aguardando,preparado'],
+            'source' => ['nullable', 'string', 'in:dashboard_kds'],
             'tracking_code' => ['nullable', 'string', 'max:60'],
             'redirect_to' => ['nullable', 'string', 'max:500'],
         ];

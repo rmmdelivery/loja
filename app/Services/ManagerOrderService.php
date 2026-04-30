@@ -12,9 +12,7 @@ class ManagerOrderService
     public function __construct(
         private readonly OrderDomain $domain,
         private readonly MercadoPagoService $mercadoPagoService,
-    )
-    {
-    }
+    ) {}
 
     /**
      * @param array{q?: ?string, status?: ?string, fulfillment?: ?string} $filters
@@ -36,14 +34,37 @@ class ManagerOrderService
                         ->orWhere('tracking_code', 'like', "%{$q}%");
                 });
             })
-            ->when($status, fn ($query) => $query->where('status', $status))
-            ->when($fulfillment, fn ($query) => $query->where('fulfillment_status', $fulfillment))
+            ->when($status, function ($query) use ($status): void {
+                $normalizedStatus = Order::normalizePaymentStatus((string) $status);
+
+                if ($normalizedStatus === '') {
+                    return;
+                }
+
+                $query->where(function ($paymentQuery) use ($normalizedStatus): void {
+                    $paymentQuery->where('payment_status', $normalizedStatus)
+                        ->orWhereHas('payment', fn($builder) => $builder->where('status', $normalizedStatus));
+
+                    if ($normalizedStatus === 'approved') {
+                        $paymentQuery->orWhere('status', 'paid');
+                    }
+
+                    if ($normalizedStatus === 'pending') {
+                        $paymentQuery->orWhere('status', 'pending');
+                    }
+
+                    if ($normalizedStatus === 'cancelled') {
+                        $paymentQuery->orWhere('status', 'cancelled');
+                    }
+                });
+            })
+            ->when($fulfillment, fn($query) => $query->where('fulfillment_status', $fulfillment))
             ->latest()
             ->paginate(15)
             ->withQueryString();
 
         $orders->getCollection()
-            ->filter(fn (Order $order): bool => $this->shouldReconcile($order))
+            ->filter(fn(Order $order): bool => $this->shouldReconcile($order))
             ->each(function (Order $order): void {
                 $this->mercadoPagoService->reconcileOrderPayment($order);
             });
@@ -64,7 +85,7 @@ class ManagerOrderService
             ->latest()
             ->limit(max(1, $limit))
             ->get()
-            ->filter(fn (Order $order): bool => $this->shouldReconcile($order))
+            ->filter(fn(Order $order): bool => $this->shouldReconcile($order))
             ->values();
 
         $summary = [
@@ -90,7 +111,7 @@ class ManagerOrderService
     }
 
     /**
-     * @param array{status?: ?string, fulfillment_status?: ?string, tracking_code?: ?string} $data
+     * @param array{fulfillment_status?: ?string, producao?: ?string, tracking_code?: ?string} $data
      */
     public function update(Order $order, array $data, int $organizationId, int $unitId): void
     {
@@ -98,31 +119,43 @@ class ManagerOrderService
             throw new DomainException('Pedido fora da unidade atual.');
         }
 
-        $nextStatus = $data['status'] ?? $order->status;
+        // Status de pagamento/ordem vem apenas do fluxo de integracao (Mercado Pago + reconciliacao).
+        $nextStatus = (string) $order->status;
         $requestedFulfillment = $data['fulfillment_status'] ?? $order->fulfillment_status;
         $nextFulfillment = $this->domain->resolveManagerFulfillment(
             currentStatus: (string) $order->status,
             currentFulfillment: (string) $order->fulfillment_status,
-            nextStatus: (string) $nextStatus,
+            nextStatus: $nextStatus,
             requestedFulfillment: $requestedFulfillment ? (string) $requestedFulfillment : null
         );
+
+        $currentProducao = (string) ($order->producao ?? 'aguardando');
+        $nextProducao = (string) ($data['producao'] ?? $currentProducao);
+        $producaoPreparadoAt = $order->producao_preparado_at;
+
+        if ($nextProducao === 'preparado' && $currentProducao !== 'preparado') {
+            $producaoPreparadoAt = now();
+        }
 
         $order->update([
             'status' => $nextStatus,
             'fulfillment_status' => $nextFulfillment,
+            'producao' => $nextProducao,
+            'producao_preparado_at' => $producaoPreparadoAt,
             'tracking_code' => $data['tracking_code'] ?? $order->tracking_code,
         ]);
     }
 
     private function shouldReconcile(Order $order): bool
     {
-        $paymentStatus = (string) ($order->payment?->status ?? '');
+        $paymentStatus = Order::normalizePaymentStatus((string) ($order->payment?->status ?? ''));
+        $orderPaymentStatus = Order::normalizePaymentStatus((string) $order->payment_status);
 
         return filled($order->mercado_pago_payment_id)
             && $order->payment !== null
             && (
                 in_array($paymentStatus, ['pending', 'in_process', ''], true)
-                || in_array((string) $order->payment_status, ['pending', 'in_process', ''], true)
+                || in_array($orderPaymentStatus, ['pending', 'in_process', ''], true)
                 || (string) $order->status === 'pending'
             );
     }
