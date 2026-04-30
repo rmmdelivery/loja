@@ -17,9 +17,7 @@ use Illuminate\View\View;
 
 class CatalogStructureController extends Controller
 {
-    public function __construct(private readonly CatalogSetupService $catalogSetupService)
-    {
-    }
+    public function __construct(private readonly CatalogSetupService $catalogSetupService) {}
 
     public function index(TenantContext $tenantContext): View
     {
@@ -31,14 +29,14 @@ class CatalogStructureController extends Controller
         $classes = CatalogClass::query()
             ->tenant($organizationId, $unitId)
             ->where('slug', '!=', 'bebidas')
-            ->with(['subclasses' => fn ($query) => $query->orderBy('sort_order')->orderBy('name')])
+            ->with(['subclasses' => fn($query) => $query->orderBy('sort_order')->orderBy('name')])
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
 
         return view('adm.catalogo.estrutura', [
             'classes' => $classes,
-            'canManageCatalog' => request()->user()?->hasRole(['adm', 'gerente']) ?? false,
+            'canManageCatalog' => request()->user()?->hasRole(['adm', 'gerente', 'desenvolvedor']) ?? false,
             'canReorderClasses' => request()->user()?->hasRole(['gerente', 'desenvolvedor']) ?? false,
         ]);
     }
@@ -151,8 +149,8 @@ class CatalogStructureController extends Controller
             ->where('is_system', false)
             ->whereHas('catalogClass', function ($q) use ($organizationId, $unitId) {
                 $q->where('organization_id', $organizationId)
-                  ->where('unit_id', $unitId)
-                  ->where('slug', '!=', 'bebidas');
+                    ->where('unit_id', $unitId)
+                    ->where('slug', '!=', 'bebidas');
             })
             ->firstOrFail();
 
@@ -220,8 +218,8 @@ class CatalogStructureController extends Controller
 
         abort_unless(
             $class->organization_id === $organizationId
-            && $class->unit_id === $unitId
-            && $class->slug !== 'bebidas',
+                && $class->unit_id === $unitId
+                && $class->slug !== 'bebidas',
             404,
         );
 

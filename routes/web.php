@@ -146,6 +146,14 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
     Route::prefix('adm')->as('adm.')->middleware(['role:adm|gerente|desenvolvedor'])->group(function () {
         Route::get('/catalogo/estrutura', [CatalogStructureController::class, 'index'])
             ->name('catalogo.estrutura.index');
+        Route::post('/catalogo/estrutura/classes', [CatalogStructureController::class, 'storeClass'])
+            ->name('catalogo.estrutura.classes.store');
+        Route::delete('/catalogo/estrutura/classes/{id}', [CatalogStructureController::class, 'destroyClass'])
+            ->name('catalogo.estrutura.classes.destroy');
+        Route::post('/catalogo/estrutura/subclasses', [CatalogStructureController::class, 'storeSubclass'])
+            ->name('catalogo.estrutura.subclasses.store');
+        Route::delete('/catalogo/estrutura/subclasses/{id}', [CatalogStructureController::class, 'destroySubclass'])
+            ->name('catalogo.estrutura.subclasses.destroy');
         Route::patch('/catalogo/estrutura/classes/order', [CatalogStructureController::class, 'reorderClasses'])
             ->middleware('role:gerente|desenvolvedor')
             ->name('catalogo.estrutura.classes.reorder');
@@ -160,14 +168,6 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
 
         Route::get('/produtos/bebidas/lookup', BeverageBarcodeLookupController::class)
             ->name('produtos.bebidas.lookup');
-        Route::post('/catalogo/estrutura/classes', [CatalogStructureController::class, 'storeClass'])
-            ->name('catalogo.estrutura.classes.store');
-        Route::delete('/catalogo/estrutura/classes/{id}', [CatalogStructureController::class, 'destroyClass'])
-            ->name('catalogo.estrutura.classes.destroy');
-        Route::post('/catalogo/estrutura/subclasses', [CatalogStructureController::class, 'storeSubclass'])
-            ->name('catalogo.estrutura.subclasses.store');
-        Route::delete('/catalogo/estrutura/subclasses/{id}', [CatalogStructureController::class, 'destroySubclass'])
-            ->name('catalogo.estrutura.subclasses.destroy');
 
         Route::post('/produtos', [AdminProductController::class, 'store']);
         Route::post('/produtos/create', [AdminProductController::class, 'store'])
