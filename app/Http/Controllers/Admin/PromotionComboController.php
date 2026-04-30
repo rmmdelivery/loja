@@ -1,0 +1,207 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Beverage;
+use App\Models\Product;
+use App\Models\PromotionCombo;
+use App\Support\Tenancy\TenantContext;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class PromotionComboController extends Controller
+{
+    public function index(TenantContext $tenantContext): View
+    {
+        $organizationId = $tenantContext->organizationId();
+        $unitId = $tenantContext->unitId();
+
+        $products = Product::query()
+            ->tenant($organizationId, $unitId)
+            ->where('active', true)
+            ->orderBy('name')
+            ->get();
+
+        $beverages = Beverage::query()
+            ->tenant($organizationId, $unitId)
+            ->where('active', true)
+            ->orderBy('brand')
+            ->orderBy('name')
+            ->get();
+
+        $combos = PromotionCombo::query()
+            ->tenant($organizationId, $unitId)
+            ->with([
+                'items.product',
+                'items.beverage',
+            ])
+            ->orderBy('sort_order')
+            ->orderByDesc('id')
+            ->get();
+
+        return view('adm.combos.index', compact(
+            'combos',
+            'products',
+            'beverages'
+        ));
+    }
+
+    public function store(Request $request, TenantContext $tenantContext): RedirectResponse
+    {
+        $data = $this->validatePayload($request);
+
+        $combo = PromotionCombo::query()->create([
+            'organization_id' => $tenantContext->organizationId(),
+            'unit_id' => $tenantContext->unitId(),
+            'name' => $data['name'],
+            'description' => $data['description'] ?? null,
+            'combo_price' => $data['combo_price'],
+            'combo_compare_price' => null,
+            'sort_order' => $data['sort_order'] ?? 0,
+            'active' => (bool) ($data['active'] ?? false),
+            'starts_at' => $data['starts_at'] ?? null,
+            'ends_at' => $data['ends_at'] ?? null,
+        ]);
+
+        $comparePrice = $this->syncItems($combo, $data, $tenantContext);
+        $combo->update(['combo_compare_price' => $comparePrice ?: null]);
+
+        return back()->with('success', 'Combo criado com sucesso.');
+    }
+
+    public function update(Request $request, TenantContext $tenantContext, PromotionCombo $combo): RedirectResponse
+    {
+        $this->authorizeTenantCombo($combo, $tenantContext);
+
+        $data = $this->validatePayload($request);
+
+        $combo->fill([
+            'name' => $data['name'],
+            'description' => $data['description'] ?? null,
+            'combo_price' => $data['combo_price'],
+            'sort_order' => $data['sort_order'] ?? 0,
+            'active' => (bool) ($data['active'] ?? false),
+            'starts_at' => $data['starts_at'] ?? null,
+            'ends_at' => $data['ends_at'] ?? null,
+        ]);
+        $combo->save();
+
+        $comparePrice = $this->syncItems($combo, $data, $tenantContext);
+        $combo->update(['combo_compare_price' => $comparePrice ?: null]);
+
+        return back()->with('success', 'Combo atualizado com sucesso.');
+    }
+
+    public function destroy(TenantContext $tenantContext, PromotionCombo $combo): RedirectResponse
+    {
+        $this->authorizeTenantCombo($combo, $tenantContext);
+
+        $combo->delete();
+
+        return back()->with('success', 'Combo removido com sucesso.');
+    }
+
+    private function validatePayload(Request $request): array
+    {
+        return $request->validate([
+            'name'         => ['required', 'string', 'max:140'],
+            'description'  => ['nullable', 'string', 'max:500'],
+            'combo_price'  => ['required', 'numeric', 'min:0'],
+            'sort_order'   => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'active'       => ['sometimes', 'boolean'],
+            'starts_at'    => ['nullable', 'date'],
+            'ends_at'      => ['nullable', 'date', 'after_or_equal:starts_at'],
+            'product_ids'   => ['nullable', 'array', 'max:30'],
+            'product_ids.*' => ['integer', 'min:1'],
+            'product_qtys'  => ['nullable', 'array'],
+            'product_qtys.*' => ['integer', 'min:1', 'max:99'],
+            'beverage_ids'   => ['nullable', 'array', 'max:30'],
+            'beverage_ids.*' => ['integer', 'min:1'],
+            'beverage_qtys'  => ['nullable', 'array'],
+            'beverage_qtys.*' => ['integer', 'min:1', 'max:99'],
+        ]);
+    }
+
+    /**
+     * Grava os itens do combo e retorna o preço de referência calculado (soma produto×qty + bebida×qty).
+     */
+    private function syncItems(PromotionCombo $combo, array $data, TenantContext $tenantContext): float
+    {
+        $organizationId = $tenantContext->organizationId();
+        $unitId         = $tenantContext->unitId();
+
+        $combo->items()->delete();
+
+        $sortOrder    = 0;
+        $comparePrice = 0.0;
+
+        foreach ($data['product_ids'] ?? [] as $productId) {
+            $productId = (int) $productId;
+            $product   = Product::query()
+                ->tenant($organizationId, $unitId)
+                ->where('active', true)
+                ->find($productId);
+
+            if (! $product) {
+                continue;
+            }
+
+            $qty = max(1, (int) ($data['product_qtys'][$productId] ?? 1));
+
+            $combo->items()->create([
+                'organization_id'    => $organizationId,
+                'unit_id'            => $unitId,
+                'item_type'          => 'product',
+                'product_id'         => $productId,
+                'beverage_id'        => null,
+                'product_price_slug' => null,
+                'quantity'           => $qty,
+                'sort_order'         => $sortOrder,
+            ]);
+
+            $comparePrice += (float) $product->price * $qty;
+            $sortOrder    += 10;
+        }
+
+        foreach ($data['beverage_ids'] ?? [] as $beverageId) {
+            $beverageId = (int) $beverageId;
+            $beverage   = Beverage::query()
+                ->tenant($organizationId, $unitId)
+                ->where('active', true)
+                ->find($beverageId);
+
+            if (! $beverage) {
+                continue;
+            }
+
+            $qty = max(1, (int) ($data['beverage_qtys'][$beverageId] ?? 1));
+
+            $combo->items()->create([
+                'organization_id'    => $organizationId,
+                'unit_id'            => $unitId,
+                'item_type'          => 'beverage',
+                'product_id'         => null,
+                'beverage_id'        => $beverageId,
+                'product_price_slug' => null,
+                'quantity'           => $qty,
+                'sort_order'         => $sortOrder,
+            ]);
+
+            $comparePrice += (float) $beverage->price * $qty;
+            $sortOrder    += 10;
+        }
+
+        return $comparePrice;
+    }
+
+    private function authorizeTenantCombo(PromotionCombo $combo, TenantContext $tenantContext): void
+    {
+        abort_unless(
+            $combo->organization_id === $tenantContext->organizationId()
+                && $combo->unit_id === $tenantContext->unitId(),
+            404
+        );
+    }
+}
