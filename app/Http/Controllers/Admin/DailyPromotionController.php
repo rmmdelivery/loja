@@ -18,21 +18,33 @@ class DailyPromotionController extends Controller
     public function edit(TenantContext $tenantContext): View
     {
         $today = now()->toDateString();
+        $organizationId = $tenantContext->organizationId();
+        $unitId = $tenantContext->unitId();
 
-        $promotion = DailyPromotion::query()->firstOrCreate(
-            [
-                'organization_id' => $tenantContext->organizationId(),
-                'unit_id' => $tenantContext->unitId(),
+        $promotion = DailyPromotion::query()
+            ->where('organization_id', $organizationId)
+            ->where('unit_id', $unitId)
+            ->latest('id')
+            ->first();
+
+        if (! $promotion) {
+            $promotion = DailyPromotion::query()->create([
+                'organization_id' => $organizationId,
+                'unit_id' => $unitId,
                 'promotion_date' => $today,
-            ],
-            [
                 'title' => 'Promocao do dia',
                 'description' => null,
                 'combo_price' => null,
                 'combo_compare_price' => null,
                 'active' => false,
-            ]
-        );
+            ]);
+        }
+
+        DailyPromotion::query()
+            ->where('organization_id', $organizationId)
+            ->where('unit_id', $unitId)
+            ->whereKeyNot($promotion->id)
+            ->delete();
 
         $products = Product::query()
             ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
@@ -150,20 +162,34 @@ class DailyPromotionController extends Controller
 
         $comboComparePrice = $referenceProductPrice + (float) $beverage->price;
 
-        $promotion = DailyPromotion::query()->updateOrCreate(
-            [
+        $promotion = DailyPromotion::query()
+            ->where('organization_id', $tenantContext->organizationId())
+            ->where('unit_id', $tenantContext->unitId())
+            ->latest('id')
+            ->first();
+
+        if (! $promotion) {
+            $promotion = new DailyPromotion([
                 'organization_id' => $tenantContext->organizationId(),
                 'unit_id' => $tenantContext->unitId(),
-                'promotion_date' => $today,
-            ],
-            [
-                'title' => $data['title'],
-                'description' => $data['description'] ?? null,
-                'combo_price' => $data['combo_price'] ?? null,
-                'combo_compare_price' => $comboComparePrice,
-                'active' => (bool) ($data['active'] ?? false),
-            ]
-        );
+            ]);
+        }
+
+        $promotion->fill([
+            'promotion_date' => $today,
+            'title' => $data['title'],
+            'description' => $data['description'] ?? null,
+            'combo_price' => $data['combo_price'] ?? null,
+            'combo_compare_price' => $comboComparePrice,
+            'active' => (bool) ($data['active'] ?? false),
+        ]);
+        $promotion->save();
+
+        DailyPromotion::query()
+            ->where('organization_id', $tenantContext->organizationId())
+            ->where('unit_id', $tenantContext->unitId())
+            ->whereKeyNot($promotion->id)
+            ->delete();
 
         $promotion->products()->sync([
             $product->id => [
