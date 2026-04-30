@@ -414,4 +414,9 @@ class WelcomePageService
     {
         return sprintf('welcome:tenant:%d:%d:v1', $organizationId, $unitId);
     }
+
+    public function forgetTenantCache(int $organizationId, int $unitId): void
+    {
+        Cache::forget($this->cacheKey($organizationId, $unitId));
+    }
 }
