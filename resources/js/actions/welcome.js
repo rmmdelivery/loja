@@ -417,6 +417,8 @@ export function initWelcomePage() {
       persistSharedCartState();
     }
 
+    syncPromoComboButtonsState();
+
     scheduleWelcomeSnapshot();
   }
 
@@ -480,6 +482,7 @@ export function initWelcomePage() {
     });
 
     syncCartCount();
+    syncPromoComboButtonsState();
   }
 
   function normalizeOption(option) {
@@ -747,6 +750,43 @@ export function initWelcomePage() {
     if (cartBar) {
       cartBar.classList.toggle('hidden', cart <= 0);
     }
+  }
+
+  function hasPromotionComboInCart() {
+    const cartItems = currentCartState && typeof currentCartState.items === 'object' && currentCartState.items !== null
+      ? Object.values(currentCartState.items)
+      : [];
+
+    return cartItems.some((item) => {
+      return String(item?.type || '') === 'promotion_combo' && Number(item?.qty || 0) > 0;
+    });
+  }
+
+  function renderPromoComboButtonState(button, hasComboInCart) {
+    if (!button) {
+      return;
+    }
+
+    button.classList.toggle('bg-orange-500', hasComboInCart);
+    button.classList.toggle('hover:bg-orange-400', hasComboInCart);
+    button.classList.toggle('shadow-orange-500/30', hasComboInCart);
+    button.classList.toggle('text-white', hasComboInCart);
+
+    button.classList.toggle('bg-yellow-400', !hasComboInCart);
+    button.classList.toggle('hover:bg-yellow-300', !hasComboInCart);
+    button.classList.toggle('shadow-yellow-500/30', !hasComboInCart);
+    button.classList.toggle('text-gray-900', !hasComboInCart);
+
+    button.setAttribute('aria-pressed', hasComboInCart ? 'true' : 'false');
+  }
+
+  function syncPromoComboButtonsState() {
+    const hasComboInCart = hasPromotionComboInCart();
+    const promoComboButtons = Array.from(root.querySelectorAll('[data-add-promo-combo]'));
+
+    promoComboButtons.forEach((button) => {
+      renderPromoComboButtonState(button, hasComboInCart);
+    });
   }
 
   function applyOptimisticCountDelta(delta) {
@@ -1388,4 +1428,5 @@ export function initWelcomePage() {
     scheduleWelcomeSnapshot(true);
   });
   applyFilters();
+  syncPromoComboButtonsState();
 }
