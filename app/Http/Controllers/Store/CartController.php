@@ -83,8 +83,8 @@ class CartController extends Controller
         $promotion = DailyPromotion::query()
             ->where('organization_id', $tenantContext->organizationId())
             ->where('unit_id', $tenantContext->unitId())
-            ->where('promotion_date', now()->toDateString())
             ->where('active', true)
+            ->forCurrentPeriod()
             ->with([
                 'products' => fn($q) => $q
                     ->tenant($tenantContext->organizationId(), $tenantContext->unitId())

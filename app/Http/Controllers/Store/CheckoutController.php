@@ -52,8 +52,8 @@ class CheckoutController extends Controller
         $promotion = DailyPromotion::query()
             ->where('organization_id', $this->tenantContext->organizationId())
             ->where('unit_id', $this->tenantContext->unitId())
-            ->where('promotion_date', now()->toDateString())
             ->where('active', true)
+            ->forCurrentPeriod()
             ->with([
                 'products' => fn($q) => $q
                     ->tenant($this->tenantContext->organizationId(), $this->tenantContext->unitId())
@@ -115,8 +115,8 @@ class CheckoutController extends Controller
         $promotion = DailyPromotion::query()
             ->where('organization_id', $this->tenantContext->organizationId())
             ->where('unit_id', $this->tenantContext->unitId())
-            ->where('promotion_date', now()->toDateString())
             ->where('active', true)
+            ->forCurrentPeriod()
             ->with([
                 'products' => fn($q) => $q
                     ->tenant($this->tenantContext->organizationId(), $this->tenantContext->unitId())
