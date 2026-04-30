@@ -10,6 +10,7 @@ use App\Models\Unit;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
 use DomainException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -441,7 +442,7 @@ class MercadoPagoService
         }
     }
 
-    private function sendCreatePaymentRequest(string $accessToken, array $payload, string $idempotencyKey)
+    private function sendCreatePaymentRequest(string $accessToken, array $payload, string $idempotencyKey): Response
     {
         return Http::withHeaders([
             'Authorization' => 'Bearer ' . $accessToken,
@@ -450,7 +451,7 @@ class MercadoPagoService
         ])->post($this->apiUrl . '/v1/payments', $payload);
     }
 
-    private function shouldRetryWithoutNotificationUrl($response): bool
+    private function shouldRetryWithoutNotificationUrl(Response $response): bool
     {
         $message = strtolower((string) ($response->json('message') ?? $response->body()));
 
