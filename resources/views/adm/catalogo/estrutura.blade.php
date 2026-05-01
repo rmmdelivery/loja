@@ -47,19 +47,6 @@
                             <label class="text-sm font-medium text-gray-700">Nome da classe</label>
                             <input name="name" type="text" class="mt-1 w-full rounded-md border-gray-300" placeholder="Ex.: Sobremesas" required>
                         </div>
-                        <div>
-                            <p class="text-sm font-medium text-gray-700">Usar classe</p>
-                            <div class="mt-2 flex items-center gap-4">
-                                <label class="inline-flex items-center gap-2 text-sm text-gray-700">
-                                    <input type="radio" name="use_class" value="1" class="border-gray-300" checked>
-                                    Usar
-                                </label>
-                                <label class="inline-flex items-center gap-2 text-sm text-gray-700">
-                                    <input type="radio" name="use_class" value="0" class="border-gray-300">
-                                    Nao usar
-                                </label>
-                            </div>
-                        </div>
                         <x-primary-button>Criar classe</x-primary-button>
                     </form>
                 </div>

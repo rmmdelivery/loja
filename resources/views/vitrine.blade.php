@@ -89,19 +89,26 @@
                     @endif
                 </div>
 
-                @if(data_get($promotion, 'combo_price'))
+                @php
+                    $heroComboPrice = (float) data_get($promotion, 'combo_price', 0);
+                    $heroComparePrice = (float) data_get($promotion, 'combo_compare_price', 0);
+                    $heroSavings = max(0, $heroComparePrice - $heroComboPrice);
+                    $showHeroCompare = $heroComparePrice > $heroComboPrice;
+                @endphp
+
+                @if($heroComboPrice > 0)
                     <div class="mt-4 flex flex-wrap items-baseline gap-3">
-                        @if(data_get($promotion, 'combo_compare_price'))
+                        @if($showHeroCompare)
                             <span class="text-base text-white/50 line-through">
-                                R$ {{ number_format((float) data_get($promotion, 'combo_compare_price'), 2, ',', '.') }}
+                                R$ {{ number_format($heroComparePrice, 2, ',', '.') }}
                             </span>
                             <span class="rounded-full bg-emerald-400/20 border border-emerald-400/40 px-2 py-0.5 text-xs font-bold text-emerald-300 uppercase">
-                                Economize R$ {{ number_format((float) data_get($promotion, 'combo_compare_price') - (float) data_get($promotion, 'combo_price'), 2, ',', '.') }}
+                                Economize R$ {{ number_format($heroSavings, 2, ',', '.') }}
                             </span>
                         @endif
                     </div>
                     <div class="mt-1 text-4xl sm:text-5xl font-extrabold tracking-tight">
-                        R$ {{ number_format((float) data_get($promotion, 'combo_price'), 2, ',', '.') }}
+                        R$ {{ number_format($heroComboPrice, 2, ',', '.') }}
                     </div>
                 @endif
 

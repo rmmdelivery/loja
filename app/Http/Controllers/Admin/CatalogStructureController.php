@@ -58,7 +58,7 @@ class CatalogStructureController extends Controller
                         ->where('slug', Str::slug((string) $request->input('name')));
                 }),
             ],
-            'use_class' => ['required', 'boolean'],
+            'use_class' => ['nullable', 'boolean'],
         ]);
 
         CatalogClass::query()->create([
@@ -70,7 +70,7 @@ class CatalogStructureController extends Controller
                 ->tenant($organizationId, $unitId)
                 ->max('sort_order')) + 10,
             'is_system' => false,
-            'active' => (bool) $data['use_class'],
+            'active' => (bool) ($data['use_class'] ?? true),
         ]);
 
         return back()->with('success', 'Classe criada com sucesso.');
