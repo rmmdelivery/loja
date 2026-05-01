@@ -502,10 +502,8 @@
                     const offsetX = (TARGET_SIZE - newWidth) / 2;
                     const offsetY = (TARGET_SIZE - newHeight) / 2;
 
-                    const outputType = ['image/png', 'image/webp'].includes(file.type)
-                        ? 'image/webp'
-                        : 'image/jpeg';
-                    const outputExtension = outputType === 'image/webp' ? 'webp' : 'jpg';
+                    const outputType = 'image/webp';
+                    const outputExtension = 'webp';
                     const outputName = file.name.replace(/\.[^.]+$/, '') + '.' + outputExtension;
 
                     // Desenha a imagem redimensionada e centralizada
@@ -523,7 +521,7 @@
                             }
                         },
                         outputType,
-                        outputType === 'image/webp' ? 0.8 : QUALITY
+                        QUALITY
                     );
                 };
                 img.onerror = () => {
