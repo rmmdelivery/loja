@@ -1,119 +1,152 @@
 <script>
-    document.addEventListener('DOMContentLoaded', () => {
-        document.querySelectorAll('[data-combo-form]').forEach((form) => {
-            const compareField   = form.querySelector('[data-combo-compare-price]');
-            const descInput      = form.querySelector('[data-combo-description-input]');
-            const descDisplay    = form.querySelector('[data-combo-description-display]');
+document.addEventListener('DOMContentLoaded', () => {
 
-            const formatCurrency = (value) => Number(value || 0).toLocaleString('pt-BR', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-            });
+    document.querySelectorAll('[data-combo-form]').forEach((form) => {
 
-            const collectSelectedItems = () => {
-                const items = [];
+        const compareField = form.querySelector('[data-combo-compare-price]');
+        const descInput    = form.querySelector('[data-combo-description-input]');
+        const descDisplay  = form.querySelector('[data-combo-description-display]');
 
-                form.querySelectorAll('[data-combo-product]:checked, [data-combo-beverage]:checked').forEach((checkbox) => {
+        // ================================
+        // FORMATAR MOEDA
+        // ================================
+        const formatCurrency = (value) => Number(value || 0).toLocaleString('pt-BR', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        });
+
+        // ================================
+        // NORMALIZAR NOME
+        // ================================
+        const normalizeName = (name) => {
+            let clean = name
+                .replace(/\s+/g, ' ')
+                .replace(/coca[\s-]?cola/gi, 'Coca-Cola')
+                .trim();
+
+            // Remove duplicações simples (ex: "Coca-Cola Coca-Cola")
+            clean = clean.replace(/\b(\w+)(\s+\1\b)+/gi, '$1');
+
+            return clean;
+        };
+
+        // ================================
+        // CAPITALIZAR TEXTO
+        // ================================
+        const capitalize = (text) => {
+            return text
+                .toLowerCase()
+                .replace(/\b\w/g, (l) => l.toUpperCase());
+        };
+
+        // ================================
+        // COLETAR ITENS SELECIONADOS
+        // ================================
+        const collectSelectedItems = () => {
+            const items = [];
+
+            form.querySelectorAll('[data-combo-product]:checked, [data-combo-beverage]:checked')
+                .forEach((checkbox) => {
+
                     const name     = (checkbox.dataset.name || '').trim();
                     const qtyInput = form.querySelector(`[data-combo-qty="${checkbox.dataset.id}"]`);
                     const qty      = Math.max(1, qtyInput ? parseInt(qtyInput.value || '1', 10) : 1);
                     const price    = parseFloat(checkbox.dataset.price || '0');
                     const type     = checkbox.hasAttribute('data-combo-product') ? 'product' : 'beverage';
 
-                    if (name === '') {
-                        return;
-                    }
+                    if (!name) return;
 
                     items.push({ name, qty, price, type });
                 });
 
-                return items;
-            };
+            return items;
+        };
 
-            const formatItemList = (items, maxItems = 4) => {
-                if (!items.length) {
-                    return '';
-                }
+        // ================================
+        // FORMATAR LISTA (LIMITADA)
+        // ================================
+        const formatList = (list, limit = 3) => {
+            if (!list.length) return '';
 
-                const listed = items.slice(0, maxItems).map((item) => {
-                    return item.qty > 1 ? `${item.qty}x ${item.name}` : item.name;
-                });
+            const sliced = list.slice(0, limit);
 
-                if (items.length > maxItems) {
-                    listed.push('mais itens');
-                }
+            let text = sliced.map((item) => {
+                const name = capitalize(normalizeName(item.name));
+                return item.qty > 1 ? `${item.qty}x ${name}` : name;
+            }).join(', ');
 
-                return listed.join(' + ');
-            };
+            if (list.length > limit) {
+                text += ', mais itens';
+            }
 
-            const buildDescription = () => {
-                const items = collectSelectedItems();
+            return text;
+        };
 
-                if (!items.length) {
-                    return '';
-                }
+        // ================================
+        // GERAR DESCRIÇÃO
+        // ================================
+        const buildDescription = () => {
+            const items = collectSelectedItems();
 
-                const products = items.filter((item) => item.type === 'product');
-                const beverages = items.filter((item) => item.type === 'beverage');
-                const totalQty = items.reduce((acc, item) => acc + item.qty, 0);
+            if (!items.length) return '';
 
-                const productText = formatItemList(products);
-                const beverageText = formatItemList(beverages);
+            const products  = items.filter(i => i.type === 'product');
+            const beverages = items.filter(i => i.type === 'beverage');
 
-                let composition = '';
+            const productText  = formatList(products);
+            const beverageText = formatList(beverages);
 
-                if (productText && beverageText) {
-                    composition = `${productText} + ${beverageText}`;
-                } else if (productText) {
-                    composition = productText;
-                } else {
-                    composition = beverageText;
-                }
+            let composition = '';
 
-                const moodPool = [
-                    'peca agora e economize no combo',
-                    'aproveite hoje: combo campeao de pedidos',
-                    'mais sabor pagando menos, por tempo limitado',
-                    'oferta forte para fechar seu pedido agora',
-                ];
+            if (productText && beverageText) {
+                composition = `${productText} + ${beverageText}`;
+            } else if (productText) {
+                composition = productText;
+            } else {
+                composition = beverageText;
+            }
 
-                const mood = moodPool[totalQty % moodPool.length];
+            return `Inclui: ${composition}`;
+        };
 
-                if (products.length && beverages.length) {
-                    return `Combo completo: ${composition}. ${mood}.`;
-                }
+        // ================================
+        // ATUALIZAR TUDO
+        // ================================
+        const updateAll = () => {
 
-                if (products.length) {
-                    return `Combo de produtos: ${composition}. ${mood}.`;
-                }
+            // DESCRIÇÃO
+            const desc = buildDescription();
 
-                return `Combo de bebidas: ${composition}. ${mood}.`;
-            };
+            if (descInput)   descInput.value = desc;
+            if (descDisplay) descDisplay.textContent = desc || 'Selecione produtos e bebidas abaixo';
 
-            const updateAll = () => {
-                // Descricao auto-gerada
-                const desc = buildDescription();
-                if (descInput)   descInput.value       = desc;
-                if (descDisplay) descDisplay.textContent = desc || 'Selecione produtos e bebidas abaixo';
+            // PREÇO
+            if (!compareField) return;
 
-                // Preco de referencia
-                if (!compareField) return;
-                let total = 0;
-                collectSelectedItems().forEach((item) => {
-                    total += item.price * item.qty;
-                });
-                compareField.value = total > 0 ? formatCurrency(total) : '';
-            };
+            let total = 0;
 
-            // Checkbox: mostrar/ocultar campo qty
-            form.querySelectorAll('[data-combo-product], [data-combo-beverage]').forEach((checkbox) => {
+            collectSelectedItems().forEach((item) => {
+                total += item.price * item.qty;
+            });
+
+            compareField.value = total > 0 ? formatCurrency(total) : '';
+        };
+
+        // ================================
+        // EVENTOS
+        // ================================
+        form.querySelectorAll('[data-combo-product], [data-combo-beverage]')
+            .forEach((checkbox) => {
+
                 const qtyInput = form.querySelector(`[data-combo-qty="${checkbox.dataset.id}"]`);
 
                 checkbox.addEventListener('change', () => {
+
                     if (qtyInput) {
                         qtyInput.classList.toggle('hidden', !checkbox.checked);
                         if (!checkbox.checked) qtyInput.value = '1';
                     }
+
                     updateAll();
                 });
 
@@ -122,7 +155,10 @@
                 }
             });
 
-            updateAll();
-        });
+        // INIT
+        updateAll();
+
     });
+
+});
 </script>
