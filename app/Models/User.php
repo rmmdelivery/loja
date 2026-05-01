@@ -25,6 +25,8 @@ class User extends Authenticatable
         'email',
         'cpf_cnpj',
         'password',
+        'active',
+        'deactivated_at',
         'must_change_password',
         'role',
         'organization_id',
@@ -35,6 +37,8 @@ class User extends Authenticatable
 
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'active' => 'boolean',
+        'deactivated_at' => 'datetime',
         'must_change_password' => 'boolean',
     ];
 

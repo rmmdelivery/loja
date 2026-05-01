@@ -17,6 +17,8 @@ class Organization extends Model
         'name',
         'slug',
         'active',
+        'deactivated_at',
+        'slug_released_at',
         'performed_by_user_id',
         'mercado_pago_receiving_mode',
         'mercado_pago_access_token',
@@ -27,6 +29,8 @@ class Organization extends Model
 
     protected $casts = [
         'active' => 'boolean',
+        'deactivated_at' => 'datetime',
+        'slug_released_at' => 'datetime',
         'mercado_pago_connected_at' => 'datetime',
         'saas_commission_percentage' => 'float',
     ];
@@ -68,7 +72,7 @@ class Organization extends Model
     public function hasRegisteredBranches(): bool
     {
         if ($this->relationLoaded('units')) {
-            return $this->units->contains(fn (Unit $unit): bool => ! $unit->is_headquarters);
+            return $this->units->contains(fn(Unit $unit): bool => ! $unit->is_headquarters);
         }
 
         return $this->units()->where('is_headquarters', false)->exists();
@@ -111,8 +115,8 @@ class Organization extends Model
     protected function mercadoPagoAccessToken(): Attribute
     {
         return Attribute::make(
-            get: fn ($value) => $this->decryptSensitiveValue($value),
-            set: fn ($value) => filled($value) ? Crypt::encryptString((string) $value) : null,
+            get: fn($value) => $this->decryptSensitiveValue($value),
+            set: fn($value) => filled($value) ? Crypt::encryptString((string) $value) : null,
         );
     }
 

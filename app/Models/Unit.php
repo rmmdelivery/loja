@@ -16,6 +16,8 @@ class Unit extends Model
         'slug',
         'is_headquarters',
         'active',
+        'deactivated_at',
+        'slug_released_at',
         'performed_by_user_id',
         'mercado_pago_access_token',
         'mercado_pago_user_id',
@@ -25,6 +27,8 @@ class Unit extends Model
     protected $casts = [
         'is_headquarters' => 'boolean',
         'active' => 'boolean',
+        'deactivated_at' => 'datetime',
+        'slug_released_at' => 'datetime',
         'mercado_pago_connected_at' => 'datetime',
     ];
 
@@ -71,8 +75,8 @@ class Unit extends Model
     protected function mercadoPagoAccessToken(): Attribute
     {
         return Attribute::make(
-            get: fn ($value) => $this->decryptSensitiveValue($value),
-            set: fn ($value) => filled($value) ? Crypt::encryptString((string) $value) : null,
+            get: fn($value) => $this->decryptSensitiveValue($value),
+            set: fn($value) => filled($value) ? Crypt::encryptString((string) $value) : null,
         );
     }
 
