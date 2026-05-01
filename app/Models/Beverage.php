@@ -63,9 +63,9 @@ class Beverage extends Model
         if ($this->volume_ml >= 1000) {
             $liters = $this->volume_ml / 1000;
             $formatted = rtrim(rtrim(number_format($liters, 3, ',', ''), '0'), ',');
-            return $formatted . ' L';
+            return $formatted . 'L';
         }
-        return $this->volume_ml . ' ml';
+        return $this->volume_ml . 'ml';
     }
 
     public function getCoverUrlAttribute(): string

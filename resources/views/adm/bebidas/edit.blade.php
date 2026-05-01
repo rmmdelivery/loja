@@ -52,6 +52,9 @@
                                     class="mt-1 block w-full"
                                     placeholder="Ex.: Coca-Cola"
                                     required
+                                    autocorrect="off"
+                                    autocapitalize="off"
+                                    spellcheck="false"
                                     :value="old('brand', $bebida->brand)"
                                 />
                                 <x-input-error :messages="$errors->get('brand')" class="mt-2" />
@@ -66,6 +69,9 @@
                                     class="mt-1 block w-full"
                                     placeholder="Ex.: Fanta Laranja"
                                     required
+                                    autocorrect="off"
+                                    autocapitalize="off"
+                                    spellcheck="false"
                                     :value="old('name', $bebida->name)"
                                 />
                                 <x-input-error :messages="$errors->get('name')" class="mt-2" />
@@ -280,35 +286,35 @@
         ],
         garrafa: [
             { value: 600, unit: 'ml', label: '600 ml' },
-            { value: 1, unit: 'l', label: '1 L' },
-            { value: 1.5, unit: 'l', label: '1.5 L' },
-            { value: 2, unit: 'l', label: '2 L' },
+            { value: 1, unit: 'l', label: '1L' },
+            { value: 1.5, unit: 'l', label: '1.5L' },
+            { value: 2, unit: 'l', label: '2L' },
         ],
         pet: [
-            { value: 1, unit: 'l', label: '1 L' },
-            { value: 1.5, unit: 'l', label: '1.5 L' },
-            { value: 2, unit: 'l', label: '2 L' },
-            { value: 3, unit: 'l', label: '3 L' },
+            { value: 1, unit: 'l', label: '1L' },
+            { value: 1.5, unit: 'l', label: '1.5L' },
+            { value: 2, unit: 'l', label: '2L' },
+            { value: 3, unit: 'l', label: '3L' },
         ],
         vidro: [
             { value: 200, unit: 'ml', label: '200 ml' },
             { value: 290, unit: 'ml', label: '290 ml' },
             { value: 600, unit: 'ml', label: '600 ml' },
-            { value: 1, unit: 'l', label: '1 L' },
+            { value: 1, unit: 'l', label: '1L' },
         ],
         outro: [
             { value: 350, unit: 'ml', label: '350 ml' },
             { value: 600, unit: 'ml', label: '600 ml' },
-            { value: 1, unit: 'l', label: '1 L' },
-            { value: 1.5, unit: 'l', label: '1.5 L' },
-            { value: 2, unit: 'l', label: '2 L' },
+            { value: 1, unit: 'l', label: '1L' },
+            { value: 1.5, unit: 'l', label: '1.5L' },
+            { value: 2, unit: 'l', label: '2L' },
         ],
         '': [
             { value: 350, unit: 'ml', label: '350 ml' },
             { value: 600, unit: 'ml', label: '600 ml' },
-            { value: 1, unit: 'l', label: '1 L' },
-            { value: 1.5, unit: 'l', label: '1.5 L' },
-            { value: 2, unit: 'l', label: '2 L' },
+            { value: 1, unit: 'l', label: '1L' },
+            { value: 1.5, unit: 'l', label: '1.5L' },
+            { value: 2, unit: 'l', label: '2L' },
         ],
     };
 
