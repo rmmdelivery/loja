@@ -153,6 +153,8 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
             ->name('catalogo.estrutura.index');
         Route::post('/catalogo/estrutura/classes', [CatalogStructureController::class, 'storeClass'])
             ->name('catalogo.estrutura.classes.store');
+        Route::patch('/catalogo/estrutura/classes/{id}/usage', [CatalogStructureController::class, 'updateClassUsage'])
+            ->name('catalogo.estrutura.classes.usage');
         Route::delete('/catalogo/estrutura/classes/{id}', [CatalogStructureController::class, 'destroyClass'])
             ->name('catalogo.estrutura.classes.destroy');
         Route::post('/catalogo/estrutura/subclasses', [CatalogStructureController::class, 'storeSubclass'])
