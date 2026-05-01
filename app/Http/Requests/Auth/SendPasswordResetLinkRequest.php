@@ -14,7 +14,17 @@ class SendPasswordResetLinkRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'email'],
+            'identifier' => ['nullable', 'string', 'max:255'],
+            'email' => ['nullable', 'string', 'max:255'],
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $identifier = trim((string) ($this->input('identifier') ?? $this->input('email') ?? ''));
+
+        $this->merge([
+            'identifier' => $identifier,
+        ]);
     }
 }

@@ -738,6 +738,15 @@ Começar sem pagar nada
 © {{ date('Y') }} Todos os direitos reservados.
 </p>
 
+@if (Route::has('password.request'))
+<a
+href="{{ route('password.request') }}"
+class="font-semibold text-red-600 hover:text-red-700 underline"
+>
+Recuperar conta (e-mail ou CPF)
+</a>
+@endif
+
 </div>
 </footer>
 

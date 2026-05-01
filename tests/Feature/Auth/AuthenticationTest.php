@@ -65,6 +65,39 @@ test('users can not authenticate with invalid password', function () {
     $this->assertGuest();
 });
 
+test('inactive users can not authenticate using email', function () {
+    /** @var \Tests\TestCase $this */
+    $user = User::factory()->create([
+        'active' => false,
+        'deactivated_at' => now()->subDay(),
+    ]);
+
+    $response = $this->post('/login', [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
+
+    $this->assertGuest();
+    $response->assertSessionHasErrors('email');
+});
+
+test('inactive users can not authenticate using cpf', function () {
+    /** @var \Tests\TestCase $this */
+    $user = User::factory()->create([
+        'cpf_cnpj' => '52998224725',
+        'active' => false,
+        'deactivated_at' => now()->subDay(),
+    ]);
+
+    $response = $this->post('/login', [
+        'email' => '529.982.247-25',
+        'password' => 'password',
+    ]);
+
+    $this->assertGuest();
+    $response->assertSessionHasErrors('email');
+});
+
 test('users can logout', function () {
     /** @var \Tests\TestCase $this */
     $org = Organization::create([
@@ -174,6 +207,41 @@ test('users can not authenticate in a different tenant host', function () {
             'email' => $user->email,
             'password' => 'password',
         ]);
+
+    $this->assertGuest();
+    $response->assertSessionHasErrors('email');
+});
+
+test('inactive tenant users can not authenticate within tenant host', function () {
+    /** @var \Tests\TestCase $this */
+    $org = Organization::create([
+        'name' => 'Pizza Inativa',
+        'slug' => 'pizza-inativa',
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $unit = Unit::create([
+        'organization_id' => $org->id,
+        'name' => 'Matriz',
+        'slug' => 'pizza-inativa',
+        'is_headquarters' => true,
+        'active' => true,
+        'performed_by_user_id' => null,
+    ]);
+
+    $user = User::factory()->create([
+        'email' => 'tenant-inativo@example.com',
+        'organization_id' => $org->id,
+        'unit_id' => $unit->id,
+        'active' => false,
+        'deactivated_at' => now()->subDays(2),
+    ]);
+
+    $response = $this->post('http://pizza-inativa.ebdsystems.lvh.me:8000/login', [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
 
     $this->assertGuest();
     $response->assertSessionHasErrors('email');

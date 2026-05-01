@@ -14,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
         $middleware->web(prepend: [
             \App\Http\Middleware\ConfigureTenantSession::class,
+            \App\Http\Middleware\ShowInactiveTenantNotice::class,
         ]);
 
         $middleware->alias([

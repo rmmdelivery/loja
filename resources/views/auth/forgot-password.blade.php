@@ -1,6 +1,6 @@
 <x-guest-layout>
     <div class="mb-4 text-sm text-gray-600">
-        {{ __('Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.') }}
+        Informe seu email ou CPF. Se a conta estiver inativa, ela sera recuperada e enviaremos um email para voce recadastrar a senha.
     </div>
 
     <!-- Session Status -->
@@ -9,16 +9,16 @@
     <form method="POST" action="{{ route('password.email') }}" class="form-mobile">
         @csrf
 
-        <!-- Email Address -->
+        <!-- Email ou CPF -->
         <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
+            <x-input-label for="identifier" value="Email ou CPF" />
+            <x-text-input id="identifier" class="block mt-1 w-full" type="text" name="identifier" :value="old('identifier', old('email'))" required autofocus />
+            <x-input-error :messages="$errors->get('identifier')" class="mt-2" />
         </div>
 
         <div class="form-actions mt-4 sm:justify-end">
             <x-primary-button>
-                {{ __('Email Password Reset Link') }}
+                Enviar link para recadastrar senha
             </x-primary-button>
         </div>
     </form>

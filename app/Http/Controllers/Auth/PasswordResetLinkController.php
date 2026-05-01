@@ -4,7 +4,13 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\SendPasswordResetLinkRequest;
+use App\Models\Organization;
+use App\Models\Unit;
+use App\Models\User;
+use App\Rules\CpfCnpj;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\View\View;
 
@@ -26,17 +32,100 @@ class PasswordResetLinkController extends Controller
     public function store(SendPasswordResetLinkRequest $request): RedirectResponse
     {
         $data = $request->validated();
+        $identifier = trim((string) ($data['identifier'] ?? ''));
 
-        // We will send the password reset link to this user. Once we have attempted
-        // to send the link, we will examine the response then see the message we
-        // need to show to the user. Finally, we'll send out a proper response.
-        $status = Password::sendResetLink(
-            ['email' => $data['email']]
-        );
+        if ($identifier === '') {
+            return back()->withErrors(['identifier' => 'Informe email ou CPF para recuperar a conta.']);
+        }
 
-        return $status == Password::RESET_LINK_SENT
-                    ? back()->with('status', __($status))
-                    : back()->withInput(['email' => $data['email']])
-                        ->withErrors(['email' => __($status)]);
+        $user = $this->resolveUserByIdentifier($identifier);
+
+        if (! $user) {
+            return back()
+                ->withInput(['identifier' => $identifier])
+                ->withErrors(['identifier' => __((string) Password::INVALID_USER)]);
+        }
+
+        $wasInactive = isset($user->active) && ! (bool) $user->active;
+
+        try {
+            $status = Password::sendResetLink(
+                ['email' => (string) $user->email]
+            );
+        } catch (\Throwable $exception) {
+            Log::warning('Failed to send password reset email', [
+                'user_id' => $user->id,
+                'identifier' => $identifier,
+                'exception' => $exception->getMessage(),
+            ]);
+
+            return back()
+                ->withInput(['identifier' => $identifier])
+                ->withErrors(['identifier' => 'Nao foi possivel enviar o e-mail de recuperacao agora. Verifique a configuracao de e-mail e tente novamente.']);
+        }
+
+        if ($status !== Password::RESET_LINK_SENT) {
+            return back()
+                ->withInput(['identifier' => $identifier])
+                ->withErrors(['identifier' => __($status)]);
+        }
+
+        if ($wasInactive) {
+            $this->reactivateAccountForRecovery($user);
+            $user->refresh();
+        }
+
+        $message = $wasInactive
+            ? 'Conta recuperada com sucesso. Enviamos um e-mail para recadastrar sua senha.'
+            : __($status);
+
+        return back()->with('status', $message);
+    }
+
+    private function resolveUserByIdentifier(string $identifier): ?User
+    {
+        if (filter_var($identifier, FILTER_VALIDATE_EMAIL)) {
+            return User::query()->where('email', strtolower($identifier))->first();
+        }
+
+        $digits = preg_replace('/\D+/', '', $identifier) ?? '';
+
+        if ($digits !== '' && CpfCnpj::isValidCpfOrCnpj($digits)) {
+            return User::query()->where('cpf_cnpj', $digits)->first();
+        }
+
+        return null;
+    }
+
+    private function reactivateAccountForRecovery(User $user): void
+    {
+        DB::transaction(function () use ($user): void {
+            $user->forceFill([
+                'active' => true,
+                'deactivated_at' => null,
+            ])->save();
+
+            if (! $user->organization_id) {
+                return;
+            }
+
+            if (! $user->hasRole([User::ROLE_GERENTE, User::ROLE_ADM, User::ROLE_DESENVOLVEDOR])) {
+                return;
+            }
+
+            Organization::query()
+                ->whereKey((int) $user->organization_id)
+                ->update([
+                    'active' => true,
+                    'deactivated_at' => null,
+                ]);
+
+            Unit::query()
+                ->where('organization_id', (int) $user->organization_id)
+                ->update([
+                    'active' => true,
+                    'deactivated_at' => null,
+                ]);
+        });
     }
 }

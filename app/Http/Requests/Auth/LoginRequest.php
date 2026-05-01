@@ -69,6 +69,14 @@ class LoginRequest extends FormRequest
                 ]);
             }
 
+            if (isset($tenantUser->active) && ! (bool) $tenantUser->active) {
+                RateLimiter::hit($this->throttleKey());
+
+                throw ValidationException::withMessages([
+                    'email' => 'Sua conta esta inativa. Use "Esqueci minha senha" para recuperar por email ou CPF.',
+                ]);
+            }
+
             $canCrossUnit = in_array($tenantUser->role, [User::ROLE_GERENTE, User::ROLE_ADM, User::ROLE_DESENVOLVEDOR], true);
             $sameUnit = (int) $tenantUser->unit_id === (int) $tenantCredentials['unit_id'];
 
@@ -100,6 +108,14 @@ class LoginRequest extends FormRequest
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
+            ]);
+        }
+
+        if (isset($user->active) && ! (bool) $user->active) {
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => 'Sua conta esta inativa. Use "Esqueci minha senha" para recuperar por email ou CPF.',
             ]);
         }
 
