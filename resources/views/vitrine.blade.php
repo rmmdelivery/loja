@@ -32,7 +32,7 @@
                 </div>
 
                 <h1 class="mt-3 flex flex-wrap items-end gap-2 text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight tracking-tight">
-                    <span>{{ data_get($promoProduct, 'name', 'Pizza especial do dia') }}</span>
+                    <span>O combo que resolve sua fome agora 🍔</span>
                 </h1>
 
                 <p class="mt-2 max-w-md text-base sm:text-lg text-white/80 leading-relaxed">
