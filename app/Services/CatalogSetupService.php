@@ -19,19 +19,21 @@ class CatalogSetupService
         ];
 
         foreach ($defaults as $default) {
-            CatalogClass::query()->updateOrCreate(
-                [
-                    'organization_id' => $organizationId,
-                    'unit_id' => $unitId,
-                    'slug' => $default['slug'],
-                ],
-                [
-                    'name' => $default['name'],
-                    'sort_order' => $default['sort_order'],
-                    'is_system' => true,
-                    'active' => true,
-                ]
-            );
+            $class = CatalogClass::query()->firstOrNew([
+                'organization_id' => $organizationId,
+                'unit_id' => $unitId,
+                'slug' => $default['slug'],
+            ]);
+
+            $class->name = $default['name'];
+            $class->sort_order = $default['sort_order'];
+            $class->is_system = true;
+
+            if (! $class->exists) {
+                $class->active = true;
+            }
+
+            $class->save();
         }
 
         $pizzaClass = CatalogClass::query()

@@ -47,6 +47,19 @@
                             <label class="text-sm font-medium text-gray-700">Nome da classe</label>
                             <input name="name" type="text" class="mt-1 w-full rounded-md border-gray-300" placeholder="Ex.: Sobremesas" required>
                         </div>
+                        <div>
+                            <p class="text-sm font-medium text-gray-700">Usar classe</p>
+                            <div class="mt-2 flex items-center gap-4">
+                                <label class="inline-flex items-center gap-2 text-sm text-gray-700">
+                                    <input type="radio" name="use_class" value="1" class="border-gray-300" checked>
+                                    Usar
+                                </label>
+                                <label class="inline-flex items-center gap-2 text-sm text-gray-700">
+                                    <input type="radio" name="use_class" value="0" class="border-gray-300">
+                                    Nao usar
+                                </label>
+                            </div>
+                        </div>
                         <x-primary-button>Criar classe</x-primary-button>
                     </form>
                 </div>
@@ -125,6 +138,37 @@
                                         </button>
                                     </form>
                                     @endif
+                                @endif
+
+                                @if ($canManageCatalog)
+                                    <form method="POST"
+                                          action="{{ route('adm.catalogo.estrutura.classes.usage', $class->id) }}"
+                                          class="ml-auto flex items-center gap-3 rounded-md border border-gray-200 px-3 py-1.5">
+                                        @csrf
+                                        @method('PATCH')
+                                        <label class="inline-flex items-center gap-1 text-xs text-gray-700">
+                                            <input
+                                                type="radio"
+                                                name="use_class"
+                                                value="1"
+                                                class="border-gray-300"
+                                                @checked($class->active)
+                                                onchange="this.form.submit()"
+                                            >
+                                            Usar
+                                        </label>
+                                        <label class="inline-flex items-center gap-1 text-xs text-gray-700">
+                                            <input
+                                                type="radio"
+                                                name="use_class"
+                                                value="0"
+                                                class="border-gray-300"
+                                                @checked(! $class->active)
+                                                onchange="this.form.submit()"
+                                            >
+                                            Nao usar
+                                        </label>
+                                    </form>
                                 @endif
                             </div>
 

@@ -58,6 +58,7 @@ class CatalogStructureController extends Controller
                         ->where('slug', Str::slug((string) $request->input('name')));
                 }),
             ],
+            'use_class' => ['required', 'boolean'],
         ]);
 
         CatalogClass::query()->create([
@@ -69,10 +70,32 @@ class CatalogStructureController extends Controller
                 ->tenant($organizationId, $unitId)
                 ->max('sort_order')) + 10,
             'is_system' => false,
-            'active' => true,
+            'active' => (bool) $data['use_class'],
         ]);
 
         return back()->with('success', 'Classe criada com sucesso.');
+    }
+
+    public function updateClassUsage(int $id, Request $request, TenantContext $tenantContext): RedirectResponse
+    {
+        $organizationId = $tenantContext->organizationId();
+        $unitId = $tenantContext->unitId();
+
+        $data = $request->validate([
+            'use_class' => ['required', 'boolean'],
+        ]);
+
+        $class = CatalogClass::query()
+            ->tenant($organizationId, $unitId)
+            ->where('id', $id)
+            ->where('slug', '!=', 'bebidas')
+            ->firstOrFail();
+
+        $class->update([
+            'active' => (bool) $data['use_class'],
+        ]);
+
+        return back()->with('success', 'Uso da classe atualizado com sucesso.');
     }
 
     public function storeSubclass(Request $request, TenantContext $tenantContext): RedirectResponse
