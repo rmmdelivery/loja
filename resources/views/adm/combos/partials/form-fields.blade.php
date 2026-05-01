@@ -15,8 +15,18 @@
 
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
     <div>
-        <x-input-label value="Nome do combo" />
-        <x-text-input name="name" class="mt-1 block w-full" :value="old('name', $combo?->name)" required />
+        <x-input-label value="Nome do combo (gerado automaticamente)" />
+        <input
+            type="hidden"
+            name="name"
+            data-combo-name-input
+            value="{{ old('name', $combo?->name) }}"
+            required
+        >
+        <div
+            class="mt-1 block w-full rounded-md border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700 min-h-[2.5rem]"
+            data-combo-name-display
+        >{{ old('name', $combo?->name) ?: 'Selecione os itens para gerar o nome' }}</div>
         <x-input-error :messages="$errors->get('name')" class="mt-2" />
     </div>
 
@@ -87,7 +97,7 @@
     {{-- Card produtos --}}
     <div>
         <h3 class="font-semibold text-gray-800">Produtos no combo</h3>
-        <p class="text-xs text-gray-500 mb-2">Marque e informe a quantidade de cada produto.</p>
+        <p class="text-xs text-gray-500 mb-2">Mínimo 2, máximo 3 produtos. <span class="font-medium" data-product-counter></span></p>
         <x-input-error :messages="$errors->get('product_ids')" class="mb-2" />
         <div class="max-h-96 overflow-auto rounded-lg border p-2 space-y-2">
             @forelse($products as $p)
@@ -129,13 +139,15 @@
     {{-- Card bebidas --}}
     <div>
         <h3 class="font-semibold text-gray-800">Bebidas no combo</h3>
-        <p class="text-xs text-gray-500 mb-2">Marque e informe a quantidade de cada bebida.</p>
+        <p class="text-xs text-gray-500 mb-2">Mínimo 0, máximo 2 bebidas. <span class="font-medium" data-beverage-counter></span></p>
         <x-input-error :messages="$errors->get('beverage_ids')" class="mb-2" />
         <div class="max-h-96 overflow-auto rounded-lg border p-2 space-y-2">
             @forelse($beverages as $b)
                 @php
                     $checked = $oldBeverageIds->contains((string) $b->id);
                     $qty = (int) ($oldBeverageQtys[(string) $b->id] ?? 1);
+                    $beverageVolume = trim((string) ($b->volume_label ?: ($b->volume_ml ? $b->volume_ml . 'ml' : '')));
+                    $beverageDisplayName = trim((string) $b->name . ($beverageVolume !== '' ? ' ' . $beverageVolume : ''));
                 @endphp
                 <label class="flex items-center gap-2 rounded border border-gray-200 p-2 cursor-pointer">
                     <input
@@ -146,11 +158,11 @@
                         data-combo-beverage
                         data-price="{{ number_format((float) $b->price, 2, '.', '') }}"
                         data-id="{{ $b->id }}"
-                        data-name="{{ trim($b->brand . ' ' . $b->name) }}"
+                        data-name="{{ $beverageDisplayName }}"
                         @checked($checked)
                     >
                     <img src="{{ $b->cover_url }}" alt="" class="h-10 w-10 rounded object-cover border shrink-0">
-                    <span class="text-sm text-gray-700 flex-1 min-w-0 truncate">{{ trim($b->brand . ' ' . $b->name) }} — R$ {{ number_format($b->price, 2, ',', '.') }}</span>
+                    <span class="text-sm text-gray-700 flex-1 min-w-0 truncate">{{ $beverageDisplayName }} — R$ {{ number_format($b->price, 2, ',', '.') }}</span>
                     <input
                         type="number"
                         name="beverage_qtys[{{ $b->id }}]"

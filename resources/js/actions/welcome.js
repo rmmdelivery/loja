@@ -49,6 +49,8 @@ export function initWelcomePage() {
     if (typeof cachedWelcomeView.hasMoreCombos === 'boolean') {
       root.dataset.hasMoreCombos = cachedWelcomeView.hasMoreCombos ? '1' : '0';
     }
+
+    window.requestAnimationFrame(() => initCombosCarousel());
   }
 
   const feedLoader = root.querySelector('[data-feed-loader]');
@@ -82,6 +84,22 @@ export function initWelcomePage() {
   const modalSelectionSummary = modalRoot?.querySelector('[data-modal-selection-summary]') || null;
   const modalConfirm = modalRoot?.querySelector('[data-modal-confirm]') || null;
   const modalHint = modalRoot?.querySelector('[data-modal-hint]') || null;
+
+  const combosCarousel = root.querySelector('[data-combos-carousel]') || null;
+  const carouselControls = root.querySelector('[data-carousel-controls]') || null;
+  const carouselPrevBtn = root.querySelector('[data-carousel-prev]') || null;
+  const carouselNextBtn = root.querySelector('[data-carousel-next]') || null;
+  const carouselDotsContainer = root.querySelector('[data-carousel-dots]') || null;
+
+  const comboModalRoot = document.querySelector('[data-combo-modal]') || null;
+  const comboModalBackdrop = comboModalRoot?.querySelector('[data-combo-modal-backdrop]') || null;
+  const comboModalImage = comboModalRoot?.querySelector('[data-combo-modal-image]') || null;
+  const comboModalName = comboModalRoot?.querySelector('[data-combo-modal-name]') || null;
+  const comboModalSummary = comboModalRoot?.querySelector('[data-combo-modal-summary]') || null;
+  const comboModalItemsEl = comboModalRoot?.querySelector('[data-combo-modal-items]') || null;
+  const comboModalTotal = comboModalRoot?.querySelector('[data-combo-modal-total]') || null;
+  const comboModalConfirm = comboModalRoot?.querySelector('[data-combo-modal-confirm]') || null;
+
   const serverCartState = parseJsonValue(root.getAttribute('data-cart-state') || '');
   const restoredCartState = normalizeCartState(serverCartState || cachedSharedCart?.cartState || cachedWelcomeView?.cartState);
 
@@ -98,11 +116,29 @@ export function initWelcomePage() {
     additionalId: '',
     mode: 'create',
   };
+
+  const comboModalState = {
+    comboId: null,
+    comboName: '',
+    comboPrice: 0,
+    comboImage: '',
+    comboSummary: '',
+    items: [],
+    itemQuantities: [],
+  };
   let isLoadingSections = false;
   let isLoadingCombos = false;
   let loadAllSectionsPromise = null;
   let feedObserver = null;
   let combosObserver = null;
+  let carouselIndex = 0;
+  let carouselTotal = 0;
+  let carouselVisibleCount = 1;
+  let carouselPageCount = 0;
+  let carouselStepPx = 0;
+  let carouselAutoplayTimer = null;
+  let carouselPaused = false;
+  let carouselTouchStartX = 0;
   let snapshotTimer = 0;
 
   root.setAttribute('data-cart-state', JSON.stringify(currentCartState));
@@ -337,6 +373,7 @@ export function initWelcomePage() {
 
       if (html !== '') {
         combosList.insertAdjacentHTML('beforeend', html);
+        initCombosCarousel();
       }
 
       nextCombosOffset = Number(payload?.nextOffset || nextCombosOffset);
@@ -427,6 +464,276 @@ export function initWelcomePage() {
 
     combosObserver.observe(combosSentinel);
     syncCombosUiState();
+  }
+
+  // ─── Carrossel de combos ──────────────────────────────────────────────────
+
+  function getCarouselGapPx() {
+    if (!combosList) return 0;
+    const styles = window.getComputedStyle(combosList);
+    const gap = Number.parseFloat(styles.columnGap || styles.gap || '0');
+    return Number.isFinite(gap) ? gap : 0;
+  }
+
+  function syncCarouselMetrics() {
+    if (!combosList || !combosCarousel) {
+      carouselVisibleCount = 1;
+      carouselPageCount = Math.max(0, carouselTotal);
+      carouselStepPx = 0;
+      return;
+    }
+
+    const firstCard = combosList.querySelector('[data-combo-card]');
+    if (!firstCard) {
+      carouselVisibleCount = 1;
+      carouselPageCount = Math.max(0, carouselTotal);
+      carouselStepPx = 0;
+      return;
+    }
+
+    const cardWidth = firstCard.getBoundingClientRect().width;
+    const gap = getCarouselGapPx();
+    const containerWidth = combosCarousel.getBoundingClientRect().width;
+    const step = cardWidth + gap;
+
+    carouselStepPx = step;
+    carouselVisibleCount = Math.max(1, Math.floor((containerWidth + gap) / Math.max(1, step)));
+    carouselPageCount = Math.max(1, carouselTotal - carouselVisibleCount + 1);
+  }
+
+  function goToSlide(index) {
+    if (!combosList) return;
+
+    if (carouselPageCount <= 0) {
+      carouselIndex = 0;
+      combosList.style.transform = 'translateX(0px)';
+      return;
+    }
+
+    carouselIndex = ((index % carouselPageCount) + carouselPageCount) % carouselPageCount;
+    combosList.style.transform = `translateX(-${carouselIndex * carouselStepPx}px)`;
+    renderCarouselDots();
+  }
+
+  function renderCarouselDots() {
+    if (!carouselDotsContainer) return;
+    carouselDotsContainer.innerHTML = '';
+    for (let i = 0; i < carouselPageCount; i++) {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = `h-2 rounded-full transition-all duration-300 ${i === carouselIndex ? 'w-5 bg-red-600' : 'w-2 bg-gray-300'}`;
+      dot.setAttribute('aria-label', `Ir para slide ${i + 1}`);
+      dot.addEventListener('click', () => {
+        pauseCarousel();
+        goToSlide(i);
+      });
+      carouselDotsContainer.appendChild(dot);
+    }
+  }
+
+  function startCarouselAutoplay() {
+    stopCarouselAutoplay();
+    if (carouselPageCount <= 1) return;
+    carouselAutoplayTimer = window.setInterval(() => {
+      if (!carouselPaused) {
+        goToSlide(carouselIndex + 1);
+      }
+    }, 4000);
+  }
+
+  function stopCarouselAutoplay() {
+    if (carouselAutoplayTimer) {
+      window.clearInterval(carouselAutoplayTimer);
+      carouselAutoplayTimer = null;
+    }
+  }
+
+  function pauseCarousel() {
+    carouselPaused = true;
+    window.setTimeout(() => {
+      carouselPaused = false;
+    }, 6000);
+  }
+
+  function initCombosCarousel() {
+    if (!combosList || !combosCarousel) return;
+    const cards = Array.from(combosList.querySelectorAll('[data-combo-card]'));
+    carouselTotal = cards.length;
+    if (carouselTotal === 0) {
+      stopCarouselAutoplay();
+      return;
+    }
+
+    syncCarouselMetrics();
+
+    if (carouselIndex >= carouselPageCount) {
+      carouselIndex = 0;
+    }
+
+    combosList.style.transform = `translateX(-${carouselIndex * carouselStepPx}px)`;
+
+    if (carouselControls) {
+      carouselControls.classList.toggle('hidden', carouselPageCount <= 1);
+      carouselControls.classList.toggle('flex', carouselPageCount > 1);
+    }
+
+    renderCarouselDots();
+    startCarouselAutoplay();
+
+    if (combosCarousel.dataset.carouselBound !== '1') {
+      combosCarousel.dataset.carouselBound = '1';
+
+      combosCarousel.addEventListener('touchstart', (e) => {
+        carouselTouchStartX = e.touches[0].clientX;
+      }, { passive: true });
+
+      combosCarousel.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - carouselTouchStartX;
+        if (Math.abs(dx) < 40) return;
+        pauseCarousel();
+        goToSlide(dx < 0 ? carouselIndex + 1 : carouselIndex - 1);
+      }, { passive: true });
+
+      let resizeTimer = 0;
+      window.addEventListener('resize', () => {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(() => {
+          syncCarouselMetrics();
+          goToSlide(carouselIndex);
+          startCarouselAutoplay();
+        }, 120);
+      });
+    }
+  }
+
+  // ─── Modal de combo ───────────────────────────────────────────────────────
+
+  function buildComboItemHtml(item, index, qty) {
+    const imgSrc = escapeHtml(String(item.image_url || ''));
+    const fallback = item.type === 'beverage' ? 'bebidas' : 'todos';
+    const itemName = item.type === 'beverage'
+      ? String(item.display_name || item.name || '')
+      : String(item.name || '');
+    return [
+      `<div class="flex items-center gap-3 py-3" data-combo-item-row>`,
+      `<img src="${imgSrc}" alt="${escapeHtml(itemName)}"`,
+      ` class="h-11 w-11 flex-shrink-0 rounded-xl object-cover border border-gray-100"`,
+      ` loading="lazy" onerror="this.onerror=null;this.src='/images/${fallback}.png';">`,
+      `<div class="flex-1 min-w-0">`,
+      `<p class="text-sm font-bold text-gray-900 leading-tight">${escapeHtml(itemName)}</p>`,
+      `<p class="text-xs text-gray-400">${item.type === 'beverage' ? 'Bebida' : 'Lanche'}</p>`,
+      `</div>`,
+      `<div class="flex items-center gap-1 flex-shrink-0">`,
+      `<button type="button"`,
+      ` class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-lg font-black text-gray-600 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition"`,
+      ` data-combo-item-decrement="${index}"${qty <= 1 ? ' disabled' : ''}>−</button>`,
+      `<span class="inline-flex min-w-[2rem] items-center justify-center text-base font-black text-gray-900" data-combo-item-qty="${index}">${qty}</span>`,
+      `<button type="button"`,
+      ` class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-lg font-black text-gray-600 hover:bg-gray-50 transition"`,
+      ` data-combo-item-increment="${index}">+</button>`,
+      `</div></div>`,
+    ].join('');
+  }
+
+  function renderComboModalItems() {
+    if (!comboModalItemsEl) return;
+    comboModalItemsEl.innerHTML = comboModalState.items
+      .map((item, i) => buildComboItemHtml(item, i, comboModalState.itemQuantities[i] ?? 1))
+      .join('');
+  }
+
+  function updateComboItemQty(index, delta) {
+    const currentQty = comboModalState.itemQuantities[index] ?? 1;
+    const nextQty = Math.max(1, currentQty + delta);
+    comboModalState.itemQuantities[index] = nextQty;
+
+    const qtyEl = comboModalItemsEl?.querySelector(`[data-combo-item-qty="${index}"]`);
+    const decrementBtn = comboModalItemsEl?.querySelector(`[data-combo-item-decrement="${index}"]`);
+    if (qtyEl) qtyEl.textContent = String(nextQty);
+    if (decrementBtn) decrementBtn.disabled = nextQty <= 1;
+  }
+
+  function openComboModal(card) {
+    const comboId = String(card.dataset.comboId || '');
+    if (!comboId || !comboModalRoot) return;
+
+    const rawItems = parseJsonValue(card.dataset.comboItems || '');
+    const allItems = Array.isArray(rawItems) ? rawItems : [];
+    const sorted = [
+      ...allItems.filter((i) => i.type === 'product'),
+      ...allItems.filter((i) => i.type === 'beverage'),
+    ];
+
+    comboModalState.comboId = comboId;
+    comboModalState.comboName = String(card.dataset.comboName || '');
+    comboModalState.comboPrice = Number(card.dataset.comboPrice || 0);
+    comboModalState.comboImage = String(card.dataset.comboImage || '');
+    comboModalState.comboSummary = String(card.dataset.comboSummary || '');
+    comboModalState.items = sorted;
+    comboModalState.itemQuantities = sorted.map((item) => Math.max(1, Number(item.quantity || 1)));
+
+    if (comboModalImage) {
+      comboModalImage.src = comboModalState.comboImage || '/images/todos.png';
+      comboModalImage.alt = comboModalState.comboName;
+    }
+    if (comboModalName) comboModalName.textContent = comboModalState.comboName;
+    if (comboModalSummary) comboModalSummary.textContent = comboModalState.comboSummary;
+    if (comboModalTotal) comboModalTotal.textContent = formatCurrency(comboModalState.comboPrice);
+
+    renderComboModalItems();
+
+    comboModalRoot.classList.remove('hidden');
+    comboModalRoot.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('overflow-hidden');
+  }
+
+  function closeComboModal() {
+    if (!comboModalRoot) return;
+    comboModalRoot.classList.add('hidden');
+    comboModalRoot.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('overflow-hidden');
+    comboModalState.comboId = null;
+  }
+
+  async function confirmComboModal() {
+    if (!comboModalState.comboId) {
+      closeComboModal();
+      return;
+    }
+
+    const addCatalogComboUrlTemplate = String(root.getAttribute('data-cart-add-catalog-combo-url-template') || '');
+    const url = buildRouteUrl(addCatalogComboUrlTemplate, comboModalState.comboId);
+
+    if (comboModalConfirm) {
+      comboModalConfirm.disabled = true;
+      comboModalConfirm.textContent = 'Adicionando...';
+    }
+
+    try {
+      const response = await sendCartRequest(url, 'POST', { qty: 1 });
+      if (response?.cart) {
+        setCurrentCartState(response.cart);
+      }
+      closeComboModal();
+    } catch (error) {
+      console.error(error);
+      // fallback: form POST
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = url;
+      const csrfInput = document.createElement('input');
+      csrfInput.type = 'hidden';
+      csrfInput.name = '_token';
+      csrfInput.value = csrfToken;
+      form.appendChild(csrfInput);
+      document.body.appendChild(form);
+      form.submit();
+    } finally {
+      if (comboModalConfirm) {
+        comboModalConfirm.disabled = false;
+        comboModalConfirm.textContent = '⚡ Adicionar combo';
+      }
+    }
   }
 
   async function sendCartRequest(url, method, payload = null) {
@@ -1394,7 +1701,68 @@ export function initWelcomePage() {
     });
   }
 
+  if (comboModalRoot) {
+    comboModalRoot.addEventListener('click', async (event) => {
+      const decrementBtn = event.target.closest('[data-combo-item-decrement]');
+      if (decrementBtn) {
+        event.preventDefault();
+        updateComboItemQty(Number(decrementBtn.getAttribute('data-combo-item-decrement')), -1);
+        return;
+      }
+
+      const incrementBtn = event.target.closest('[data-combo-item-increment]');
+      if (incrementBtn) {
+        event.preventDefault();
+        updateComboItemQty(Number(incrementBtn.getAttribute('data-combo-item-increment')), 1);
+        return;
+      }
+
+      const closeTrigger = event.target.closest('[data-combo-modal-close]');
+      if (closeTrigger || event.target === comboModalBackdrop) {
+        event.preventDefault();
+        closeComboModal();
+        return;
+      }
+
+      if (event.target.closest('[data-combo-modal-confirm]')) {
+        event.preventDefault();
+        await confirmComboModal();
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && comboModalState.comboId) {
+        closeComboModal();
+      }
+    });
+  }
+
   root.addEventListener('click', async (event) => {
+    const carouselPrev = event.target.closest('[data-carousel-prev]');
+    if (carouselPrev) {
+      event.preventDefault();
+      pauseCarousel();
+      goToSlide(carouselIndex - 1);
+      return;
+    }
+
+    const carouselNext = event.target.closest('[data-carousel-next]');
+    if (carouselNext) {
+      event.preventDefault();
+      pauseCarousel();
+      goToSlide(carouselIndex + 1);
+      return;
+    }
+
+    const comboOrderBtn = event.target.closest('[data-combo-order]');
+    if (comboOrderBtn) {
+      event.preventDefault();
+      pauseCarousel();
+      const card = comboOrderBtn.closest('[data-combo-card]');
+      if (card) openComboModal(card);
+      return;
+    }
+
     const promoComboButton = event.target.closest('[data-add-promo-combo]');
     if (promoComboButton) {
       event.preventDefault();

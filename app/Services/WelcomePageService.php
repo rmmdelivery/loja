@@ -415,12 +415,16 @@ class WelcomePageService
                 }
 
                 if ($item->item_type === 'beverage' && $item->beverage) {
+                    $volumeLabel = trim((string) ($item->beverage->volume_label ?: ($item->beverage->volume_ml ? $item->beverage->volume_ml . 'ml' : '')));
+                    $displayName = trim((string) $item->beverage->name . ($volumeLabel !== '' ? ' ' . $volumeLabel : ''));
                     $name = trim((string) $item->beverage->brand . ' ' . (string) $item->beverage->name);
 
                     return [
                         'type' => 'beverage',
                         'quantity' => max(1, (int) $item->quantity),
                         'name' => $name,
+                        'display_name' => $displayName,
+                        'volume_label' => $volumeLabel !== '' ? $volumeLabel : null,
                         'image_url' => $item->beverage->cover_url,
                     ];
                 }

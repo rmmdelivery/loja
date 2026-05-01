@@ -176,18 +176,41 @@
 
 <section class="bg-white border-b" data-combos-section>
     <div class="max-w-3xl mx-auto px-4 py-5">
-        <div class="mb-3">
+
+        <div class="mb-4 flex items-center justify-between">
             <h2 class="text-xl font-extrabold text-gray-900">Combos</h2>
+            <div class="hidden items-center gap-2" data-carousel-controls>
+                <button
+                    type="button"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200 transition"
+                    data-carousel-prev
+                    aria-label="Anterior"
+                >
+                    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                </button>
+                <div class="flex items-center gap-1" data-carousel-dots></div>
+                <button
+                    type="button"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200 transition"
+                    data-carousel-next
+                    aria-label="Próximo"
+                >
+                    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/></svg>
+                </button>
+            </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" data-combos-list></div>
+        <div class="relative overflow-hidden" data-combos-carousel>
+            <div
+                class="flex gap-3 will-change-transform"
+                style="transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);"
+                data-combos-list
+            ></div>
+        </div>
 
         <div class="hidden py-4 text-center text-sm text-gray-500" data-combos-loader>
             Carregando combos...
         </div>
-        <p class="hidden py-3 text-center text-xs text-gray-400" data-combos-end>
-            Nao ha mais combos para carregar.
-        </p>
         <p class="hidden rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-6 text-center text-sm text-gray-500" data-combos-empty>
             Nenhum combo ativo no momento.
         </p>
@@ -382,3 +405,42 @@
 </div>
 </div>
 </x-app-layout>
+
+{{-- MODAL DE COMBO --}}
+<div class="fixed inset-0 z-[60] hidden" data-combo-modal aria-hidden="true">
+    <div class="absolute inset-0 bg-gray-950/60" data-combo-modal-backdrop></div>
+
+    <div class="relative flex min-h-full items-end justify-center p-4 sm:items-center">
+        <div class="w-full max-w-sm overflow-hidden rounded-[24px] bg-white shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="combo-modal-title">
+
+            <div class="flex items-start gap-3 border-b border-gray-100 px-4 py-3">
+                <img src="{{ asset('images/todos.png') }}" alt="" class="h-14 w-14 flex-shrink-0 rounded-2xl object-cover" data-combo-modal-image>
+                <div class="min-w-0 flex-1 pt-0.5">
+                    <h3 id="combo-modal-title" class="text-[15px] font-extrabold leading-tight text-gray-900" data-combo-modal-name></h3>
+                    <p class="mt-1 text-[11px] leading-snug text-gray-500" data-combo-modal-summary></p>
+                </div>
+                <button type="button" class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-500 transition hover:bg-gray-200 hover:text-gray-700" data-combo-modal-close aria-label="Fechar">
+                    <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+                </button>
+            </div>
+
+            <div class="max-h-[50vh] divide-y divide-gray-100 overflow-y-auto px-4 py-2" data-combo-modal-items></div>
+
+            <div class="border-t border-gray-100 px-4 py-3">
+                <div class="mb-3 flex items-center justify-between">
+                    <span class="text-sm font-bold text-gray-600">Total</span>
+                    <span class="text-xl font-black text-gray-900" data-combo-modal-total></span>
+                </div>
+                <div class="flex gap-2">
+                    <button type="button" class="inline-flex items-center justify-center rounded-2xl border border-gray-200 px-4 py-3 text-sm font-bold text-gray-700 transition hover:bg-gray-50" data-combo-modal-close>
+                        Fechar
+                    </button>
+                    <button type="button" class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-red-600 px-4 py-3 text-sm font-extrabold text-white shadow-lg shadow-red-600/20 transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-red-300" data-combo-modal-confirm>
+                        ⚡ Adicionar combo
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
