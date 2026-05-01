@@ -31,7 +31,7 @@
             </div>
 
             <h1 class="mt-2 text-3xl sm:text-4xl font-extrabold leading-tight">
-                Peça rápido e receba em minutos 🍕🔥
+                Peça rápido e receba em minutos🔥
             </h1>
 
             <p class="mt-2 text-white/80 text-sm">

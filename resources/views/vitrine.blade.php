@@ -33,11 +33,6 @@
 
                 <h1 class="mt-3 flex flex-wrap items-end gap-2 text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight tracking-tight">
                     <span>{{ data_get($promoProduct, 'name', 'Pizza especial do dia') }}</span>
-                    @if(!empty($promoProductPriceSlug))
-                        <span class="mb-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-white/70">
-                            {{ $promoProductPriceSlug }}
-                        </span>
-                    @endif
                 </h1>
 
                 <p class="mt-2 max-w-md text-base sm:text-lg text-white/80 leading-relaxed">
@@ -117,7 +112,7 @@
                         <form method="POST" action="{{ route('cart.add-promotion-combo') }}">
                             @csrf
                             <button type="submit" data-add-promo-combo class="inline-flex items-center gap-2 rounded-xl bg-yellow-400 px-6 py-3 text-base font-extrabold text-gray-900 shadow-lg shadow-yellow-500/30 transition hover:bg-yellow-300 hover:scale-105 active:scale-100">
-                                Pedir combo agora
+                                ⚡ Pedir agora
                                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M3 3a1 1 0 000 2h1.22l.305 1.222a.997.997 0 00.01.042l1.358 5.43-.893.892C3.74 13.846 4.632 15 6.414 15H15a1 1 0 000-2H6.414l1-1H14a1 1 0 00.894-.553l3-6A1 1 0 0017 5H6.28l-.31-1.243A1 1 0 005 3H3z"/><circle cx="6.5" cy="16.5" r="1.5"/><circle cx="15.5" cy="16.5" r="1.5"/></svg>
                             </button>
                         </form>
