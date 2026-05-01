@@ -5,6 +5,7 @@
 *.html diff=html
 *.md diff=markdown
 *.php diff=php
+backup.sql diff=sql
 
 /.github export-ignore
 CHANGELOG.md export-ignore

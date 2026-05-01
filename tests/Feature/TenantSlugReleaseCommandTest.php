@@ -2,6 +2,7 @@
 
 use App\Models\Organization;
 use App\Models\Unit;
+use function Pest\Laravel\artisan;
 
 it('releases tenant slugs after inactivity grace period', function () {
     $organization = Organization::query()->create([
@@ -20,7 +21,7 @@ it('releases tenant slugs after inactivity grace period', function () {
         'deactivated_at' => now()->subDays(31),
     ]);
 
-    $this->artisan('tenants:release-inactive-slugs --days=30')
+    artisan('tenants:release-inactive-slugs --days=30')
         ->assertExitCode(0);
 
     $organization->refresh();
@@ -52,7 +53,7 @@ it('does not release slug before grace period', function () {
         'deactivated_at' => now()->subDays(5),
     ]);
 
-    $this->artisan('tenants:release-inactive-slugs --days=30')
+    artisan('tenants:release-inactive-slugs --days=30')
         ->assertExitCode(0);
 
     $organization->refresh();

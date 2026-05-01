@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -57,17 +58,17 @@ class Unit extends Model
         return filled($this->mercado_pago_access_token) && filled($this->mercado_pago_user_id);
     }
 
-    public function scopeActive($query)
+    public function scopeActive(Builder $query): Builder
     {
         return $query->where('active', true);
     }
 
-    public function scopeBySlug($query, string $slug)
+    public function scopeBySlug(Builder $query, string $slug): Builder
     {
         return $query->where('slug', $slug);
     }
 
-    public function scopeHeadquarters($query)
+    public function scopeHeadquarters(Builder $query): Builder
     {
         return $query->where('is_headquarters', true);
     }

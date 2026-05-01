@@ -3,6 +3,8 @@
 use App\Models\Organization;
 use App\Models\Unit;
 use App\Models\User;
+use function Pest\Laravel\actingAs;
+use function Pest\Laravel\assertGuest;
 
 function expectedPostDeactivationRedirectUrl(): string
 {
@@ -16,9 +18,9 @@ function expectedPostDeactivationRedirectUrl(): string
 
 test('profile page is displayed', function () {
     $user = User::factory()->create();
+    /** @var User $user */
 
-    $response = $this
-        ->actingAs($user)
+    $response = actingAs($user)
         ->get('/profile');
 
     $response->assertOk();
@@ -26,9 +28,9 @@ test('profile page is displayed', function () {
 
 test('profile information can be updated', function () {
     $user = User::factory()->create();
+    /** @var User $user */
 
-    $response = $this
-        ->actingAs($user)
+    $response = actingAs($user)
         ->patch('/profile', [
             'name' => 'Test User',
             'email' => 'test@example.com',
@@ -47,9 +49,9 @@ test('profile information can be updated', function () {
 
 test('email verification status is unchanged when the email address is unchanged', function () {
     $user = User::factory()->create();
+    /** @var User $user */
 
-    $response = $this
-        ->actingAs($user)
+    $response = actingAs($user)
         ->patch('/profile', [
             'name' => 'Test User',
             'email' => $user->email,
@@ -64,9 +66,9 @@ test('email verification status is unchanged when the email address is unchanged
 
 test('user can deactivate their account', function () {
     $user = User::factory()->create();
+    /** @var User $user */
 
-    $response = $this
-        ->actingAs($user)
+    $response = actingAs($user)
         ->delete('/profile', [
             'password' => 'password',
             'confirm_mercado_pago_disconnected' => '1',
@@ -76,16 +78,16 @@ test('user can deactivate their account', function () {
         ->assertSessionHasNoErrors()
         ->assertRedirect(expectedPostDeactivationRedirectUrl());
 
-    $this->assertGuest();
+    assertGuest();
     $this->assertFalse((bool) $user->fresh()?->active);
     $this->assertNotNull($user->fresh()?->deactivated_at);
 });
 
 test('correct password must be provided to deactivate account', function () {
     $user = User::factory()->create();
+    /** @var User $user */
 
-    $response = $this
-        ->actingAs($user)
+    $response = actingAs($user)
         ->from('/profile')
         ->delete('/profile', [
             'password' => 'wrong-password',
@@ -122,9 +124,9 @@ test('mercado pago must be disconnected before tenant account deactivation', fun
         'organization_id' => $organization->id,
         'unit_id' => $unit->id,
     ]);
+    /** @var User $user */
 
-    $response = $this
-        ->actingAs($user)
+    $response = actingAs($user)
         ->from('/profile')
         ->delete('/profile', [
             'password' => 'password',
@@ -140,9 +142,9 @@ test('mercado pago must be disconnected before tenant account deactivation', fun
 
 test('mercado pago confirmation flag is required to deactivate account', function () {
     $user = User::factory()->create();
+    /** @var User $user */
 
-    $response = $this
-        ->actingAs($user)
+    $response = actingAs($user)
         ->from('/profile')
         ->delete('/profile', [
             'password' => 'password',
@@ -175,9 +177,9 @@ test('deactivating cliente account keeps tenant active', function () {
         'organization_id' => $organization->id,
         'unit_id' => $unit->id,
     ]);
+    /** @var User $user */
 
-    $this
-        ->actingAs($user)
+    actingAs($user)
         ->delete('/profile', [
             'password' => 'password',
             'confirm_mercado_pago_disconnected' => '1',
@@ -217,9 +219,9 @@ test('deactivating gerente account also deactivates organization and units', fun
         'organization_id' => $organization->id,
         'unit_id' => $headquarters->id,
     ]);
+    /** @var User $user */
 
-    $this
-        ->actingAs($user)
+    actingAs($user)
         ->delete('/profile', [
             'password' => 'password',
             'confirm_mercado_pago_disconnected' => '1',
