@@ -400,15 +400,32 @@ class WelcomePageService
                 if ($item->item_type === 'product' && $item->product) {
                     $productName = (string) $item->product->name;
                     $sizeLabel = '';
+                    $extraUnitPrice = (float) $item->product->price;
+                    $fallbackSize = $item->product->sizes
+                        ->filter(static fn($size): bool => (float) $size->price > 0)
+                        ->sortBy(static fn($size): float => (float) $size->price)
+                        ->first();
+
+                    if ($fallbackSize && (float) $fallbackSize->price > 0) {
+                        $extraUnitPrice = (float) $fallbackSize->price;
+                    }
 
                     if (filled($item->product_price_slug)) {
                         $size = $item->product->sizes->firstWhere('slug', (string) $item->product_price_slug);
                         $sizeLabel = (string) ($size?->name ?: $item->product_price_slug);
+                        if ($size && (float) $size->price > 0) {
+                            $extraUnitPrice = (float) $size->price;
+                        }
                     }
 
                     return [
+                        'combo_item_id' => (int) $item->id,
                         'type' => 'product',
+                        'included_quantity' => max(1, (int) $item->quantity),
                         'quantity' => max(1, (int) $item->quantity),
+                        'product_id' => (int) $item->product->id,
+                        'product_price_slug' => $item->product_price_slug ? (string) $item->product_price_slug : null,
+                        'extra_unit_price' => round(max(0, $extraUnitPrice), 2),
                         'name' => $sizeLabel !== '' ? sprintf('%s (%s)', $productName, $sizeLabel) : $productName,
                         'image_url' => $item->product->cover_url,
                     ];
@@ -420,8 +437,12 @@ class WelcomePageService
                     $name = trim((string) $item->beverage->brand . ' ' . (string) $item->beverage->name);
 
                     return [
+                        'combo_item_id' => (int) $item->id,
                         'type' => 'beverage',
+                        'included_quantity' => max(1, (int) $item->quantity),
                         'quantity' => max(1, (int) $item->quantity),
+                        'beverage_id' => (int) $item->beverage->id,
+                        'extra_unit_price' => round(max(0, (float) $item->beverage->price), 2),
                         'name' => $name,
                         'display_name' => $displayName,
                         'volume_label' => $volumeLabel !== '' ? $volumeLabel : null,
@@ -547,7 +568,7 @@ class WelcomePageService
 
     private function cacheKey(int $organizationId, int $unitId): string
     {
-        return sprintf('welcome:tenant:%d:%d:v1', $organizationId, $unitId);
+        return sprintf('welcome:tenant:%d:%d:v2', $organizationId, $unitId);
     }
 
     public function forgetTenantCache(int $organizationId, int $unitId): void

@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\ProductSize;
 use App\Models\Beverage;
 use App\Models\PromotionCombo;
+use App\Models\PromotionComboItem;
 use App\Models\Unit;
 use App\Services\CartService;
 use App\Support\Tenancy\TenantContext;
@@ -150,25 +151,80 @@ class CartController extends Controller
         $combo->load([
             'items.product' => fn($query) => $query
                 ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
-                ->where('active', true),
+                ->where('active', true)
+                ->with([
+                    'sizes' => fn($sizeQuery) => $sizeQuery
+                        ->where('active', true)
+                        ->orderBy('sort_order')
+                        ->orderBy('id'),
+                ]),
             'items.beverage' => fn($query) => $query
                 ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
                 ->where('active', true),
         ]);
 
+        $requestedItems = collect((array) $request->validated('combo_item_quantities', []))
+            ->mapWithKeys(static function (array $row): array {
+                return [
+                    (int) ($row['combo_item_id'] ?? 0) => (int) ($row['quantity'] ?? 0),
+                ];
+            });
+
         $mainImage = null;
         $summaryParts = [];
+        $extraSummaryParts = [];
+        $extraTotal = 0.0;
+        $lineSignatureParts = [];
+        $hasCustomization = false;
 
         foreach ($combo->items as $item) {
+            $includedQty = max(1, (int) $item->quantity);
+            $selectedQty = (int) ($requestedItems->get((int) $item->id, $includedQty));
+            $selectedQty = max($includedQty, $selectedQty);
+            $extraQty = max(0, $selectedQty - $includedQty);
+
+            $lineSignatureParts[] = sprintf('%d:%d', (int) $item->id, $selectedQty);
+            $hasCustomization = $hasCustomization || $selectedQty !== $includedQty;
+
             if ($item->item_type === 'product' && $item->product) {
                 $mainImage ??= $item->product->cover_url;
-                $summaryParts[] = sprintf('%dx %s', max(1, (int) $item->quantity), (string) $item->product->name);
+
+                $productName = (string) $item->product->name;
+                $summaryParts[] = sprintf('%dx %s', $selectedQty, $productName);
+
+                if ($extraQty > 0) {
+                    $extraUnitPrice = $this->resolveCatalogComboProductUnitPrice($item);
+                    $itemExtraTotal = round($extraUnitPrice * $extraQty, 2);
+                    $extraTotal += $itemExtraTotal;
+
+                    $extraSummaryParts[] = sprintf(
+                        '+%dx %s (R$ %s)',
+                        $extraQty,
+                        $productName,
+                        number_format($itemExtraTotal, 2, ',', '.')
+                    );
+                }
+
                 continue;
             }
 
             if ($item->item_type === 'beverage' && $item->beverage) {
+                $beverageName = trim($item->beverage->brand . ' ' . $item->beverage->name);
                 $mainImage ??= $item->beverage->cover_url;
-                $summaryParts[] = sprintf('%dx %s', max(1, (int) $item->quantity), trim($item->beverage->brand . ' ' . $item->beverage->name));
+                $summaryParts[] = sprintf('%dx %s', $selectedQty, $beverageName);
+
+                if ($extraQty > 0) {
+                    $extraUnitPrice = max(0, (float) $item->beverage->price);
+                    $itemExtraTotal = round($extraUnitPrice * $extraQty, 2);
+                    $extraTotal += $itemExtraTotal;
+
+                    $extraSummaryParts[] = sprintf(
+                        '+%dx %s (R$ %s)',
+                        $extraQty,
+                        $beverageName,
+                        number_format($itemExtraTotal, 2, ',', '.')
+                    );
+                }
             }
         }
 
@@ -178,13 +234,23 @@ class CartController extends Controller
 
         $summary = implode(' + ', array_slice($summaryParts, 0, 3));
 
+        if ($extraSummaryParts !== []) {
+            $summary = trim($summary . ' | Extras: ' . implode(', ', $extraSummaryParts));
+        }
+
+        $lineSuffix = $hasCustomization
+            ? substr(sha1(implode('|', $lineSignatureParts)), 0, 10)
+            : null;
+
         $cart = $this->cartService->addCatalogCombo(
             (int) $combo->id,
             (string) $combo->name,
             (float) $combo->combo_price,
             $mainImage,
             $summary,
-            (int) $request->validated('qty', 1)
+            (int) $request->validated('qty', 1),
+            round($extraTotal, 2),
+            $lineSuffix
         );
 
         if ($request->expectsJson()) {
@@ -195,6 +261,35 @@ class CartController extends Controller
         }
 
         return redirect()->route('cart.index')->with('status', 'Combo adicionado ao carrinho.');
+    }
+
+    private function resolveCatalogComboProductUnitPrice(PromotionComboItem $item): float
+    {
+        if ($item->item_type !== 'product' || ! $item->product) {
+            return 0.0;
+        }
+
+        $fallback = max(0, (float) $item->product->price);
+        $fallbackSize = $item->product->sizes
+            ->filter(static fn($size): bool => (float) $size->price > 0)
+            ->sortBy(static fn($size): float => (float) $size->price)
+            ->first();
+
+        if ($fallbackSize) {
+            $fallback = (float) $fallbackSize->price;
+        }
+
+        if (! filled($item->product_price_slug)) {
+            return $fallback;
+        }
+
+        $size = $item->product->sizes->firstWhere('slug', (string) $item->product_price_slug);
+
+        if (! $size) {
+            return $fallback;
+        }
+
+        return max(0, (float) $size->price);
     }
 
     private function normalizePromotionComboBeverageName(string $brand, string $name): string

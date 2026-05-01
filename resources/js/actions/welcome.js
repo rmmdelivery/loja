@@ -14,7 +14,8 @@ export function initWelcomePage() {
   const cartCount = root.querySelector('#cartCount');
   const cartButton = root.querySelector('[data-cart-button]');
   const cartButtonLabel = root.querySelector('[data-cart-button-label]');
-  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+    || decodeURIComponent((document.cookie.split('; ').find((row) => row.startsWith('XSRF-TOKEN=')) || '').split('=')[1] || '');
   const addUrlTemplate = String(root.getAttribute('data-cart-add-url-template') || '');
   const updateUrlTemplate = String(root.getAttribute('data-cart-update-url-template') || '');
   const removeUrlTemplate = String(root.getAttribute('data-cart-remove-url-template') || '');
@@ -22,7 +23,7 @@ export function initWelcomePage() {
   const categoryButtons = Array.from(root.querySelectorAll('[data-category-filter]'));
   const productsList = root.querySelector('[data-products-list]');
   const combosList = root.querySelector('[data-combos-list]');
-  const welcomePageCacheKey = buildScopedSessionCacheKey('welcome:page', `${window.location.origin}${window.location.pathname}`);
+  const welcomePageCacheKey = buildScopedSessionCacheKey('welcome:page:v2', `${window.location.origin}${window.location.pathname}`);
   const sharedCartCacheKey = buildScopedSessionCacheKey('welcome:cart', window.location.origin);
   const cachedWelcomeView = readSessionCache(welcomePageCacheKey);
   const cachedSharedCart = readSessionCache(sharedCartCacheKey);
@@ -124,6 +125,7 @@ export function initWelcomePage() {
     comboImage: '',
     comboSummary: '',
     items: [],
+    itemBaseQuantities: [],
     itemQuantities: [],
   };
   let isLoadingSections = false;
@@ -166,6 +168,24 @@ export function initWelcomePage() {
 
   function formatCurrency(value) {
     return currencyFormatter.format(Number(value || 0));
+  }
+
+  function roundPrice(value) {
+    return Math.round(Number(value || 0) * 100) / 100;
+  }
+
+  function toNumber(value) {
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      return value;
+    }
+
+    const normalized = String(value ?? '')
+      .replace(/\s/g, '')
+      .replace(/\./g, '')
+      .replace(',', '.');
+
+    const parsed = Number.parseFloat(normalized);
+    return Number.isFinite(parsed) ? parsed : 0;
   }
 
   function parseJsonValue(value) {
@@ -374,6 +394,7 @@ export function initWelcomePage() {
       if (html !== '') {
         combosList.insertAdjacentHTML('beforeend', html);
         initCombosCarousel();
+        syncCatalogComboButtonsState();
       }
 
       nextCombosOffset = Number(payload?.nextOffset || nextCombosOffset);
@@ -608,12 +629,52 @@ export function initWelcomePage() {
 
   // ─── Modal de combo ───────────────────────────────────────────────────────
 
+  function getComboItemBaseQty(item) {
+    return Math.max(1, Math.trunc(toNumber(item?.included_quantity || item?.quantity || 1)));
+  }
+
+  function getComboItemExtraUnitPrice(item) {
+    return Math.max(0, toNumber(item?.extra_unit_price || 0));
+  }
+
+  function getComboItemExtraTotal(index) {
+    const item = comboModalState.items[index] || null;
+    if (!item) {
+      return 0;
+    }
+
+    const baseQty = comboModalState.itemBaseQuantities[index] ?? getComboItemBaseQty(item);
+    const currentQty = comboModalState.itemQuantities[index] ?? baseQty;
+    const extraQty = Math.max(0, currentQty - baseQty);
+    const extraUnitPrice = getComboItemExtraUnitPrice(item);
+
+    return roundPrice(extraQty * extraUnitPrice);
+  }
+
+  function getComboModalExtraTotal() {
+    return roundPrice(comboModalState.items.reduce((sum, _, index) => sum + getComboItemExtraTotal(index), 0));
+  }
+
+  function getComboModalTotalPrice() {
+    return roundPrice(toNumber(comboModalState.comboPrice || 0) + getComboModalExtraTotal());
+  }
+
+  function updateComboModalTotalLabel() {
+    if (!comboModalTotal) {
+      return;
+    }
+
+    comboModalTotal.textContent = formatCurrency(getComboModalTotalPrice());
+  }
+
   function buildComboItemHtml(item, index, qty) {
     const imgSrc = escapeHtml(String(item.image_url || ''));
     const fallback = item.type === 'beverage' ? 'bebidas' : 'todos';
     const itemName = item.type === 'beverage'
       ? String(item.display_name || item.name || '')
       : String(item.name || '');
+    const baseQty = comboModalState.itemBaseQuantities[index] ?? getComboItemBaseQty(item);
+    const extraTotal = getComboItemExtraTotal(index);
     return [
       `<div class="flex items-center gap-3 py-3" data-combo-item-row>`,
       `<img src="${imgSrc}" alt="${escapeHtml(itemName)}"`,
@@ -621,16 +682,19 @@ export function initWelcomePage() {
       ` loading="lazy" onerror="this.onerror=null;this.src='/images/${fallback}.png';">`,
       `<div class="flex-1 min-w-0">`,
       `<p class="text-sm font-bold text-gray-900 leading-tight">${escapeHtml(itemName)}</p>`,
-      `<p class="text-xs text-gray-400">${item.type === 'beverage' ? 'Bebida' : 'Lanche'}</p>`,
+      `<p class="text-xs text-gray-400">${item.type === 'beverage' ? 'Bebida' : 'Lanche'} • inclui ${baseQty}</p>`,
       `</div>`,
-      `<div class="flex items-center gap-1 flex-shrink-0">`,
+      `<div class="flex flex-col items-end gap-1 flex-shrink-0">`,
+      `<div class="flex items-center gap-1">`,
+      `<span class="text-[11px] font-semibold text-green-600 whitespace-nowrap ${extraTotal > 0 ? '' : 'hidden'}" data-combo-item-extra-left="${index}">${extraTotal > 0 ? `+ ${formatCurrency(extraTotal)}` : ''}</span>`,
       `<button type="button"`,
       ` class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-lg font-black text-gray-600 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition"`,
-      ` data-combo-item-decrement="${index}"${qty <= 1 ? ' disabled' : ''}>−</button>`,
+      ` data-combo-item-decrement="${index}"${qty <= baseQty ? ' disabled' : ''}>−</button>`,
       `<span class="inline-flex min-w-[2rem] items-center justify-center text-base font-black text-gray-900" data-combo-item-qty="${index}">${qty}</span>`,
       `<button type="button"`,
       ` class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-lg font-black text-gray-600 hover:bg-gray-50 transition"`,
       ` data-combo-item-increment="${index}">+</button>`,
+      `</div>`,
       `</div></div>`,
     ].join('');
   }
@@ -644,13 +708,30 @@ export function initWelcomePage() {
 
   function updateComboItemQty(index, delta) {
     const currentQty = comboModalState.itemQuantities[index] ?? 1;
-    const nextQty = Math.max(1, currentQty + delta);
+    const minQty = comboModalState.itemBaseQuantities[index]
+      ?? getComboItemBaseQty(comboModalState.items[index] || null);
+    const nextQty = Math.max(minQty, currentQty + delta);
     comboModalState.itemQuantities[index] = nextQty;
 
     const qtyEl = comboModalItemsEl?.querySelector(`[data-combo-item-qty="${index}"]`);
     const decrementBtn = comboModalItemsEl?.querySelector(`[data-combo-item-decrement="${index}"]`);
+    const extraLeftEl = comboModalItemsEl?.querySelector(`[data-combo-item-extra-left="${index}"]`);
+    const extraTotal = getComboItemExtraTotal(index);
+
     if (qtyEl) qtyEl.textContent = String(nextQty);
-    if (decrementBtn) decrementBtn.disabled = nextQty <= 1;
+    if (decrementBtn) decrementBtn.disabled = nextQty <= minQty;
+
+    if (extraLeftEl) {
+      if (extraTotal > 0) {
+        extraLeftEl.textContent = `+ ${formatCurrency(extraTotal)}`;
+        extraLeftEl.classList.remove('hidden');
+      } else {
+        extraLeftEl.textContent = '';
+        extraLeftEl.classList.add('hidden');
+      }
+    }
+
+    updateComboModalTotalLabel();
   }
 
   function openComboModal(card) {
@@ -666,11 +747,12 @@ export function initWelcomePage() {
 
     comboModalState.comboId = comboId;
     comboModalState.comboName = String(card.dataset.comboName || '');
-    comboModalState.comboPrice = Number(card.dataset.comboPrice || 0);
+    comboModalState.comboPrice = toNumber(card.dataset.comboPrice || 0);
     comboModalState.comboImage = String(card.dataset.comboImage || '');
     comboModalState.comboSummary = String(card.dataset.comboSummary || '');
     comboModalState.items = sorted;
-    comboModalState.itemQuantities = sorted.map((item) => Math.max(1, Number(item.quantity || 1)));
+    comboModalState.itemBaseQuantities = sorted.map((item) => getComboItemBaseQty(item));
+    comboModalState.itemQuantities = comboModalState.itemBaseQuantities.map((qty) => qty);
 
     if (comboModalImage) {
       comboModalImage.src = comboModalState.comboImage || '/images/todos.png';
@@ -678,9 +760,9 @@ export function initWelcomePage() {
     }
     if (comboModalName) comboModalName.textContent = comboModalState.comboName;
     if (comboModalSummary) comboModalSummary.textContent = comboModalState.comboSummary;
-    if (comboModalTotal) comboModalTotal.textContent = formatCurrency(comboModalState.comboPrice);
 
     renderComboModalItems();
+    updateComboModalTotalLabel();
 
     comboModalRoot.classList.remove('hidden');
     comboModalRoot.setAttribute('aria-hidden', 'false');
@@ -693,6 +775,8 @@ export function initWelcomePage() {
     comboModalRoot.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('overflow-hidden');
     comboModalState.comboId = null;
+    comboModalState.itemBaseQuantities = [];
+    comboModalState.itemQuantities = [];
   }
 
   async function confirmComboModal() {
@@ -703,6 +787,12 @@ export function initWelcomePage() {
 
     const addCatalogComboUrlTemplate = String(root.getAttribute('data-cart-add-catalog-combo-url-template') || '');
     const url = buildRouteUrl(addCatalogComboUrlTemplate, comboModalState.comboId);
+    const comboItemQuantities = comboModalState.items
+      .map((item, index) => ({
+        combo_item_id: Number(item?.combo_item_id || 0),
+        quantity: Math.max(comboModalState.itemBaseQuantities[index] ?? 1, Number(comboModalState.itemQuantities[index] || 1)),
+      }))
+      .filter((row) => Number.isFinite(row.combo_item_id) && row.combo_item_id > 0);
 
     if (comboModalConfirm) {
       comboModalConfirm.disabled = true;
@@ -710,7 +800,10 @@ export function initWelcomePage() {
     }
 
     try {
-      const response = await sendCartRequest(url, 'POST', { qty: 1 });
+      const response = await sendCartRequest(url, 'POST', {
+        qty: 1,
+        combo_item_quantities: comboItemQuantities,
+      });
       if (response?.cart) {
         setCurrentCartState(response.cart);
       }
@@ -726,6 +819,27 @@ export function initWelcomePage() {
       csrfInput.name = '_token';
       csrfInput.value = csrfToken;
       form.appendChild(csrfInput);
+
+      const rootQtyInput = document.createElement('input');
+      rootQtyInput.type = 'hidden';
+      rootQtyInput.name = 'qty';
+      rootQtyInput.value = '1';
+      form.appendChild(rootQtyInput);
+
+      comboItemQuantities.forEach((row, index) => {
+        const itemIdInput = document.createElement('input');
+        itemIdInput.type = 'hidden';
+        itemIdInput.name = `combo_item_quantities[${index}][combo_item_id]`;
+        itemIdInput.value = String(row.combo_item_id);
+        form.appendChild(itemIdInput);
+
+        const qtyInput = document.createElement('input');
+        qtyInput.type = 'hidden';
+        qtyInput.name = `combo_item_quantities[${index}][quantity]`;
+        qtyInput.value = String(row.quantity);
+        form.appendChild(qtyInput);
+      });
+
       document.body.appendChild(form);
       form.submit();
     } finally {
@@ -737,8 +851,12 @@ export function initWelcomePage() {
   }
 
   async function sendCartRequest(url, method, payload = null) {
-    if (!url || !csrfToken) {
-      return null;
+    if (!url) {
+      throw new Error('URL do carrinho não configurada.');
+    }
+
+    if (!csrfToken) {
+      throw new Error('CSRF token ausente para requisição do carrinho.');
     }
 
     const response = await fetch(url, {
@@ -816,6 +934,59 @@ export function initWelcomePage() {
     return response;
   }
 
+  function getCartLinesForButton(button) {
+    const itemId = String(button?.dataset.itemId || '').trim();
+    const itemKind = String(button?.dataset.itemKind || '').trim();
+
+    if (!itemId) {
+      return [];
+    }
+
+    const cartItems = currentCartState && typeof currentCartState.items === 'object' && currentCartState.items !== null
+      ? Object.values(currentCartState.items)
+      : [];
+
+    if (itemKind === 'beverage') {
+      return cartItems.filter((item) => String(item?.type || '') === 'beverage' && String(item?.id ?? '') === itemId);
+    }
+
+    return cartItems.filter((item) => {
+      const type = String(item?.type || '');
+      return String(item?.id ?? '') === itemId && (type === 'product' || type === 'configured_product');
+    });
+  }
+
+  async function persistRemoveAllForButton(button) {
+    const relatedLines = getCartLinesForButton(button);
+
+    if (relatedLines.length <= 1) {
+      return persistRemove(button);
+    }
+
+    if (!removeUrlTemplate) {
+      return null;
+    }
+
+    let lastResponse = null;
+
+    for (const line of relatedLines) {
+      const routeKey = String(line?.key ?? line?.id ?? '').trim();
+      if (!routeKey) {
+        continue;
+      }
+
+      const response = await sendCartRequest(buildRouteUrl(removeUrlTemplate, routeKey), 'DELETE');
+
+      if (response?.cart) {
+        setCurrentCartState(response.cart);
+      }
+
+      lastResponse = response;
+    }
+
+    return lastResponse;
+  }
+
   async function persistPromotionComboAdd(qty = 1) {
     if (!addPromoComboUrl) {
       return null;
@@ -841,7 +1012,9 @@ export function initWelcomePage() {
       persistSharedCartState();
     }
 
+    syncCartCount();
     syncPromoComboButtonsState();
+    syncCatalogComboButtonsState();
 
     scheduleWelcomeSnapshot();
   }
@@ -1210,6 +1383,56 @@ export function initWelcomePage() {
 
     promoComboButtons.forEach((button) => {
       renderPromoComboButtonState(button, hasComboInCart);
+    });
+  }
+
+  function hasCatalogComboInCart(comboId) {
+    const normalizedComboId = String(comboId || '').trim();
+
+    if (!normalizedComboId) {
+      return false;
+    }
+
+    const prefix = `combo-catalog-${normalizedComboId}`;
+    const cartItems = currentCartState && typeof currentCartState.items === 'object' && currentCartState.items !== null
+      ? Object.values(currentCartState.items)
+      : [];
+
+    return cartItems.some((item) => {
+      if (String(item?.type || '') !== 'catalog_combo' || Number(item?.qty || 0) <= 0) {
+        return false;
+      }
+
+      const key = String(item?.key ?? item?.id ?? '');
+      return key === prefix || key.startsWith(`${prefix}-`);
+    });
+  }
+
+  function renderCatalogComboOrderButtonState(button, inCart) {
+    if (!button) {
+      return;
+    }
+
+    button.classList.toggle('bg-orange-500', inCart);
+    button.classList.toggle('hover:bg-orange-400', inCart);
+    button.classList.toggle('shadow-lg', inCart);
+    button.classList.toggle('shadow-orange-500/30', inCart);
+
+    button.classList.toggle('bg-red-600', !inCart);
+    button.classList.toggle('hover:bg-red-700', !inCart);
+    button.classList.toggle('shadow-lg', inCart);
+    button.classList.toggle('shadow-orange-500/30', inCart);
+
+    button.setAttribute('aria-pressed', inCart ? 'true' : 'false');
+  }
+
+  function syncCatalogComboButtonsState() {
+    const comboCards = Array.from(root.querySelectorAll('[data-combo-card]'));
+
+    comboCards.forEach((card) => {
+      const comboId = String(card?.dataset?.comboId || '').trim();
+      const orderButton = card.querySelector('[data-combo-order]');
+      renderCatalogComboOrderButtonState(orderButton, hasCatalogComboInCart(comboId));
     });
   }
 
@@ -1839,7 +2062,7 @@ export function initWelcomePage() {
 
         try {
           if (nextQuantity <= 0) {
-            await persistRemove(addButton);
+            await persistRemoveAllForButton(addButton);
           } else {
             await persistUpdate(addButton, nextQuantity);
           }
@@ -1920,4 +2143,5 @@ export function initWelcomePage() {
   });
   applyFilters();
   syncPromoComboButtonsState();
+  syncCatalogComboButtonsState();
 }

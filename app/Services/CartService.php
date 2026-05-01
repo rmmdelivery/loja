@@ -220,26 +220,35 @@ class CartService
         float $comboPrice,
         ?string $image,
         ?string $summary,
-        int $qty
+        int $qty,
+        float $extraPrice = 0,
+        ?string $lineSuffix = null
     ): array {
         $qty = $this->domain->normalizeAddQuantity($qty);
 
         $cart = $this->getCart();
         $items = $cart['items'];
 
-        $lineId = 'combo-catalog-' . $comboId;
+        $basePrice = max(0, $comboPrice);
+        $normalizedExtraPrice = max(0, $extraPrice);
+        $lineId = 'combo-catalog-' . $comboId . ($lineSuffix ? '-' . $lineSuffix : '');
 
         $line = $items[$lineId] ?? [
             'key' => $lineId,
             'id' => $lineId,
             'name' => $name,
-            'price' => max(0, $comboPrice),
+            'price' => round($basePrice + $normalizedExtraPrice, 2),
             'image' => $image,
             'qty' => 0,
             'type' => 'catalog_combo',
             'summary' => $summary,
+            'base_price' => $basePrice,
+            'extra_price' => $normalizedExtraPrice,
         ];
 
+        $line['price'] = round($basePrice + $normalizedExtraPrice, 2);
+        $line['base_price'] = $basePrice;
+        $line['extra_price'] = $normalizedExtraPrice;
         $line['qty'] = (int) $line['qty'] + $qty;
         $line['summary'] = $summary;
         $items[$lineId] = $line;
