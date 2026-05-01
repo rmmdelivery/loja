@@ -27,8 +27,8 @@
         <div class="mx-auto flex max-w-5xl flex-col gap-5 lg:grid lg:grid-cols-[minmax(32rem,40rem)_minmax(18rem,24rem)] lg:justify-center lg:items-center lg:gap-8 xl:grid-cols-[minmax(34rem,42rem)_minmax(19rem,25rem)] xl:gap-10">
             <div class="min-w-0 order-1 lg:w-full lg:max-w-[40rem] xl:max-w-[42rem]">
                 <div class="flex flex-col items-start gap-1 text-xs font-semibold uppercase tracking-widest text-yellow-300">
-                    <span class="flex items-center gap-1">🔥 Oferta por tempo limitado</span>
-                    <span class="flex items-center gap-1 text-yellow-300/65">⭐ Um dos mais pedidos</span>
+                    <span class="flex items-center gap-1">🔥 OFERTA POR TEMPO LIMITADO</span>
+                    <span class="flex items-center gap-1 text-yellow-300/65">⭐ MAIS PEDIDO AGORA</span>
                 </div>
 
                 <h1 class="mt-3 flex flex-wrap items-end gap-2 text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight tracking-tight">
@@ -37,7 +37,7 @@
 
                 <p class="mt-2 max-w-md text-base sm:text-lg text-white/80 leading-relaxed">
                     @if(filled(data_get($promotion, 'description')))
-                        <span class="text-green-400 text-sm font-bold">+</span> {{ data_get($promotion, 'description') }}
+                        {{ data_get($promotion, 'description') }}
                     @else
                         Pizza quentinha saindo do forno com bebida gelada.
                     @endif
@@ -112,7 +112,7 @@
                         <form method="POST" action="{{ route('cart.add-promotion-combo') }}">
                             @csrf
                             <button type="submit" data-add-promo-combo class="inline-flex items-center gap-2 rounded-xl bg-yellow-400 px-6 py-3 text-base font-extrabold text-gray-900 shadow-lg shadow-yellow-500/30 transition hover:bg-yellow-300 hover:scale-105 active:scale-100">
-                                ⚡ Comprar agora
+                                ⚡ Pedir agora
                                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M3 3a1 1 0 000 2h1.22l.305 1.222a.997.997 0 00.01.042l1.358 5.43-.893.892C3.74 13.846 4.632 15 6.414 15H15a1 1 0 000-2H6.414l1-1H14a1 1 0 00.894-.553l3-6A1 1 0 0017 5H6.28l-.31-1.243A1 1 0 005 3H3z"/><circle cx="6.5" cy="16.5" r="1.5"/><circle cx="15.5" cy="16.5" r="1.5"/></svg>
                             </button>
                         </form>
