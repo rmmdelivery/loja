@@ -43,7 +43,7 @@
                     @endif
                 </p>
 
-                <div class="mt-4 flex items-end justify-center gap-3 sm:gap-4 lg:hidden">
+                <div class="mt-4 flex items-end justify-center gap-[3px] lg:hidden">
                     <div class="relative z-10">
                         <div class="w-[180px] sm:w-[220px]">
                             <img
@@ -63,21 +63,21 @@
 
                     @if($promoBeverage)
                         <div class="relative z-20 flex-shrink-0">
-                            <div class="rounded-2xl overflow-hidden shadow-xl ring-2 ring-white/20 bg-white w-[84px] sm:w-[104px]">
+                            <div class="rounded-2xl overflow-hidden shadow-xl ring-2 ring-white/20 w-[84px] sm:w-[104px]">
                                 <img
                                     src="{{ filled(data_get($promoBeverage, 'cover_url')) ? data_get($promoBeverage, 'cover_url') : asset('images/bebidas.png') }}"
                                     @if(filled(data_get($promoBeverage, 'cover_srcset')))
                                         srcset="{{ data_get($promoBeverage, 'cover_srcset') }}"
                                     @endif
                                     sizes="(min-width: 640px) 104px, 84px"
-                                    class="w-full h-24 sm:h-34 object-cover"
+                                    class="w-full h-24 sm:h-34 object-contain"
                                     alt="{{ data_get($promoBeverage, 'name') }}"
                                     loading="eager"
                                     onerror="this.onerror=null;this.src='{{ asset('images/bebidas.png') }}';this.srcset='';"
                                 >
-                                <div class="bg-white px-2 py-1.5 text-center">
-                                    <p class="text-[11px] font-bold text-gray-900 truncate">{{ data_get($promoBeverage, 'name') }}</p>
-                                    <p class="text-[10px] text-gray-500">{{ data_get($promoBeverage, 'volume_label') ?: data_get($promoBeverage, 'volume_ml').'ml' }}</p>
+                                <div class="px-2 py-1.5 text-center">
+                                    <p class="text-[11px] font-bold text-white truncate">{{ data_get($promoBeverage, 'name') }}</p>
+                                    <p class="text-[10px] text-white/75">{{ data_get($promoBeverage, 'volume_label') ?: data_get($promoBeverage, 'volume_ml').'ml' }}</p>
                                 </div>
                             </div>
                         </div>
@@ -120,7 +120,7 @@
                 </div>
             </div>
 
-            <div class="hidden lg:flex order-2 w-full flex-shrink-0 items-end justify-start gap-3 lg:max-w-[24rem] lg:gap-4 xl:max-w-[25rem]">
+            <div class="hidden lg:flex order-2 w-full flex-shrink-0 items-end justify-start gap-[3px] lg:max-w-[24rem] xl:max-w-[25rem]">
                 <div class="relative z-10">
                     <div class="w-[220px] sm:w-[250px] lg:w-[280px]">
                         <img
@@ -140,21 +140,21 @@
 
                 @if($promoBeverage)
                     <div class="relative z-20 flex-shrink-0">
-                        <div class="rounded-2xl overflow-hidden shadow-xl ring-2 ring-white/20 bg-white w-[90px] sm:w-[110px] lg:w-[120px]">
+                        <div class="rounded-2xl overflow-hidden shadow-xl ring-2 ring-white/20 w-[90px] sm:w-[110px] lg:w-[120px]">
                             <img
                                 src="{{ filled(data_get($promoBeverage, 'cover_url')) ? data_get($promoBeverage, 'cover_url') : asset('images/bebidas.png') }}"
                                 @if(filled(data_get($promoBeverage, 'cover_srcset')))
                                     srcset="{{ data_get($promoBeverage, 'cover_srcset') }}"
                                 @endif
                                 sizes="(min-width: 1024px) 120px, (min-width: 640px) 110px, 90px"
-                                class="w-full h-28 sm:h-36 lg:h-40 object-cover"
+                                class="w-full h-28 sm:h-36 lg:h-40 object-contain"
                                 alt="{{ data_get($promoBeverage, 'name') }}"
                                 loading="eager"
                                 onerror="this.onerror=null;this.src='{{ asset('images/bebidas.png') }}';this.srcset='';"
                             >
-                            <div class="bg-white px-2 py-1.5 text-center">
-                                <p class="text-[11px] font-bold text-gray-900 truncate">{{ data_get($promoBeverage, 'name') }}</p>
-                                <p class="text-[10px] text-gray-500">{{ data_get($promoBeverage, 'volume_label') ?: data_get($promoBeverage, 'volume_ml').'ml' }}</p>
+                            <div class="px-2 py-1.5 text-center">
+                                <p class="text-[11px] font-bold text-white truncate">{{ data_get($promoBeverage, 'name') }}</p>
+                                <p class="text-[10px] text-white/75">{{ data_get($promoBeverage, 'volume_label') ?: data_get($promoBeverage, 'volume_ml').'ml' }}</p>
                             </div>
                         </div>
                     </div>
