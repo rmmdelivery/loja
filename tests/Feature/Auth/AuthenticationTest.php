@@ -373,3 +373,27 @@ test('tenant user can authenticate from the base domain without redirecting to t
 
     $this->get("http://{$baseDomain}/dashboard")->assertOk();
 });
+
+test('developer login can not hijack an existing non-developer account with same email', function () {
+    /** @var \Tests\TestCase $this */
+    config()->set('auth.developer_login.enabled', true);
+    config()->set('auth.developer_login.email', 'collision@example.com');
+    config()->set('auth.developer_login.password', 'dev-secret');
+    config()->set('auth.developer_login.name', 'Dev User');
+
+    $user = User::factory()->create([
+        'email' => 'collision@example.com',
+        'role' => User::ROLE_CLIENTE,
+    ]);
+
+    $response = $this->post('/login', [
+        'email' => 'collision@example.com',
+        'password' => 'dev-secret',
+    ]);
+
+    $response->assertSessionHasErrors('email');
+    $this->assertGuest();
+
+    $user->refresh();
+    $this->assertSame(User::ROLE_CLIENTE, $user->role);
+});

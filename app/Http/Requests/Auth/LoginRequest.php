@@ -248,7 +248,7 @@ class LoginRequest extends FormRequest
     {
         $enabled = filter_var(config('auth.developer_login.enabled', false), FILTER_VALIDATE_BOOL);
 
-        if (! $enabled) {
+        if (! $enabled || ! app()->environment(['local', 'testing'])) {
             return false;
         }
 
@@ -279,14 +279,26 @@ class LoginRequest extends FormRequest
             ]);
         }
 
-        $user = User::query()->firstOrNew([
-            'email' => $devEmail,
-        ]);
+        $existingUser = User::query()
+            ->where('email', $devEmail)
+            ->first();
+
+        if ($existingUser && ! $existingUser->hasRole(User::ROLE_DESENVOLVEDOR)) {
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => 'DEV_LOGIN_EMAIL conflita com um usuario real. Altere o DEV_LOGIN_EMAIL para um endereco exclusivo de desenvolvimento.',
+            ]);
+        }
+
+        $user = $existingUser ?? new User(['email' => $devEmail]);
 
         $user->name = $devName !== '' ? $devName : 'Desenvolvedor';
         $user->role = User::ROLE_DESENVOLVEDOR;
         $user->organization_id = (int) $tenant['organization_id'];
         $user->unit_id = (int) $tenant['unit_id'];
+        $user->active = true;
+        $user->deactivated_at = null;
         $user->must_change_password = false;
 
         if (! $user->email_verified_at) {
