@@ -37,7 +37,17 @@
 
                 <p class="mt-2 max-w-md text-base sm:text-lg text-white/80 leading-relaxed">
                     @if(filled(data_get($promotion, 'description')))
-                        {{ preg_replace('/(\d)\s+(L|ml)\b/u', '$1$2', (string) data_get($promotion, 'description')) }}
+                        @php
+                            $heroDescription = preg_replace('/(\d)\s+(L|ml)\b/u', '$1$2', (string) data_get($promotion, 'description'));
+                            $heroDescriptionParts = preg_split('/\s\+\s/u', (string) $heroDescription, 2);
+                        @endphp
+
+                        @if(is_array($heroDescriptionParts) && count($heroDescriptionParts) === 2)
+                            <span>{{ $heroDescriptionParts[0] }}</span>
+                            <span class="block sm:inline sm:ml-1">+ {{ $heroDescriptionParts[1] }}</span>
+                        @else
+                            {{ $heroDescription }}
+                        @endif
                     @else
                         Pizza quentinha saindo do forno com bebida gelada.
                     @endif
@@ -167,8 +177,7 @@
 <section class="bg-white border-b" data-combos-section>
     <div class="max-w-3xl mx-auto px-4 py-5">
         <div class="mb-3">
-            <h2 class="text-xl font-extrabold text-gray-900">Combos da loja</h2>
-            <p class="text-sm text-gray-500">Ofertas prontas para adicionar em um clique.</p>
+            <h2 class="text-xl font-extrabold text-gray-900">Combos</h2>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" data-combos-list></div>
