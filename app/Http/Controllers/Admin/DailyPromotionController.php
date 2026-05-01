@@ -183,7 +183,7 @@ class DailyPromotionController extends Controller
         $promotion->fill([
             'promotion_date' => $today,
             'title' => $data['title'],
-            'description' => $data['description'] ?? null,
+            'description' => $this->normalizePromotionDescription($data['description'] ?? null),
             'combo_price' => $data['combo_price'] ?? null,
             'combo_compare_price' => $comboComparePrice,
             'active' => (bool) ($data['active'] ?? false),
@@ -215,5 +215,19 @@ class DailyPromotionController extends Controller
         );
 
         return back()->with('success', 'Promocao do dia atualizada com sucesso.');
+    }
+
+    private function normalizePromotionDescription(?string $description): ?string
+    {
+        $value = trim((string) ($description ?? ''));
+
+        if ($value === '') {
+            return null;
+        }
+
+        // Normalize volume labels like "1 L" -> "1L" and "350 ml" -> "350ml".
+        $value = (string) preg_replace('/(\d)\s+(L|ml)\b/u', '$1$2', $value);
+
+        return $value;
     }
 }

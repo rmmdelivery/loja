@@ -37,7 +37,7 @@
 
                 <p class="mt-2 max-w-md text-base sm:text-lg text-white/80 leading-relaxed">
                     @if(filled(data_get($promotion, 'description')))
-                        {{ data_get($promotion, 'description') }}
+                        {{ preg_replace('/(\d)\s+(L|ml)\b/u', '$1$2', (string) data_get($promotion, 'description')) }}
                     @else
                         Pizza quentinha saindo do forno com bebida gelada.
                     @endif

@@ -237,7 +237,7 @@
                 const volumeMl = beverage?.dataset.volumeMl || '';
                 const volNum = Number(volumeMl);
                 const volFormatted = volNum >= 1000
-                    ? (volNum / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 3 }) + ' L'
+                    ? (volNum / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 3 }) + 'L'
                     : volNum > 0 ? volumeMl + 'ml' : '';
                 const beveragePart = beverageName && volFormatted ? `${beverageName} ${volFormatted}` : beverageName;
 
