@@ -188,11 +188,13 @@
 <section class="bg-white sticky top-0 z-40 border-b">
     <div class="max-w-3xl mx-auto px-4 py-3 overflow-x-auto">
         <div class="flex gap-2">
-            <a
-                href="{{ route('pizza-builder.index') }}"
-                class="flex-shrink-0 inline-flex items-center gap-1 bg-red-700 text-white px-3 py-1 rounded-full text-sm font-bold hover:bg-red-800 transition">
-                🍕 Montar pizza
-            </a>
+            @if(!empty($showPizzaBuilder))
+                <a
+                    href="{{ route('pizza-builder.index') }}"
+                    class="flex-shrink-0 inline-flex items-center gap-1 bg-red-700 text-white px-3 py-1 rounded-full text-sm font-bold hover:bg-red-800 transition">
+                    🍕 Montar pizza
+                </a>
+            @endif
 
             <button type="button" data-category-filter="all" class="categoria-btn bg-red-600 text-white px-3 py-1 rounded-full text-sm">
                 Todos

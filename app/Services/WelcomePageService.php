@@ -41,6 +41,7 @@ class WelcomePageService
                 'comboBatchSize' => self::COMBO_BATCH_SIZE,
                 'welcomeCart' => $welcomeCart,
                 'hasBeverages' => false,
+                'showPizzaBuilder' => false,
                 'sectionsUrl' => null,
                 'nextSectionsOffset' => 0,
                 'hasMoreSections' => false,
@@ -65,6 +66,7 @@ class WelcomePageService
             'comboBatchSize' => self::COMBO_BATCH_SIZE,
             'welcomeCart' => $welcomeCart,
             'hasBeverages' => $payload['hasBeverages'],
+            'showPizzaBuilder' => $payload['showPizzaBuilder'],
             'sectionsUrl' => route('vitrine.sections', absolute: false),
             'nextSectionsOffset' => count($initialSections),
             'hasMoreSections' => count($payload['feedSections']) > count($initialSections),
@@ -387,6 +389,7 @@ class WelcomePageService
             'promoProductPriceSlug' => $promoProductPriceSlug,
             'promotionCombos' => $promotionCombos,
             'hasBeverages' => $beverages->isNotEmpty(),
+            'showPizzaBuilder' => $categories->contains(static fn($category): bool => (string) $category->slug === 'pizzas'),
         ];
     }
 
