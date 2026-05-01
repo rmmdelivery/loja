@@ -27,12 +27,12 @@
         <div class="mx-auto flex max-w-5xl flex-col gap-5 lg:grid lg:grid-cols-[minmax(32rem,40rem)_minmax(18rem,24rem)] lg:justify-center lg:items-center lg:gap-8 xl:grid-cols-[minmax(34rem,42rem)_minmax(19rem,25rem)] xl:gap-10">
             <div class="min-w-0 order-1 lg:w-full lg:max-w-[40rem] xl:max-w-[42rem]">
                 <div class="flex flex-col items-start gap-1 text-xs font-semibold uppercase tracking-widest text-yellow-300">
-                    <span class="flex items-center gap-1">🔥 Promoção do dia</span>
-                    <span class="flex items-center gap-1 text-yellow-300/65">⭐ Mais pedida hoje</span>
+                    <span class="flex items-center gap-1">🔥 Oferta por tempo limitado</span>
+                    <span class="flex items-center gap-1 text-yellow-300/65">⭐ Um dos mais pedidos</span>
                 </div>
 
                 <h1 class="mt-3 flex flex-wrap items-end gap-2 text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight tracking-tight">
-                    <span>O combo que resolve sua fome agora 🍔</span>
+                    <span>O combo que resolve sua fome agora</span>
                 </h1>
 
                 <p class="mt-2 max-w-md text-base sm:text-lg text-white/80 leading-relaxed">
