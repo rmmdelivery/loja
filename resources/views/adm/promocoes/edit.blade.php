@@ -230,6 +230,8 @@
             };
 
             const updateTitle = () => {
+                const product = getSelectedProduct();
+                const productName = product?.dataset.productName || '';
                 const beverage = getSelectedBeverage();
                 const beverageName = beverage?.dataset.beverageName || '';
                 const volumeMl = beverage?.dataset.volumeMl || '';
@@ -238,12 +240,26 @@
                     ? (volNum / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 3 }) + ' L'
                     : volNum > 0 ? volumeMl + 'ml' : '';
                 const beveragePart = beverageName && volFormatted ? `${beverageName} ${volFormatted}` : beverageName;
-                if (titleInput) titleInput.value = beveragePart;
+
+                let promotionDescription = '';
+
+                if (productName && beveragePart) {
+                    promotionDescription = `${productName} + ${beveragePart}`;
+                } else if (productName) {
+                    promotionDescription = productName;
+                } else if (beveragePart) {
+                    promotionDescription = beveragePart;
+                }
+
+                if (titleInput) titleInput.value = promotionDescription;
+
                 if (titleDisplay) {
-                    if (beveragePart) {
-                        titleDisplay.innerHTML = '<span class="text-green-500">➕</span> ' + beveragePart;
+                    if (productName && beveragePart) {
+                        titleDisplay.innerHTML = `${productName} <span class="text-green-500">➕</span> ${beveragePart}`;
+                    } else if (promotionDescription) {
+                        titleDisplay.textContent = promotionDescription;
                     } else {
-                        titleDisplay.textContent = 'Selecione uma bebida';
+                        titleDisplay.textContent = 'Selecione um produto e uma bebida';
                     }
                 }
             };
