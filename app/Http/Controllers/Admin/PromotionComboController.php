@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Beverage;
 use App\Models\Product;
+use App\Models\ProductSize;
 use App\Models\PromotionCombo;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
@@ -140,6 +141,9 @@ class PromotionComboController extends Controller
             $product   = Product::query()
                 ->tenant($organizationId, $unitId)
                 ->where('active', true)
+                ->withMin(['sizes as combo_product_price' => static function ($query) use ($organizationId, $unitId): void {
+                    $query->tenant($organizationId, $unitId)->where('active', true);
+                }], 'price')
                 ->find($productId);
 
             if (! $product) {
@@ -159,7 +163,11 @@ class PromotionComboController extends Controller
                 'sort_order'         => $sortOrder,
             ]);
 
-            $comparePrice += (float) $product->price * $qty;
+            $productReferencePrice = $product->combo_product_price !== null
+                ? (float) $product->combo_product_price
+                : (float) $product->price;
+
+            $comparePrice += $productReferencePrice * $qty;
             $sortOrder    += 10;
         }
 
@@ -205,6 +213,9 @@ class PromotionComboController extends Controller
         $products = Product::query()
             ->tenant($organizationId, $unitId)
             ->where('active', true)
+            ->withMin(['sizes as combo_product_price' => static function ($query) use ($organizationId, $unitId): void {
+                $query->tenant($organizationId, $unitId)->where('active', true);
+            }], 'price')
             ->orderBy('name')
             ->get();
 

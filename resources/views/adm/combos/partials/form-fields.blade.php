@@ -94,6 +94,7 @@
                 @php
                     $checked = $oldProductIds->contains((string) $p->id);
                     $qty = (int) ($oldProductQtys[(string) $p->id] ?? 1);
+                    $productReferencePrice = (float) ($p->combo_product_price ?? $p->price);
                 @endphp
                 <label class="flex items-center gap-2 rounded border border-gray-200 p-2 cursor-pointer">
                     <input
@@ -102,13 +103,13 @@
                         value="{{ $p->id }}"
                         class="border-gray-300 shrink-0"
                         data-combo-product
-                        data-price="{{ number_format((float) $p->price, 2, '.', '') }}"
+                        data-price="{{ number_format($productReferencePrice, 2, '.', '') }}"
                         data-id="{{ $p->id }}"
                         data-name="{{ $p->name }}"
                         @checked($checked)
                     >
                     <img src="{{ $p->cover_url }}" alt="" class="h-10 w-10 rounded object-cover border shrink-0">
-                    <span class="text-sm text-gray-700 flex-1 min-w-0 truncate">{{ $p->name }} — R$ {{ number_format($p->price, 2, ',', '.') }}</span>
+                    <span class="text-sm text-gray-700 flex-1 min-w-0 truncate">{{ $p->name }} — R$ {{ number_format($productReferencePrice, 2, ',', '.') }}</span>
                     <input
                         type="number"
                         name="product_qtys[{{ $p->id }}]"
