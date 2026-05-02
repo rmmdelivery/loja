@@ -271,15 +271,16 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
         });
     });
 
-    Route::prefix('gerente')->as('gerente.')->middleware(['role:adm|gerente'])->group(function () {
+    Route::prefix('gerente')->as('gerente.')->middleware(['role:adm|gerente|desenvolvedor'])->group(function () {
         // Em vez de uma view própria, reaproveita o dashboard central
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
-        // Gestão de usuários (somente gerente)
-        Route::middleware(['role:gerente'])->group(function () {
+        // Gestão de usuários (gerente e desenvolvedor)
+        Route::middleware(['role:gerente|desenvolvedor'])->group(function () {
             Route::get('/usuarios',          [ManagerUserController::class, 'index'])->name('usuarios.index');
             Route::post('/usuarios',         [ManagerUserController::class, 'store'])->name('usuarios.store');
             Route::patch('/usuarios/{user}', [ManagerUserController::class, 'update'])->name('usuarios.update');
+            Route::delete('/usuarios/{user}', [ManagerUserController::class, 'destroy'])->name('usuarios.destroy');
             Route::get('/filiais',           [ManagerUnitController::class, 'index'])->name('filiais.index');
             Route::post('/filiais',          [ManagerUnitController::class, 'store'])->name('filiais.store');
             Route::post('/lotacao',          [UnitAllocationController::class, 'store'])->name('lotacao.store');
@@ -354,7 +355,7 @@ Route::middleware(['tenant.context'])->group(function () {
 
     Route::middleware(['auth'])->group(function () {
         Route::post('/checkout',             [CheckoutController::class, 'store'])->middleware('service_hours')->name('checkout.store');
-        Route::post('/checkout/combo-direto',[CheckoutController::class, 'comboDirectCheckout'])->middleware('service_hours')->name('checkout.combo-direto');
+        Route::post('/checkout/combo-direto', [CheckoutController::class, 'comboDirectCheckout'])->middleware('service_hours')->name('checkout.combo-direto');
     });
 
     Route::get('/pagamento/pix/{order}', [PaymentController::class, 'show'])->name('pix.show');

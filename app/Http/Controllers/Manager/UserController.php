@@ -13,9 +13,7 @@ use Illuminate\Http\Request;
 
 class UserController extends Controller
 {
-    public function __construct(private readonly ManagerUserService $managerUserService)
-    {
-    }
+    public function __construct(private readonly ManagerUserService $managerUserService) {}
 
     public function index(Request $request, TenantContext $tenantContext)
     {
@@ -82,5 +80,29 @@ class UserController extends Controller
         }
 
         return back()->with('status', 'Usuário interno criado com papel administrador.');
+    }
+
+    public function destroy(Request $request, User $user, TenantContext $tenantContext)
+    {
+        try {
+            $this->managerUserService->deleteUser(
+                $request->user(),
+                $user,
+                $tenantContext->organizationId(),
+                $tenantContext->unitId()
+            );
+        } catch (DomainException $exception) {
+            if ($request->wantsJson()) {
+                return response()->json(['message' => $exception->getMessage()], 422);
+            }
+
+            return back()->withErrors(['user' => $exception->getMessage()]);
+        }
+
+        if ($request->wantsJson()) {
+            return response()->json(['message' => 'Usuário excluído com sucesso.']);
+        }
+
+        return back()->with('status', 'Usuário excluído com sucesso.');
     }
 }

@@ -68,7 +68,7 @@
 
                         <div class="sm:col-span-2 lg:col-span-2 flex items-end justify-end">
                             <button class="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 sm:w-auto">
-                                + Criar Administrador
+                                + Criar Usuários
                             </button>
                         </div>
                     </form>
@@ -216,6 +216,16 @@
                                 </button>
                             </div>
                         </form>
+
+                        @if(auth()->id() !== $u->id || auth()->user()?->role === 'desenvolvedor')
+                            <form method="POST" action="{{ route('gerente.usuarios.destroy', $u) }}" class="mt-2" onsubmit="return confirm('Deseja realmente excluir este usuário?');">
+                                @csrf
+                                @method('DELETE')
+                                <button class="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-rose-600 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-700">
+                                    🗑 Excluir
+                                </button>
+                            </form>
+                        @endif
                     </div>
                 @empty
                     <div class="rounded-lg border border-dashed border-gray-300 bg-white p-6 text-center text-gray-500">
@@ -270,6 +280,16 @@
                                                     💾 Salvar
                                                 </button>
                                             </form>
+
+                                            @if(auth()->id() !== $u->id || auth()->user()?->role === 'desenvolvedor')
+                                                <form method="POST" action="{{ route('gerente.usuarios.destroy', $u) }}" class="mt-2 sm:mt-0" onsubmit="return confirm('Deseja realmente excluir este usuário?');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button class="inline-flex min-h-11 items-center justify-center rounded-md bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-700">
+                                                        🗑 Excluir
+                                                    </button>
+                                                </form>
+                                            @endif
                                         </td>
 
                                         <td class="px-4 py-3 text-right whitespace-nowrap">

@@ -19,6 +19,7 @@ class ManagerUserService
 
         return User::query()
             ->tenant($organizationId, $unitId)
+            ->where('role', '!=', User::ROLE_DESENVOLVEDOR)
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($where) use ($search): void {
                     $where->where('name', 'like', "%{$search}%")
@@ -89,5 +90,39 @@ class ManagerUserService
         $user->forceFill(['email_verified_at' => now()])->save();
 
         return $user;
+    }
+
+    public function deleteUser(User $actor, User $target, int $organizationId, int $unitId): void
+    {
+        $actorIsDeveloper = $actor->role === User::ROLE_DESENVOLVEDOR;
+
+        if ((int) $target->organization_id !== $organizationId || (int) $target->unit_id !== $unitId) {
+            throw new DomainException('Usuario fora da unidade atual.');
+        }
+
+        if (!$actorIsDeveloper && (int) $actor->id === (int) $target->id) {
+            throw new DomainException('Voce nao pode excluir seu proprio usuario.');
+        }
+
+        if (!$actorIsDeveloper && $target->role === User::ROLE_DESENVOLVEDOR) {
+            throw new DomainException('Usuario desenvolvedor nao pode ser excluido por esta tela.');
+        }
+
+        if (!$actorIsDeveloper && $target->role === User::ROLE_GERENTE) {
+            $managerCount = User::query()
+                ->tenant($organizationId, $unitId)
+                ->where('role', User::ROLE_GERENTE)
+                ->count();
+
+            if ($managerCount <= 1) {
+                throw new DomainException('Deve existir pelo menos um gerente na unidade.');
+            }
+        }
+
+        if (!$actorIsDeveloper && $target->orders()->exists()) {
+            throw new DomainException('Nao e possivel excluir usuario com pedidos vinculados.');
+        }
+
+        $target->delete();
     }
 }

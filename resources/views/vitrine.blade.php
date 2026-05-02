@@ -1,4 +1,4 @@
-<x-app-layout :hideNav="true">
+<x-app-layout :hideNav="!auth()->check()">
 
 <div class="pt-0 pb-3 sm:pb-4 bg-gray-200 min-h-screen">
 
