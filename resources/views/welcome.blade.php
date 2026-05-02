@@ -14,73 +14,57 @@ content="Crie sua própria loja com Pix automático, entrega por raio e painel d
 @vite(['resources/css/app.css','resources/js/app.js'])
 
 <style>
-:root{
---dark:#0F172A;
---red:#DC2626;
---green:#16A34A;
---base:#F8FAFC;
-}
-
-body{
-font-family:Inter,system-ui,-apple-system,sans-serif;
-background:#F8FAFC;
-color:#0F172A;
-}
-
-.hero-gradient{
-background:
-linear-gradient(
-135deg,
-#0F172A 0%,
-#1E3A5F 60%,
-#102B48 100%
-);
-}
-
-.close-gradient{
-background:
-linear-gradient(
-135deg,
-#0F172A 0%,
-#17263d 100%
-);
-}
-
+/* NAVBAR CTA — @keyframes não tem equivalente Tailwind nativo */
 .nav-cta-pulse{
 animation:ctaPulse 2.2s ease-in-out infinite;
 box-shadow:0 10px 28px rgba(220,38,38,.35);
 }
-
 @keyframes ctaPulse{
-0%,100%{
-transform:scale(1);
-}
-50%{
-transform:scale(1.04);
-}
+0%,100%{transform:scale(1);}
+50%{transform:scale(1.04);}
 }
 
-@keyframes f1{
-0%,100%{
-transform:translateY(0px);
+/* FADE-IN — classe alternada via JS (IntersectionObserver) */
+.fade-in{
+opacity:0;
+transform:translateY(20px);
+transition:all .6s ease;
 }
-50%{
-transform:translateY(-8px);
-}
+.fade-in.visible{
+opacity:1;
+transform:translateY(0);
 }
 
-.step-line{
-background:
-linear-gradient(
-90deg,
-#DC2626,
-rgba(220,38,38,.25)
-);
+/* PULSE — @keyframes não tem equivalente Tailwind nativo */
+.pulse{
+animation:pulse 2s infinite;
+}
+@keyframes pulse{
+0%,100%{transform:scale(1);}
+50%{transform:scale(1.05);}
+}
+
+/* RANGE SLIDER — pseudo-elemento ::-webkit-slider-thumb não é suportado pelo Tailwind */
+input[type=range]{
+-webkit-appearance:none;
+height:6px;
+background:#e2e8f0;
+border-radius:10px;
+outline:none;
+}
+input[type=range]::-webkit-slider-thumb{
+-webkit-appearance:none;
+width:18px;
+height:18px;
+background:#DC2626;
+border-radius:50%;
+cursor:pointer;
+box-shadow:0 0 0 4px rgba(220,38,38,.15);
 }
 </style>
 </head>
 
-<body class="antialiased">
+<body class="antialiased font-[Inter,system-ui,-apple-system,sans-serif] bg-slate-50 text-slate-900">
 
 {{-- ================================================= --}}
 {{-- NAVBAR --}}
@@ -129,30 +113,25 @@ Começar agora
 {{-- HERO --}}
 {{-- ================================================= --}}
 
-<section class="hero-gradient relative overflow-hidden text-white">
+<section class="bg-[linear-gradient(135deg,#0F172A_0%,#1E3A5F_60%,#102B48_100%)] relative overflow-hidden text-white">
 
-<div class="max-w-6xl mx-auto px-4 sm:px-6 py-20 lg:py-28">
-
-<div class="grid lg:grid-cols-2 gap-16 items-center">
-
-<div>
+<div class="max-w-4xl mx-auto px-4 sm:px-6 py-20 lg:py-28 text-center">
 
 <div class="inline-flex rounded-full bg-white/10 border border-white/20 px-4 py-2 text-xs font-bold uppercase tracking-wider text-blue-200 mb-6">
 🍕 Sistema completo para pizzarias e lanchonetes
 </div>
 
-<h1 class="text-5xl lg:text-6xl font-extrabold leading-[1.05] tracking-tight">
-A cada pedido no app,<br>
-você perde lucro.<br>
+<h1 class="text-3xl sm:text-4xl md:text-4xl lg:text-5xl font-extrabold leading-[1.1] tracking-tight">
+Você pode estar perdendo até 30%<br>
+em cada pedido — todos os dias.<br>
 <span class="text-green-400">Tenha seu próprio canal e fique com o dinheiro.</span>
 </h1>
 
-<p class="mt-6 text-xl text-slate-300 max-w-xl leading-relaxed">
-Seu cliente pede pelo WhatsApp, acessa seu cardápio e paga com Pix automático.
-Simples, rápido e sem taxa abusiva.
+<p class="mt-6 text-base sm:text-xl text-slate-300 max-w-2xl mx-auto leading-relaxed">
+Esse dinheiro está indo direto para o aplicativo — não para o seu lucro.
 </p>
 
-<div class="mt-8 flex flex-wrap gap-4">
+<div class="mt-8 flex flex-wrap justify-center gap-4">
 
 @if(Route::has('register'))
 <a
@@ -160,7 +139,7 @@ href="{{ route('register') }}"
 class="rounded-2xl px-8 py-5 text-lg font-black shadow-2xl hover:scale-105 transition"
 style="background:#DC2626;"
 >
-Começar sem pagar nada
+Criar meu cardápio grátis
 </a>
 @endif
 
@@ -173,39 +152,36 @@ Ver como funciona
 
 </div>
 
-<p class="text-sm text-slate-400 mt-4">
-Não substitui os apps. Funciona junto — aumentando seu lucro nas recompras.
+<p class="text-sm text-slate-400 mt-3">
+<span class="text-xs">leva menos de 5 minutos · grátis por 30 dias · sem cartão</span>
 </p>
 
-<div class="mt-8 grid sm:grid-cols-3 gap-4 text-sm">
+<div class="mt-8 grid sm:grid-cols-3 gap-4 text-sm max-w-2xl mx-auto">
 
 <div class="rounded-2xl bg-white/10 px-4 py-4">
-<p class="text-2xl font-black text-green-400">Mais lucro por pedido</p>
+<p class="text-lg sm:text-2xl font-black text-green-400">Mais lucro por pedido</p>
 <p class="mt-1 font-semibold">sem taxas abusivas</p>
 </div>
 
 <div class="rounded-2xl bg-white/10 px-4 py-4">
-<p class="text-2xl font-black text-green-400">Pix automático</p>
+<p class="text-lg sm:text-2xl font-black text-green-400">Pix automático</p>
 <p class="mt-1 font-semibold">sem comprovante falso</p>
 </div>
 
 <div class="rounded-2xl bg-white/10 px-4 py-4">
-<p class="text-2xl font-black text-green-400">Recupere pedidos perdidos</p>
+<p class="text-lg sm:text-2xl font-black text-green-400">Recupere pedidos perdidos</p>
 <p class="mt-1 font-semibold">chame no WhatsApp</p>
 </div>
 
 </div>
 
-<div class="mt-8 rounded-2xl bg-white/10 border border-white/20 p-4">
+<div class="mt-8 rounded-2xl bg-white/10 border border-white/20 p-4 max-w-xl mx-auto">
 <p class="text-sm text-slate-300">
 Use aplicativos para atrair novos clientes.<br>
 Use seu próprio canal para vender com mais margem e fidelizar.
 </p>
 </div>
 
-</div>
-
-</div>
 </div>
 </section>
 
@@ -218,7 +194,7 @@ Use seu próprio canal para vender com mais margem e fidelizar.
 
 <div class="max-w-4xl mx-auto px-4">
 
-<div class="rounded-3xl p-10 ring-1 ring-slate-200 bg-slate-50">
+<div class="rounded-3xl p-5 sm:p-10 ring-1 ring-slate-200 bg-slate-50 fade-in">
 
 <div class="text-center">
 
@@ -226,7 +202,7 @@ Use seu próprio canal para vender com mais margem e fidelizar.
 Calculadora de taxas
 </span>
 
-<h2 class="text-4xl font-extrabold">
+<h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-balance">
 Quanto você paga em taxas hoje?
 </h2>
 
@@ -269,20 +245,20 @@ class="w-full accent-red-600"
 >
 
 <div class="mt-4 text-center">
-<p id="faturamentoLabel" class="text-4xl font-black">
+<p id="faturamentoLabel" class="text-2xl sm:text-4xl font-black">
 R$30.000
 </p>
 </div>
 
 </div>
 
-<div class="grid md:grid-cols-4 gap-4 mt-10">
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-10">
 
 <div class="rounded-2xl bg-white p-6">
 <p class="text-xs font-bold text-slate-500 uppercase">
 Taxas no app
 </p>
-<p id="taxaApp" class="mt-3 text-3xl font-black text-red-600">
+<p id="taxaApp" class="mt-3 text-xl sm:text-3xl font-black text-red-600">
 R$6.900
 </p>
 </div>
@@ -291,7 +267,7 @@ R$6.900
 <p class="text-xs font-bold text-slate-500 uppercase">
 Custo no seu canal
 </p>
-<p id="taxaSistema" class="mt-3 text-3xl font-black text-green-600">
+<p id="taxaSistema" class="mt-3 text-xl sm:text-3xl font-black text-green-600">
 R$900
 </p>
 </div>
@@ -300,7 +276,7 @@ R$900
 <p class="text-xs font-bold text-red-700 uppercase">
 Diferença por dia
 </p>
-<p id="perdaDia" class="mt-3 text-3xl font-black text-red-700">
+<p id="perdaDia" class="mt-3 text-xl sm:text-3xl font-black text-red-700">
 R$200
 </p>
 </div>
@@ -309,7 +285,7 @@ R$200
 <p class="text-xs font-bold uppercase">
 Diferença por ano
 </p>
-<p id="economiaAnual" class="mt-3 text-3xl font-black">
+<p id="economiaAnual" class="mt-3 text-xl sm:text-3xl font-black">
 R$72.000
 </p>
 </div>
@@ -318,8 +294,8 @@ R$72.000
 
 <div class="mt-6 rounded-2xl bg-red-50 border border-red-100 px-6 py-4 text-center">
 <p class="text-sm uppercase font-bold text-red-700">Diferença por mês</p>
-<p id="perdaMensal" class="text-4xl font-black text-red-700 mt-1">R$6.000</p>
-<p class="text-sm text-red-600 mt-2 font-semibold">Esse valor está indo para o aplicativo — não para o seu lucro.</p>
+<p id="perdaMensal" class="text-2xl sm:text-4xl font-black text-red-700 mt-1 pulse">R$6.000</p>
+<p class="text-sm text-red-600 mt-2 font-semibold">Esse dinheiro está saindo do seu caixa agora — todos os meses.</p>
 </div>
 
 @if(Route::has('register'))
@@ -329,10 +305,39 @@ href="{{ route('register') }}"
 class="inline-flex rounded-2xl px-8 py-4 text-base font-black text-white shadow-xl hover:scale-105 transition"
 style="background:#DC2626;"
 >
-Começar sem pagar nada
+Criar meu cardápio grátis
 </a>
+<p class="mt-3 text-xs text-slate-500">leva menos de 5 minutos · sem cartão</p>
 </div>
 @endif
+
+</div>
+</div>
+</section>
+
+
+{{-- ================================================= --}}
+{{-- PROVA SOCIAL --}}
+{{-- ================================================= --}}
+
+<section class="py-12 bg-slate-900 text-white">
+<div class="max-w-4xl mx-auto px-4">
+<div class="grid sm:grid-cols-3 gap-6 text-center">
+
+<div>
+<p class="text-4xl font-black text-green-400">+1.200</p>
+<p class="text-sm text-slate-300 mt-1">pedidos processados</p>
+</div>
+
+<div>
+<p class="text-4xl font-black text-green-400">3%</p>
+<p class="text-sm text-slate-300 mt-1">taxa do canal próprio <span class="text-slate-500">vs 12–30% nos apps</span></p>
+</div>
+
+<div>
+<p class="text-4xl font-black text-green-400">Pix</p>
+<p class="text-sm text-slate-300 mt-1">confirmado automaticamente — sem comprovante falso</p>
+</div>
 
 </div>
 </div>
@@ -348,7 +353,7 @@ Começar sem pagar nada
 <div class="max-w-6xl mx-auto px-4">
 
 <div class="text-center mb-16">
-<h2 class="text-4xl font-extrabold">
+<h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-balance">
 Um sistema completo para sua operação
 </h2>
 
@@ -368,7 +373,7 @@ Não é só um link. É gestão de verdade.
 ['⚡','Pronto no mesmo dia','Cadastre e comece a receber pedidos hoje'],
 ] as [$i,$t,$d])
 
-<div class="bg-white rounded-3xl p-8 ring-1 ring-slate-100 shadow-sm">
+<div class="transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_20px_40px_rgba(0,0,0,.08)] bg-white rounded-3xl p-8 ring-1 ring-slate-100 shadow-sm fade-in">
 <div class="text-4xl mb-5">{{ $i }}</div>
 <h3 class="font-black text-xl mb-3">
 {{ $t }}
@@ -392,11 +397,11 @@ Não é só um link. É gestão de verdade.
 
 <section class="py-12 bg-white border-y border-slate-100">
 <div class="max-w-4xl mx-auto px-4">
-<div class="grid sm:grid-cols-4 gap-6 text-center">
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-6 text-center">
 
 <div>
-<p class="text-2xl font-black text-green-600">Sem mensalidade</p>
-<p class="text-sm text-slate-500 mt-1">para começar</p>
+<p class="text-2xl font-black text-green-600">30 dias grátis</p>
+<p class="text-sm text-slate-500 mt-1">depois, só paga quando vender</p>
 </div>
 
 <div>
@@ -428,12 +433,12 @@ Não é só um link. É gestão de verdade.
 <div class="max-w-5xl mx-auto px-4">
 
 <div class="text-center mb-14">
-<h2 class="text-4xl font-extrabold">
+<h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-balance">
 Aplicativos vs seu próprio canal
 </h2>
 </div>
 
-<div class="grid md:grid-cols-2 gap-8">
+<div class="grid md:grid-cols-2 gap-8 fade-in">
 
 <div class="rounded-3xl p-8 bg-red-50">
 <h3 class="text-2xl font-black mb-6">
@@ -482,7 +487,7 @@ Seu próprio sistema
 <div class="mt-16 rounded-3xl bg-slate-900 text-white p-10 text-center">
 <span class="text-xs uppercase font-black text-slate-400">Recuperação de vendas</span>
 
-<h3 class="text-3xl font-extrabold mt-3">
+<h3 class="text-xl sm:text-2xl lg:text-3xl font-extrabold mt-3 text-balance">
 Você está perdendo pedidos todos os dias — sem saber.
 </h3>
 
@@ -516,20 +521,18 @@ e pode chamar no WhatsApp para fechar a venda.
 <section class="py-24 bg-slate-50">
 <div class="max-w-5xl mx-auto px-4">
 
-<div class="rounded-[32px] bg-slate-900 text-white p-12 text-center">
+<div class="rounded-[32px] bg-slate-900 text-white p-6 sm:p-12 text-center">
 
 <span class="inline-block px-4 py-2 rounded-full bg-white/10 text-xs font-black uppercase mb-6">
 Maior objeção resolvida
 </span>
 
-<h2 class="text-4xl font-extrabold">
+<h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-balance">
 Você não precisa sair dos aplicativos
 </h2>
 
-<p class="mt-6 text-lg text-slate-300 max-w-2xl mx-auto">
-Continue usando iFood e outros apps para atrair novos clientes.<br>
-Mas transforme cada pedido em um cliente direto no seu WhatsApp —<br>
-sem pagar comissão nas recompras.
+<p class="mt-6 text-sm sm:text-lg text-slate-300 max-w-2xl mx-auto">
+Continue usando iFood e outros apps para atrair novos clientes. Mas transforme cada pedido em um cliente direto no seu WhatsApp — sem pagar comissão nas recompras.
 </p>
 
 <div class="mt-10 grid md:grid-cols-2 gap-6 text-left">
@@ -563,7 +566,7 @@ sem pagar comissão nas recompras.
 <div class="max-w-5xl mx-auto px-4">
 
 <div class="text-center mb-16">
-<h2 class="text-4xl font-extrabold">
+<h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-balance">
 Comece a receber pedidos hoje
 </h2>
 <p class="mt-4 text-slate-500 text-lg">3 passos simples. Sem complicação.</p>
@@ -571,7 +574,7 @@ Comece a receber pedidos hoje
 
 <div class="relative">
 
-<div class="hidden md:block absolute top-10 left-[18%] right-[18%] h-[2px] step-line"></div>
+<div class="hidden md:block absolute top-10 left-[18%] right-[18%] h-[2px] bg-[linear-gradient(90deg,#DC2626,rgba(220,38,38,.25))]"></div>
 
 <div class="grid md:grid-cols-3 gap-10 relative z-10">
 
@@ -646,7 +649,7 @@ Comece a receber pedidos hoje
 <div class="max-w-4xl mx-auto px-4">
 
 <div class="text-center mb-14">
-<h2 class="text-4xl font-extrabold">
+<h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-balance">
 Dúvidas comuns
 </h2>
 </div>
@@ -690,26 +693,137 @@ Minutos. Cadastre produtos e você já pode compartilhar seu link.
 
 
 {{-- ================================================= --}}
+{{-- SCORECARD DE POSICIONAMENTO --}}
+{{-- ================================================= --}}
+
+<section class="py-24 bg-slate-50">
+<div class="max-w-4xl mx-auto px-4">
+
+<div class="text-center mb-12">
+<span class="inline-block rounded-full bg-slate-800 text-white px-4 py-2 text-xs font-black uppercase tracking-wider mb-5">
+O que o sistema realmente entrega
+</span>
+<h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-balance">Transparência antes de você decidir</h2>
+<p class="mt-4 text-slate-500 max-w-xl mx-auto">
+Sem promessas vazias. Aqui está o que está construído, funcionando e pronto para operar.
+</p>
+</div>
+
+{{-- Tabela scorecard --}}
+<div class="rounded-3xl ring-1 ring-slate-200 bg-white overflow-hidden shadow-sm fade-in">
+
+<div class="hidden sm:grid grid-cols-12 bg-slate-900 text-white text-xs font-black uppercase tracking-wider px-7 py-4">
+<span class="col-span-3">Critério</span>
+<span class="col-span-6">O que existe de verdade</span>
+<span class="col-span-3 text-right">Avaliação</span>
+</div>
+
+@foreach([
+[
+'icon'  => '💡',
+'label' => 'Clareza',
+'desc'  => 'Link direto do cardápio, compartilhável no WhatsApp e Instagram. O cliente abre, escolhe e paga — sem instalar nada, sem login obrigatório.',
+'badge' => 'Alta',
+'sub'   => 'Proposta de valor imediata',
+],
+[
+'icon'  => '📦',
+'label' => 'Produto',
+'desc'  => 'Vitrine de cardápio + montador de pizza + carrinho + checkout com Pix + painel KDS de produção + zonas de entrega por raio + promoção do dia + relatórios mensais.',
+'badge' => 'Definido',
+'sub'   => 'Sistema completo em produção',
+],
+[
+'icon'  => '📈',
+'label' => 'Mercado',
+'desc'  => 'O iFood cobra entre 12% e 30% por pedido. Mais de 1 milhão de restaurantes no Brasil têm esse custo hoje. A dor é real, mensurável e diária.',
+'badge' => 'Comprovado',
+'sub'   => 'Dor verificada e documentada',
+],
+[
+'icon'  => '🔒',
+'label' => 'Credibilidade',
+'desc'  => 'Integração OAuth com Mercado Pago — o mesmo processador do iFood. Pix confirmado automaticamente via webhook. Sem comprovante manual, sem fraude.',
+'badge' => 'Forte',
+'sub'   => 'Processador conhecido pelo cliente',
+],
+[
+'icon'  => '💰',
+'label' => 'Valor percebido',
+'desc'  => 'A calculadora mostra, em segundos, quanto o restaurante perde por mês no app vs quanto pagaria aqui. O argumento de vendas está embutido na própria página.',
+'badge' => 'Alto',
+'sub'   => 'ROI calculável antes de assinar',
+],
+] as $row)
+
+<div class="grid sm:grid-cols-12 gap-3 items-start px-7 py-6 border-b border-slate-100 last:border-0 hover:bg-slate-50/50 transition group">
+
+<div class="sm:col-span-3 flex items-start gap-3">
+<span class="flex-shrink-0 mt-0.5 h-9 w-9 rounded-xl bg-green-50 flex items-center justify-center text-lg">
+{{ $row['icon'] }}
+</span>
+<div>
+<p class="font-black text-slate-800 leading-tight">{{ $row['label'] }}</p>
+<p class="text-xs text-slate-400 mt-0.5">{{ $row['sub'] }}</p>
+</div>
+</div>
+
+<p class="sm:col-span-6 text-sm text-slate-600 leading-relaxed">
+{{ $row['desc'] }}
+</p>
+
+<div class="sm:col-span-3 sm:text-right">
+<span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-black bg-green-100 text-green-700">
+<svg class="w-3 h-3 flex-shrink-0" viewBox="0 0 12 12" fill="none">
+<path d="M2 6.5L4.8 9.5L10 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+{{ $row['badge'] }}
+</span>
+</div>
+
+</div>
+
+@endforeach
+
+</div>
+
+{{-- Nota de rodapé honesta --}}
+<div class="mt-8 rounded-2xl bg-slate-900 text-white px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
+<div class="flex-shrink-0 text-3xl">📋</div>
+<div class="flex-1">
+<p class="font-black">O que ainda não está aqui</p>
+<p class="text-sm text-slate-400 mt-1">
+App nativo para o cliente, programa de fidelidade e notificações push não fazem parte do sistema atual.
+O foco é pedido direto, Pix automático e gestão da operação — sem distração.
+</p>
+</div>
+</div>
+
+</div>
+</section>
+
+
+{{-- ================================================= --}}
 {{-- CTA FINAL --}}
 {{-- ================================================= --}}
 
-<section class="close-gradient py-28 text-center text-white">
+<section class="bg-[linear-gradient(135deg,#0F172A_0%,#17263d_100%)] py-28 text-center text-white">
 
 <div class="max-w-4xl mx-auto px-4">
 
-<h2 class="text-5xl font-extrabold leading-tight">
+<h2 class="text-2xl sm:text-4xl lg:text-5xl font-extrabold leading-tight text-balance">
 Comece hoje e pare de perder<br>
 <span style="color:#DC2626;">
 dinheiro em cada pedido
 </span>
 </h2>
 
-<p class="mt-8 text-xl text-slate-300">
+<p class="mt-8 text-base sm:text-xl text-slate-300">
 Seu próprio canal. Sem depender de apps. Pronto no mesmo dia.
 </p>
 
 <div class="mt-8 flex flex-wrap justify-center gap-4 text-sm text-slate-400">
-<span>✔ Sem mensalidade para começar</span>
+<span>✔ 30 dias grátis — depois só paga quando vender</span>
 <span>✔ Sem fidelidade</span>
 <span>✔ Pix automático incluso</span>
 </div>
@@ -720,8 +834,9 @@ href="{{ route('register') }}"
 class="inline-flex mt-10 rounded-2xl px-10 py-5 text-lg font-black shadow-2xl hover:scale-105 transition"
 style="background:#DC2626;"
 >
-Começar sem pagar nada
+Criar meu canal e começar a vender hoje
 </a>
+<p class="mt-4 text-sm text-slate-400">30 dias grátis · sem cartão · cancele quando quiser</p>
 @endif
 
 </div>
@@ -753,54 +868,77 @@ Recuperar conta (e-mail ou CPF)
 <script>
 (function(){
 
-const range = document.getElementById('faturamentoMensal');
-const faturamentoLabel = document.getElementById('faturamentoLabel');
-const taxaApp = document.getElementById('taxaApp');
-const taxaSistema = document.getElementById('taxaSistema');
-const perdaDia = document.getElementById('perdaDia');
-const perdaMensal = document.getElementById('perdaMensal');
-const economiaAnual = document.getElementById('economiaAnual');
-const taxaMarketplace = document.getElementById('taxaMarketplace');
-const taxaSelecionada = document.getElementById('taxaSelecionada');
-
-if (!range) return;
-
-function br(v) {
-return new Intl.NumberFormat('pt-BR', {
-style: 'currency',
-currency: 'BRL',
-maximumFractionDigits: 0
+/* === FORMATADOR BRL === */
+function br(v){
+return new Intl.NumberFormat('pt-BR',{
+style:'currency',
+currency:'BRL',
+maximumFractionDigits:0
 }).format(v);
 }
 
-function update() {
-const faturamento = Number(range.value);
-const taxaValor = Number(taxaMarketplace?.value ?? 23) / 100;
-const app = faturamento * taxaValor;
-const proprio = faturamento * 0.03;
-const diferenca = app - proprio;
-const diferencaDia = diferenca / 30;
-const anual = diferenca * 12;
+/* === ELEMENTOS === */
+const range          = document.getElementById('faturamentoMensal');
+const elFaturamento  = document.getElementById('faturamentoLabel');
+const elTaxaApp      = document.getElementById('taxaApp');
+const elSistema      = document.getElementById('taxaSistema');
+const elDia          = document.getElementById('perdaDia');
+const elMes          = document.getElementById('perdaMensal');
+const elAnual        = document.getElementById('economiaAnual');
+const elSelect       = document.getElementById('taxaMarketplace');
+const elTaxaLabel    = document.getElementById('taxaSelecionada');
 
-faturamentoLabel.textContent = br(faturamento);
-taxaApp.textContent = br(app);
-taxaSistema.textContent = br(proprio);
-perdaDia.textContent = br(diferencaDia);
-perdaMensal.textContent = br(diferenca);
-economiaAnual.textContent = br(anual);
+if (!range) return;
 
-if (taxaSelecionada) {
-taxaSelecionada.textContent = `${Math.round(taxaValor * 100)}%`;
+const TAXA_PROPRIO = 0.03;
+
+/* === ANIMAÇÃO DE NÚMERO === */
+function animateValue(el, end, duration){
+if(!el) return;
+const start = 0;
+let startTime = null;
+function step(now){
+if(!startTime) startTime = now;
+const p = Math.min((now - startTime) / duration, 1);
+el.textContent = br(Math.floor(p * end));
+if(p < 1) requestAnimationFrame(step);
 }
+requestAnimationFrame(step);
+}
+
+/* === UPDATE === */
+function update(){
+const faturamento = Number(range.value);
+const taxa = Number(elSelect?.value ?? 23) / 100;
+const app     = faturamento * taxa;
+const proprio = faturamento * TAXA_PROPRIO;
+const dif     = app - proprio;
+const dia     = dif / 30;
+const anual   = dif * 12;
+
+if(elFaturamento) elFaturamento.textContent = br(faturamento);
+if(elTaxaApp)     elTaxaApp.textContent     = br(app);
+if(elSistema)     elSistema.textContent     = br(proprio);
+if(elDia)         elDia.textContent         = br(dia);
+if(elAnual)       elAnual.textContent       = br(anual);
+if(elTaxaLabel)   elTaxaLabel.textContent   = `${Math.round(taxa * 100)}%`;
+
+/* anima a perda mensal (gatilho de loss aversion) */
+animateValue(elMes, dif, 600);
 }
 
 range.addEventListener('input', update);
-
-if (taxaMarketplace) {
-taxaMarketplace.addEventListener('change', update);
-}
-
+if(elSelect) elSelect.addEventListener('change', update);
 update();
+
+/* === FADE IN NO SCROLL === */
+const observer = new IntersectionObserver(entries => {
+entries.forEach(entry => {
+if(entry.isIntersecting) entry.target.classList.add('visible');
+});
+}, { threshold: 0.15 });
+
+document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
 
 })();
 </script>
