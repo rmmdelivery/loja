@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Store;
 use App\Http\Controllers\Controller;
 use App\Services\CartService;
 use App\Services\WelcomePageService;
+use App\Services\ServiceHoursService;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,11 +16,16 @@ class WelcomeController extends Controller
     public function __construct(
         private readonly WelcomePageService $welcomePageService,
         private readonly CartService $cartService,
+        private readonly ServiceHoursService $serviceHoursService,
     ) {}
 
     public function index(TenantContext $tenantContext): View
     {
-        return view('vitrine', $this->welcomePageService->getViewData($tenantContext, $this->cartService));
+        $data = $this->welcomePageService->getViewData($tenantContext, $this->cartService);
+        $data['isOpen']        = $this->serviceHoursService->isOpen($tenantContext);
+        $data['closedMessage'] = $this->serviceHoursService->getNextOpeningLabel($tenantContext);
+
+        return view('vitrine', $data);
     }
 
     public function sections(Request $request, TenantContext $tenantContext): JsonResponse

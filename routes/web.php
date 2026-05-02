@@ -219,6 +219,10 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
             ->name('entrega.index');
         Route::post('/configuracoes/entrega/endereco-loja', [DeliverySettingsController::class, 'upsertStoreAddress'])
             ->name('entrega.store-address.upsert');
+        Route::post('/configuracoes/entrega/atendimento', [DeliverySettingsController::class, 'updateServiceHours'])
+            ->name('entrega.service-hours.update');
+        Route::patch('/configuracoes/entrega/atendimento/{day}', [DeliverySettingsController::class, 'updateServiceHourDay'])
+            ->name('entrega.service-hours.update-day');
         Route::post('/configuracoes/entrega/faixas', [DeliverySettingsController::class, 'storeZone'])
             ->name('entrega.zones.store');
         Route::patch('/configuracoes/entrega/faixas/{deliveryZone}', [DeliverySettingsController::class, 'updateZone'])
@@ -316,13 +320,13 @@ Route::get('/produto/{ref}', [ProductPublicController::class, 'show'])
 |--------------------------------------------------------------------------
 */
 Route::prefix('carrinho')->middleware('tenant.context')->group(function () {
-    Route::get('/',                   [CartController::class, 'index'])->name('cart.index');
-    Route::post('/adicionar/{produto}', [CartController::class, 'add'])->name('cart.add');
-    Route::post('/adicionar-combo-promocao', [CartController::class, 'addPromotionCombo'])->name('cart.add-promotion-combo');
-    Route::post('/adicionar-combo/{combo}', [CartController::class, 'addCatalogCombo'])->name('cart.add-catalog-combo');
-    Route::patch('/alterar/{produto}',  [CartController::class, 'update'])->name('cart.update');
-    Route::delete('/remover/{produto}', [CartController::class, 'remove'])->name('cart.remove');
-    Route::post('/limpar',              [CartController::class, 'clear'])->name('cart.clear');
+    Route::get('/',                      [CartController::class, 'index'])->name('cart.index');
+    Route::post('/adicionar/{produto}',  [CartController::class, 'add'])->middleware('service_hours')->name('cart.add');
+    Route::post('/adicionar-combo-promocao', [CartController::class, 'addPromotionCombo'])->middleware('service_hours')->name('cart.add-promotion-combo');
+    Route::post('/adicionar-combo/{combo}',  [CartController::class, 'addCatalogCombo'])->middleware('service_hours')->name('cart.add-catalog-combo');
+    Route::patch('/alterar/{produto}',   [CartController::class, 'update'])->name('cart.update');
+    Route::delete('/remover/{produto}',  [CartController::class, 'remove'])->name('cart.remove');
+    Route::post('/limpar',               [CartController::class, 'clear'])->name('cart.clear');
 });
 
 /*
@@ -335,7 +339,7 @@ Route::get('/montar-pizza', [PizzaBuilderController::class, 'index'])
     ->name('pizza-builder.index');
 
 Route::post('/montar-pizza/carrinho', [PizzaBuilderController::class, 'addToCart'])
-    ->middleware(['web', 'tenant.context'])
+    ->middleware(['web', 'tenant.context', 'service_hours'])
     ->name('pizza-builder.cart.add');
 
 /*
@@ -344,13 +348,13 @@ Route::post('/montar-pizza/carrinho', [PizzaBuilderController::class, 'addToCart
 |--------------------------------------------------------------------------
 */
 Route::middleware(['tenant.context'])->group(function () {
-    Route::get('/checkout/dados', [GuestCheckoutController::class, 'create'])->name('checkout.customer.create');
-    Route::post('/checkout/dados', [GuestCheckoutController::class, 'store'])->name('checkout.customer.store');
-    Route::post('/checkout/combo/iniciar', [CheckoutController::class, 'startComboCheckout'])->name('checkout.combo-start');
+    Route::get('/checkout/dados',  [GuestCheckoutController::class, 'create'])->name('checkout.customer.create');
+    Route::post('/checkout/dados', [GuestCheckoutController::class, 'store'])->middleware('service_hours')->name('checkout.customer.store');
+    Route::post('/checkout/combo/iniciar', [CheckoutController::class, 'startComboCheckout'])->middleware('service_hours')->name('checkout.combo-start');
 
     Route::middleware(['auth'])->group(function () {
-        Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
-        Route::post('/checkout/combo-direto', [CheckoutController::class, 'comboDirectCheckout'])->name('checkout.combo-direto');
+        Route::post('/checkout',             [CheckoutController::class, 'store'])->middleware('service_hours')->name('checkout.store');
+        Route::post('/checkout/combo-direto',[CheckoutController::class, 'comboDirectCheckout'])->middleware('service_hours')->name('checkout.combo-direto');
     });
 
     Route::get('/pagamento/pix/{order}', [PaymentController::class, 'show'])->name('pix.show');
