@@ -24,7 +24,7 @@
     @endphp
 
     <article
-        class="w-full md:w-[calc(50%-0.375rem)] 2xl:w-[calc(33.333%-0.5rem)] flex-shrink-0 py-1"
+        class="w-full md:w-[calc(50%-0.375rem)] flex-shrink-0 py-1"
         data-combo-card
         data-combo-id="{{ $combo['id'] }}"
         data-combo-name="{{ $combo['name'] }}"

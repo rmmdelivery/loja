@@ -73,7 +73,7 @@
 
                     @if($promoBeverage)
                         <div class="relative z-20 flex-shrink-0">
-                            <div class="rounded-2xl overflow-hidden shadow-xl ring-2 ring-white/20 w-[84px] sm:w-[104px]">
+                            <div class="rounded-2xl overflow-hidden shadow-xl w-[84px] sm:w-[104px]">
                                 <img
                                     src="{{ filled(data_get($promoBeverage, 'cover_url')) ? data_get($promoBeverage, 'cover_url') : asset('images/bebidas.png') }}"
                                     @if(filled(data_get($promoBeverage, 'cover_srcset')))
