@@ -94,17 +94,44 @@ class AuthenticatedSessionController extends Controller
         $intendedHost = parse_url($intended, PHP_URL_HOST);
 
         if (! is_string($intendedHost) || trim($intendedHost) === '') {
-            return str_starts_with($intended, '/') ? $intended : $default;
+            if (! str_starts_with($intended, '/')) {
+                return $default;
+            }
+
+            return $this->isSafeIntendedTarget($intended) ? $intended : $default;
         }
 
         $currentHost = strtolower((string) $request->getHost());
         $normalizedIntendedHost = strtolower(trim($intendedHost));
 
         if ($normalizedIntendedHost === $currentHost) {
-            return $intended;
+            return $this->isSafeIntendedTarget($intended) ? $intended : $default;
         }
 
         return $default;
+    }
+
+    private function isSafeIntendedTarget(string $target): bool
+    {
+        $path = parse_url($target, PHP_URL_PATH);
+
+        if (! is_string($path) || trim($path) === '' || ! str_starts_with($path, '/')) {
+            return false;
+        }
+
+        $query = parse_url($target, PHP_URL_QUERY);
+        $uri = is_string($query) && $query !== ''
+            ? $path . '?' . $query
+            : $path;
+
+        try {
+            $matchedRoute = app('router')->getRoutes()->match(Request::create($uri, 'GET'));
+
+            return in_array('GET', $matchedRoute->methods(), true)
+                || in_array('HEAD', $matchedRoute->methods(), true);
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     private function resolveTenantAwareRedirect(Request $request, string $default): string

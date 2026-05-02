@@ -3,6 +3,10 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Illuminate\Session\TokenMismatchException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Throwable;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -25,6 +29,36 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->render(function (Throwable $e, Request $request) {
+            $isSessionExpired = $e instanceof TokenMismatchException
+                || ($e instanceof HttpExceptionInterface && $e->getStatusCode() === 419);
+
+            if (! $isSessionExpired) {
+                return null;
+            }
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Sua sessao expirou. Faca login novamente para continuar.',
+                ], 419);
+            }
+
+            if ($request->isMethod('GET')) {
+                $request->session()->put('url.intended', $request->fullUrl());
+            } else {
+                $referer = (string) $request->headers->get('referer', '');
+                $refererHost = parse_url($referer, PHP_URL_HOST);
+
+                if (
+                    $referer !== ''
+                    && (! is_string($refererHost) || trim($refererHost) === '' || strtolower($refererHost) === strtolower($request->getHost()))
+                ) {
+                    $request->session()->put('url.intended', $referer);
+                }
+            }
+
+            return redirect()->guest(route('login', absolute: false))
+                ->with('status', 'Sua sessao expirou. Faca login novamente para continuar.');
+        });
     })
     ->create();
