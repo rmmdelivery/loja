@@ -15,6 +15,7 @@ class StoreAddress extends Model
         'numero',
         'bairro',
         'cidade',
+        'estado',
         'latitude',
         'longitude',
     ];

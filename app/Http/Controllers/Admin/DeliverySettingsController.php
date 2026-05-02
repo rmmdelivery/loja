@@ -141,6 +141,7 @@ class DeliverySettingsController extends Controller
                 'numero' => $validated['numero'],
                 'bairro' => $validated['bairro'],
                 'cidade' => $validated['cidade'],
+                'estado' => strtoupper((string) $validated['estado']),
                 'latitude' => $coordinates['latitude'],
                 'longitude' => $coordinates['longitude'],
             ]
