@@ -1,9 +1,10 @@
 <x-app-layout :hideNav="true">
 
-<div class="py-3 sm:py-4 bg-gray-200 min-h-screen">
+<div class="pt-0 pb-3 sm:pb-4 bg-gray-200 min-h-screen">
 
 <div
     data-welcome-page
+    data-store-closed="{{ ($isOpen ?? true) ? '0' : '1' }}"
     data-cart-add-url-template="{{ route('cart.add', ['produto' => '__ID__']) }}"
     data-cart-update-url-template="{{ route('cart.update', ['produto' => '__ID__']) }}"
     data-cart-remove-url-template="{{ route('cart.remove', ['produto' => '__ID__']) }}"
@@ -18,6 +19,7 @@
     data-section-batch-size="{{ (int) ($sectionBatchSize ?? 0) }}"
     data-combo-batch-size="{{ (int) ($comboBatchSize ?? 0) }}"
     data-cart-state='{{ json_encode($welcomeCart ?? ['items' => [], 'subtotal' => 0, 'count' => 0], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }}'>
+
 {{-- HERO MOTOR DE VENDAS --}}
 <section class="relative isolate overflow-hidden bg-gradient-to-br from-red-950 via-red-900 to-orange-800 text-white">
     <div class="pointer-events-none absolute -top-40 -right-40 h-[500px] w-[500px] rounded-full bg-orange-500/20 blur-3xl -z-10"></div>
@@ -173,6 +175,62 @@
         </div>
     </div>
 </section>
+
+@if(!($isOpen ?? true))
+{{-- BANNER: LOJA FECHADA --}}
+<div class="relative z-50 bg-gray-900 text-white overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+        <div class="closed-banner-marquee" role="status" aria-live="polite">
+            <span class="closed-banner-marquee-track">🔒 Estamos fechados agora · {{ $closedMessage ?? 'Próxima abertura indisponível' }}</span>
+        </div>
+    </div>
+</div>
+{{-- Overlay sutil nos botões de compra --}}
+<style>
+    .closed-banner-marquee {
+        width: min(100%, 34rem);
+        margin-left: auto;
+        margin-right: auto;
+        overflow: hidden;
+        position: relative;
+        -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+        mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+    }
+
+    .closed-banner-marquee-track {
+        display: inline-block;
+        white-space: nowrap;
+        padding-left: 100%;
+        font-size: 0.925rem;
+        line-height: 1.3rem;
+        color: #d1d5db;
+        animation: closed-banner-marquee-rtl 11s linear infinite;
+        will-change: transform;
+    }
+
+    @keyframes closed-banner-marquee-rtl {
+        from { transform: translateX(0); }
+        to { transform: translateX(-115%); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .closed-banner-marquee-track {
+            animation: none;
+        }
+    }
+
+    [data-store-closed="1"] [data-add-to-cart],
+    [data-store-closed="1"] [data-add-promo-combo],
+    [data-store-closed="1"] [data-combo-order],
+    [data-store-closed="1"] [data-combo-modal-confirm],
+    [data-store-closed="1"] [data-pizza-builder-add] {
+        opacity: 0.35;
+        pointer-events: none;
+        cursor: not-allowed;
+        filter: grayscale(0.4);
+    }
+</style>
+@endif
 
 <section class="bg-white border-b" data-combos-section>
     <div class="max-w-3xl mx-auto px-4 py-5">

@@ -20,6 +20,7 @@ export function initWelcomePage() {
   const updateUrlTemplate = String(root.getAttribute('data-cart-update-url-template') || '');
   const removeUrlTemplate = String(root.getAttribute('data-cart-remove-url-template') || '');
   const addPromoComboUrl = String(root.getAttribute('data-cart-add-promo-combo-url') || '');
+  const isStoreClosed = root.getAttribute('data-store-closed') === '1';
   const categoryButtons = Array.from(root.querySelectorAll('[data-category-filter]'));
   const productsList = root.querySelector('[data-products-list]');
   const combosList = root.querySelector('[data-combos-list]');
@@ -780,6 +781,10 @@ export function initWelcomePage() {
   }
 
   async function confirmComboModal() {
+    if (isStoreClosed) {
+      return;
+    }
+
     if (!comboModalState.comboId) {
       closeComboModal();
       return;
@@ -1980,6 +1985,11 @@ export function initWelcomePage() {
     const comboOrderBtn = event.target.closest('[data-combo-order]');
     if (comboOrderBtn) {
       event.preventDefault();
+
+      if (isStoreClosed) {
+        return;
+      }
+
       pauseCarousel();
       const card = comboOrderBtn.closest('[data-combo-card]');
       if (card) openComboModal(card);
@@ -1989,6 +1999,10 @@ export function initWelcomePage() {
     const promoComboButton = event.target.closest('[data-add-promo-combo]');
     if (promoComboButton) {
       event.preventDefault();
+
+      if (isStoreClosed) {
+        return;
+      }
 
       if (promoComboButton.dataset.pending === '1') {
         return;

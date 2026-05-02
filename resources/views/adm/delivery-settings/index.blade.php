@@ -1,24 +1,18 @@
-<x-app-layout>
-    <x-slot name="header">
-        <div class="flex items-center justify-between gap-3">
-            <div>
-                <h2 class="font-semibold text-xl text-gray-800 leading-tight">Entrega por raio</h2>
-                <p class="text-sm text-gray-500">Cadastre o endereço da loja e configure os valores por distância.</p>
-            </div>
-        </div>
-    </x-slot>
+﻿<x-app-layout>
+    <div class="py-2 bg-gray-50 min-h-screen" data-delivery-settings-page>
+        <div class="mx-auto max-w-2xl px-3 space-y-2 text-xs">
 
-    <div class="py-6" data-delivery-settings-page>
-        <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
+            {{-- ALERTAS --}}
             @if (session('success'))
-                <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-800">
+                <div class="flex items-center gap-2 border border-green-200 bg-green-50 px-3 py-1.5 text-green-800 rounded">
+                    <svg class="w-3 h-3 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
                     {{ session('success') }}
                 </div>
             @endif
 
             @if ($errors->any())
-                <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-800">
-                    <ul class="list-disc pl-5 text-sm">
+                <div class="border border-red-200 bg-red-50 px-3 py-1.5 text-red-800 rounded">
+                    <ul class="list-disc pl-4 space-y-0.5">
                         @foreach ($errors->all() as $error)
                             <li>{{ $error }}</li>
                         @endforeach
@@ -26,150 +20,203 @@
                 </div>
             @endif
 
-            <div class="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
-                <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-                    <div class="flex items-start justify-between gap-4">
-                        <div>
-                            <h3 class="text-lg font-semibold text-gray-900">Endereço da loja</h3>
-                            <p class="mt-1 text-sm text-gray-500">Esse endereço será a origem usada para calcular distância do motoboy.</p>
+            {{-- LAYOUT: esquerda (endereço + faixas) | direita (atendimento) --}}
+            <div class="flex gap-2 items-start">
+
+                {{-- COLUNA ESQUERDA --}}
+                <div class="flex-1 min-w-0 space-y-2">
+
+                    {{-- ENDEREÇO --}}
+                    <section class="border border-gray-200 rounded-lg bg-white shadow-sm overflow-hidden">
+                        <div class="flex justify-between items-center px-3 py-2 border-b border-gray-100 bg-gray-50">
+                            <span class="font-semibold text-gray-700 text-[11px] tracking-wide uppercase">Endereço da loja</span>
+                            @if ($storeAddress)
+                                <span class="text-[9px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold">✓ Configurado</span>
+                            @else
+                                <span class="text-[9px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold">Pendente</span>
+                            @endif
                         </div>
-                        @if ($storeAddress)
-                            <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">Configurado</span>
-                        @else
-                            <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">Pendente</span>
-                        @endif
+                        <form method="POST" action="{{ route('adm.entrega.store-address.upsert') }}" class="p-2" data-store-address-form>
+                            @csrf
+                            <div class="space-y-1">
+                                {{-- Linha 1: CEP + Logradouro --}}
+                                <div class="grid grid-cols-12 gap-1">
+                                    <div class="col-span-3">
+                                        <input name="cep" required placeholder="CEP"
+                                            value="{{ old('cep', $storeAddress?->cep) }}"
+                                            class="w-full h-6 border border-gray-300 rounded px-2 text-[11px] focus:outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400"
+                                            inputmode="numeric" data-cep-input>
+                                    </div>
+                                    <div class="col-span-9">
+                                        <input name="logradouro" required placeholder="Logradouro"
+                                            value="{{ old('logradouro', $storeAddress?->logradouro) }}"
+                                            class="w-full h-6 border border-gray-300 rounded px-2 text-[11px] focus:outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400"
+                                            data-address-street>
+                                    </div>
+                                </div>
+                                {{-- Linha 2: Número + UF + Bairro --}}
+                                <div class="grid grid-cols-12 gap-1">
+                                    <div class="col-span-2">
+                                        <input name="numero" required placeholder="Nº"
+                                            value="{{ old('numero', $storeAddress?->numero) }}"
+                                            class="w-full h-6 border border-gray-300 rounded px-2 text-[11px] focus:outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400"
+                                            inputmode="numeric">
+                                    </div>
+                                    <div class="col-span-2">
+                                        <input name="estado" placeholder="UF"
+                                            value="{{ old('estado', $storeAddress?->estado) }}"
+                                            class="w-full h-6 border border-gray-300 rounded px-2 text-[11px] focus:outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400"
+                                            data-address-state>
+                                    </div>
+                                    <div class="col-span-8">
+                                        <input name="bairro" required placeholder="Bairro"
+                                            value="{{ old('bairro', $storeAddress?->bairro) }}"
+                                            class="w-full h-6 border border-gray-300 rounded px-2 text-[11px] focus:outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400"
+                                            data-address-neighborhood>
+                                    </div>
+                                </div>
+                                {{-- Linha 3: Cidade + Salvar --}}
+                                <div class="grid grid-cols-12 gap-1">
+                                    <div class="col-span-10">
+                                        <input name="cidade" required placeholder="Cidade"
+                                            value="{{ old('cidade', $storeAddress?->cidade) }}"
+                                            class="w-full h-6 border border-gray-300 rounded px-2 text-[11px] focus:outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400"
+                                            data-address-city>
+                                    </div>
+                                    <div class="col-span-2 flex items-center">
+                                        <button type="submit" class="w-full h-6 bg-orange-500 hover:bg-orange-600 text-white text-[10px] font-semibold rounded transition-colors">
+                                            Salvar
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            @if ($storeAddress)
+                                <p class="text-[9px] text-gray-400 mt-1">
+                                    {{ number_format($storeAddress->latitude, 5, ',', '.') }}, {{ number_format($storeAddress->longitude, 5, ',', '.') }}
+                                </p>
+                            @endif
+                        </form>
+                    </section>
+
+                    {{-- FAIXAS --}}
+                    <div class="space-y-2">
+
+                        {{-- NOVA FAIXA --}}
+                        <section class="border border-gray-200 rounded-lg bg-white shadow-sm overflow-hidden">
+                            <div class="px-3 py-2 border-b border-gray-100 bg-gray-50">
+                                <span class="font-semibold text-gray-700 text-[11px] tracking-wide uppercase">Nova faixa</span>
+                            </div>
+                            <form method="POST" action="{{ route('adm.entrega.zones.store') }}" class="p-2 space-y-1">
+                                @csrf
+                                <div class="grid grid-cols-2 gap-1">
+                                    <input name="raio_km" type="number" step="0.1" min="0.1" required
+                                        placeholder="Raio (km)"
+                                        class="h-6 border border-gray-300 rounded px-2 text-[11px] focus:outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400">
+                                    <input name="valor" type="number" step="0.01" min="0" required
+                                        placeholder="Valor (R$)"
+                                        class="h-6 border border-gray-300 rounded px-2 text-[11px] focus:outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400">
+                                </div>
+                                <button type="submit" class="w-full h-6 bg-gray-800 hover:bg-gray-900 text-white text-[10px] font-semibold rounded transition-colors">
+                                    + Adicionar
+                                </button>
+                            </form>
+                        </section>
+
+                        {{-- LISTA DE FAIXAS --}}
+                        <section class="border border-gray-200 rounded-lg bg-white shadow-sm overflow-hidden">
+                            <div class="px-3 py-2 border-b border-gray-100 bg-gray-50">
+                                <span class="font-semibold text-gray-700 text-[11px] tracking-wide uppercase">Faixas configuradas</span>
+                            </div>
+                            <div class="p-2 space-y-1">
+                                @forelse ($zones->sortBy('raio_km') as $zone)
+                                    <div class="flex justify-between items-center rounded px-2 py-1 bg-gray-50 border border-gray-100">
+                                        <span class="text-[10px] text-gray-700">
+                                            <span class="font-semibold text-gray-900">{{ number_format($zone->raio_km, 1, ',', '') }} km</span>
+                                            <span class="text-gray-400 mx-1">→</span>
+                                            <span class="font-semibold text-emerald-700">R$ {{ number_format($zone->valor, 2, ',', '.') }}</span>
+                                        </span>
+                                        <form method="POST" action="{{ route('adm.entrega.zones.destroy', $zone) }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-[9px] text-red-400 hover:text-red-600 font-semibold px-1 transition-colors">
+                                                excluir
+                                            </button>
+                                        </form>
+                                    </div>
+                                @empty
+                                    <div class="text-[10px] text-gray-400 text-center py-3">
+                                        Nenhuma faixa configurada
+                                    </div>
+                                @endforelse
+                            </div>
+                        </section>
+
+                    </div>
+                </div>
+
+                {{-- COLUNA DIREITA: ATENDIMENTO --}}
+                <section class="w-80 shrink-0 border border-gray-200 rounded-lg bg-white shadow-sm overflow-hidden self-start">
+                    <div class="px-3 py-2 border-b border-gray-100 bg-gray-50">
+                        <span class="font-semibold text-gray-700 text-[11px] tracking-wide uppercase">Atendimento</span>
                     </div>
 
-                    <form class="mt-5 space-y-5" method="POST" action="{{ route('adm.entrega.store-address.upsert') }}" data-store-address-form>
+                    @php
+                        $dayLabels = [
+                            'segunda' => 'Segunda',
+                            'terca'   => 'Terça',
+                            'quarta'  => 'Quarta',
+                            'quinta'  => 'Quinta',
+                            'sexta'   => 'Sexta',
+                            'sabado'  => 'Sábado',
+                            'domingo' => 'Domingo',
+                        ];
+                    @endphp
+
+                    <style>
+                        .day-row:has(input[type=checkbox]:checked) { background-color: #bbf7d0; }
+                        .day-row:not(:has(input[type=checkbox]:checked)) .day-label { color: #9ca3af; }
+                    </style>
+
+                    <form method="POST" action="{{ route('adm.entrega.service-hours.update') }}" class="p-2">
                         @csrf
-
-                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-6">
-                            <div class="sm:col-span-2">
-                                <label class="block text-sm font-medium text-gray-700">CEP</label>
-                                <input name="cep" type="text" value="{{ old('cep', $storeAddress?->cep) }}" placeholder="00000-000" class="mt-1 block w-full rounded-md border border-gray-300 bg-white shadow-sm focus:border-orange-500 focus:ring-orange-500" inputmode="numeric" autocomplete="postal-code" data-cep-input required>
-                                <p class="mt-1 hidden text-xs text-gray-500" data-cep-status></p>
-                            </div>
-                            <div class="sm:col-span-4">
-                                <label class="block text-sm font-medium text-gray-700">Logradouro</label>
-                                <input name="logradouro" type="text" value="{{ old('logradouro', $storeAddress?->logradouro) }}" class="mt-1 block w-full rounded-md border border-gray-300 bg-white shadow-sm focus:border-orange-500 focus:ring-orange-500" data-address-street required>
-                            </div>
-                            <div class="sm:col-span-2">
-                                <label class="block text-sm font-medium text-gray-700">Número</label>
-                                <input name="numero" type="text" value="{{ old('numero', $storeAddress?->numero) }}" class="mt-1 block w-full rounded-md border border-gray-300 bg-white shadow-sm focus:border-orange-500 focus:ring-orange-500" inputmode="numeric" autocomplete="off" required>
-                            </div>
-                            <div class="sm:col-span-2">
-                                <label class="block text-sm font-medium text-gray-700">Bairro</label>
-                                <input name="bairro" type="text" value="{{ old('bairro', $storeAddress?->bairro) }}" class="mt-1 block w-full rounded-md border border-gray-300 bg-white shadow-sm focus:border-orange-500 focus:ring-orange-500" data-address-neighborhood required>
-                            </div>
-                            <div class="sm:col-span-2">
-                                <label class="block text-sm font-medium text-gray-700">Cidade</label>
-                                <input name="cidade" type="text" value="{{ old('cidade', $storeAddress?->cidade) }}" class="mt-1 block w-full rounded-md border border-gray-300 bg-white shadow-sm focus:border-orange-500 focus:ring-orange-500" data-address-city required>
-                            </div>
+                        <div class="space-y-0.5">
+                            @foreach ($dayLabels as $dayKey => $dayLabel)
+                                <div class="day-row grid grid-cols-12 gap-1 items-center py-0.5 rounded px-1 {{ !$loop->last ? 'border-b border-gray-50' : '' }}">
+                                    <div class="col-span-2 text-xs font-medium text-gray-600 day-label">{{ $dayLabel }}</div>
+                                    <div class="col-span-1 flex justify-center">
+                                        <input type="hidden" name="service_hours[{{ $dayKey }}][enabled]" value="0">
+                                        <input type="checkbox"
+                                            name="service_hours[{{ $dayKey }}][enabled]"
+                                            value="1"
+                                            class="h-3 w-3 rounded border-gray-300 text-orange-500 focus:ring-orange-400"
+                                            @checked((bool) old("service_hours.$dayKey.enabled", data_get($serviceHours, "$dayKey.enabled", false)))>
+                                    </div>
+                                    <div class="col-span-4">
+                                        <input type="time"
+                                            name="service_hours[{{ $dayKey }}][start]"
+                                            value="{{ old("service_hours.$dayKey.start", data_get($serviceHours, "$dayKey.start", '18:00')) }}"
+                                            class="w-full h-5 border border-gray-300 rounded px-0.5 text-[9px] focus:outline-none focus:border-orange-400" required>
+                                    </div>
+                                    <div class="col-span-4">
+                                        <input type="time"
+                                            name="service_hours[{{ $dayKey }}][end]"
+                                            value="{{ old("service_hours.$dayKey.end", data_get($serviceHours, "$dayKey.end", '23:00')) }}"
+                                            class="w-full h-5 border border-gray-300 rounded px-0.5 text-[9px] focus:outline-none focus:border-orange-400" required>
+                                    </div>
+                                    <div class="col-span-1"></div>
+                                </div>
+                            @endforeach
                         </div>
-
-                        <input type="hidden" name="estado" value="{{ old('estado') }}" data-address-state>
-
-                        @if ($storeAddress)
-                            <div class="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700">
-                                Coordenadas atuais: {{ number_format((float) $storeAddress->latitude, 6, ',', '.') }}, {{ number_format((float) $storeAddress->longitude, 6, ',', '.') }}
-                            </div>
-                        @endif
-
-                        <div class="flex justify-end">
-                            <button type="submit" class="inline-flex items-center justify-center rounded-md bg-orange-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-600">
-                                Salvar endereço da loja
+                        <div class="mt-2 flex justify-end">
+                            <button type="submit" class="h-6 px-3 bg-gray-800 hover:bg-gray-900 text-white text-[10px] font-semibold rounded transition-colors">
+                                Salvar
                             </button>
                         </div>
                     </form>
                 </section>
 
-                <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-                    <h3 class="text-lg font-semibold text-gray-900">Nova faixa de entrega</h3>
-                    <p class="mt-1 text-sm text-gray-500">Cadastre o menor raio que cubra a distância e o valor que será cobrado.</p>
-
-                    <form class="mt-5 space-y-4" method="POST" action="{{ route('adm.entrega.zones.store') }}">
-                        @csrf
-
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">Raio máximo (km)</label>
-                            <input name="raio_km" type="number" min="0.1" step="0.1" value="{{ old('raio_km') }}" class="mt-1 block w-full rounded-md border border-gray-300 bg-white shadow-sm focus:border-orange-500 focus:ring-orange-500" required>
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">Valor da entrega</label>
-                            <input name="valor" type="number" min="0" step="0.01" value="{{ old('valor') }}" class="mt-1 block w-full rounded-md border border-gray-300 bg-white shadow-sm focus:border-orange-500 focus:ring-orange-500" required>
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">Ordem</label>
-                            <input name="ordem" type="number" min="1" step="1" value="{{ old('ordem', ($zones->max('ordem') ?? 0) + 1) }}" class="mt-1 block w-full rounded-md border border-gray-300 bg-white shadow-sm focus:border-orange-500 focus:ring-orange-500" required>
-                        </div>
-
-                        <label class="inline-flex items-center gap-2 text-sm text-gray-700">
-                            <input type="checkbox" name="ativo" value="1" checked>
-                            Faixa ativa
-                        </label>
-
-                        <div class="flex justify-end">
-                            <button type="submit" class="inline-flex items-center justify-center rounded-md bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-gray-800">
-                                Adicionar faixa
-                            </button>
-                        </div>
-                    </form>
-                </section>
             </div>
 
-            <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-                <div class="flex items-start justify-between gap-4">
-                    <div>
-                        <h3 class="text-lg font-semibold text-gray-900">Faixas configuradas</h3>
-                        <p class="mt-1 text-sm text-gray-500">A menor faixa que cobrir a distância será usada no cálculo da entrega.</p>
-                    </div>
-                </div>
-
-                <div class="mt-5 space-y-4">
-                    @forelse ($zones as $zone)
-                        <form class="grid gap-4 rounded-xl border border-gray-200 p-4 lg:grid-cols-[1fr_1fr_0.8fr_auto_auto] lg:items-end" method="POST" action="{{ route('adm.entrega.zones.update', $zone) }}">
-                            @csrf
-                            @method('PATCH')
-
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700">Raio máximo (km)</label>
-                                <input name="raio_km" type="number" min="0.1" step="0.1" value="{{ old('raio_km.' . $zone->id, number_format((float) $zone->raio_km, 2, '.', '')) }}" class="mt-1 block w-full rounded-md border border-gray-300 bg-white shadow-sm focus:border-orange-500 focus:ring-orange-500" required>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700">Valor</label>
-                                <input name="valor" type="number" min="0" step="0.01" value="{{ old('valor.' . $zone->id, number_format((float) $zone->valor, 2, '.', '')) }}" class="mt-1 block w-full rounded-md border border-gray-300 bg-white shadow-sm focus:border-orange-500 focus:ring-orange-500" required>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700">Ordem</label>
-                                <input name="ordem" type="number" min="1" step="1" value="{{ old('ordem.' . $zone->id, $zone->ordem) }}" class="mt-1 block w-full rounded-md border border-gray-300 bg-white shadow-sm focus:border-orange-500 focus:ring-orange-500" required>
-                            </div>
-                            <label class="inline-flex items-center gap-2 text-sm text-gray-700 lg:mb-2">
-                                <input type="checkbox" name="ativo" value="1" @checked($zone->ativo)>
-                                Ativa
-                            </label>
-                            <div class="flex gap-2">
-                                <button type="submit" class="inline-flex items-center justify-center rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600">
-                                    Salvar
-                                </button>
-                                <button form="delete-zone-{{ $zone->id }}" type="submit" class="inline-flex items-center justify-center rounded-md border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">
-                                    Excluir
-                                </button>
-                            </div>
-                        </form>
-
-                        <form id="delete-zone-{{ $zone->id }}" method="POST" action="{{ route('adm.entrega.zones.destroy', $zone) }}" class="hidden">
-                            @csrf
-                            @method('DELETE')
-                        </form>
-                    @empty
-                        <div class="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-8 text-center text-sm text-gray-500">
-                            Nenhuma faixa de entrega configurada ainda.
-                        </div>
-                    @endforelse
-                </div>
-            </section>
         </div>
     </div>
 </x-app-layout>
