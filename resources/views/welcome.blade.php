@@ -176,11 +176,15 @@ pode estar deixando milhares de reais no aplicativo.
 Pedidos direto no WhatsApp — sem intermediário.
 </p>
 
+<p class="text-white/80 text-sm mt-1">
+Mais dinheiro no seu caixa, sem depender de aplicativo.
+</p>
+
 <p class="mt-7 text-red-400 font-bold">
 Enquanto você lê isso, pedidos estão sendo taxados.
 </p>
 
-<div class="mt-12 flex flex-wrap justify-center gap-4">
+<div class="mt-12 flex justify-center">
 
 @if(Route::has('register'))
 <a
@@ -192,51 +196,6 @@ Começar a vender sem comissão
 </a>
 @endif
 
-<a
-href="#como-funciona"
-class="btn-secondary"
->
-Ver como funciona
-</a>
-
-</div>
-
-<p class="text-sm text-slate-400 mt-5">
-<span class="text-xs">leva menos de 5 minutos para começar a receber pedidos · grátis por 30 dias · sem cartão</span>
-</p>
-
-<p class="text-xs text-slate-300 mt-2 font-semibold">
-Sem instalação. Sem app. Sem complicação.
-</p>
-
-<div class="mt-8 grid sm:grid-cols-3 gap-4 text-sm max-w-2xl mx-auto">
-
-<div class="rounded-2xl bg-white/10 px-4 py-4">
-<p class="text-lg sm:text-2xl font-black text-green-400">Mais lucro por pedido</p>
-<p class="mt-1 font-semibold">sem taxas abusivas</p>
-</div>
-
-<div class="rounded-2xl bg-white/10 px-4 py-4">
-<p class="text-lg sm:text-2xl font-black text-green-400">Pix automático</p>
-<p class="mt-1 font-semibold">sem comprovante falso</p>
-</div>
-
-<div class="rounded-2xl bg-white/10 px-4 py-4">
-<p class="text-lg sm:text-2xl font-black text-green-400">Recupere pedidos perdidos</p>
-<p class="mt-1 font-semibold">chame no WhatsApp</p>
-</div>
-
-</div>
-
-<div class="mt-8 rounded-2xl bg-white/10 border border-white/20 p-4 max-w-xl mx-auto">
-<p class="text-sm text-slate-300">
-Use aplicativos para atrair clientes.<br>
-Mas não para perder margem nas recompras.
-</p>
-
-<p class="text-sm text-green-300 font-semibold mt-3">
-Você volta a controlar seus pedidos, seus clientes e sua margem.
-</p>
 </div>
 
 </div>
@@ -284,7 +243,7 @@ Taxa de marketplace
 
 <div class="rounded-2xl bg-slate-900 text-white p-5">
 <p class="text-xs uppercase font-bold text-slate-300">Resumo rápido</p>
-<p class="mt-2 text-sm text-slate-300">Com taxa de <span id="taxaSelecionada" class="font-black text-white">23%</span>, a diferença vai direto para o seu caixa no canal próprio.</p>
+<p class="mt-2 text-sm text-slate-300">Com taxa de <span id="taxaSelecionada" class="font-black text-white">12%</span>, parte do que você vende não fica com você.</p>
 </div>
 
 </div>
@@ -292,7 +251,7 @@ Taxa de marketplace
 <div class="mt-8">
 
 <p class="text-sm text-red-600 font-bold text-center mb-3">
-Arraste para ver quanto você perde por mês
+Arraste e veja quanto dinheiro está saindo do seu caixa
 </p>
 
 <input
@@ -356,21 +315,29 @@ R$72.000
 <div class="mt-5 rounded-2xl bg-red-50 border border-red-100 px-4 sm:px-5 py-3 text-center">
 <p class="text-sm uppercase font-bold text-red-700">Diferença por mês</p>
 <p id="perdaMensal" class="text-2xl sm:text-4xl font-black text-red-700 mt-1 pulse">R$6.000</p>
-<p class="text-sm text-red-600 mt-2 font-semibold">Esse dinheiro paga aluguel, funcionários e estoque.
-Mas hoje está indo direto para o aplicativo — todo mês.</p>
+<div class="text-sm text-red-600 mt-2 font-semibold space-y-1">
+<p>Esse dinheiro paga aluguel.</p>
+<p>Paga funcionários.</p>
+<p>Paga estoque.</p>
+<p class="mt-3">Mas hoje está indo direto para o aplicativo — todo mês.</p>
+</div>
 </div>
 
 <p class="text-sm text-red-700 font-bold mt-2 text-center">
 Isso já foi vendido. Não é previsão — é dinheiro real que você está entregando.
 </p>
 
-<p class="text-base text-slate-700 mt-4 font-semibold text-center">
-Isso não é custo fixo.
-É dinheiro que você já faturou — e está entregando.
-</p>
-
 @if(Route::has('register'))
 <div class="mt-8 text-center">
+
+<p class="text-lg font-black text-slate-900 text-center mb-4">
+Você já viu o quanto está perdendo.
+</p>
+
+<p class="text-sm text-slate-500 text-center mb-6">
+Agora é só decidir se continua pagando ou começa a ficar com esse dinheiro.
+</p>
+
 <a
 href="{{ route('register') }}"
 class="btn-primary shadow-xl text-white"
@@ -383,6 +350,117 @@ Começar a vender sem comissão
 @endif
 
 </div>
+</div>
+</section>
+
+
+{{-- ================================================= --}}
+{{-- SCORECARD DE POSICIONAMENTO --}}
+{{-- ================================================= --}}
+
+<section class="py-24 bg-slate-50">
+<div class="max-w-4xl mx-auto px-4">
+
+<div class="text-center mb-12">
+<span class="inline-block rounded-full bg-slate-800 text-white px-4 py-2 text-xs font-black uppercase tracking-wider mb-5">
+O que o sistema realmente entrega
+</span>
+<h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-balance">Transparência antes de você decidir</h2>
+<p class="mt-4 text-slate-500 max-w-xl mx-auto">
+Sem promessas vazias. Aqui está o que está construído, funcionando e pronto para operar.
+</p>
+</div>
+
+{{-- Tabela scorecard --}}
+<div class="rounded-3xl ring-1 ring-slate-200 bg-white overflow-hidden shadow-sm fade-in">
+
+<div class="hidden sm:grid grid-cols-12 bg-slate-900 text-white text-xs font-black uppercase tracking-wider px-7 py-4">
+<span class="col-span-3">Critério</span>
+<span class="col-span-6">O que existe de verdade</span>
+<span class="col-span-3 text-right">Avaliação</span>
+</div>
+
+@foreach([
+[
+'icon'  => '💡',
+'label' => 'Clareza',
+'desc'  => 'Link direto do cardápio, compartilhável no WhatsApp e Instagram. O cliente abre, escolhe e paga — sem instalar nada, sem login obrigatório.',
+'badge' => 'Alta',
+'sub'   => 'Proposta de valor imediata',
+],
+[
+'icon'  => '📦',
+'label' => 'Produto',
+'desc'  => 'Vitrine de cardápio + montador de pizza + carrinho + checkout com Pix + painel KDS de produção + zonas de entrega por raio + promoção do dia + relatórios mensais.',
+'badge' => 'Definido',
+'sub'   => 'Sistema completo em produção',
+],
+[
+'icon'  => '📈',
+'label' => 'Mercado',
+'desc'  => 'O iFood cobra entre 12% e 30% por pedido. Mais de 1 milhão de restaurantes no Brasil têm esse custo hoje. A dor é real, mensurável e diária.',
+'badge' => 'Comprovado',
+'sub'   => 'Dor verificada e documentada',
+],
+[
+'icon'  => '🔒',
+'label' => 'Credibilidade',
+'desc'  => 'Integração OAuth com Mercado Pago — o mesmo processador do iFood. Pix confirmado automaticamente via webhook. Sem comprovante manual, sem fraude.',
+'badge' => 'Forte',
+'sub'   => 'Processador conhecido pelo cliente',
+],
+[
+'icon'  => '💰',
+'label' => 'Valor percebido',
+'desc'  => 'A calculadora mostra, em segundos, quanto o restaurante perde por mês no app vs quanto pagaria aqui. O argumento de vendas está embutido na própria página.',
+'badge' => 'Alto',
+'sub'   => 'ROI calculável antes de assinar',
+],
+] as $row)
+
+<div class="grid sm:grid-cols-12 gap-3 items-start px-7 py-6 border-b border-slate-100 last:border-0 hover:bg-slate-50/50 transition group">
+
+<div class="sm:col-span-3 flex items-start gap-3">
+<span class="flex-shrink-0 mt-0.5 h-9 w-9 rounded-xl bg-green-50 flex items-center justify-center text-lg">
+{{ $row['icon'] }}
+</span>
+<div>
+<p class="font-black text-slate-800 leading-tight">{{ $row['label'] }}</p>
+<p class="text-xs text-slate-400 mt-0.5">{{ $row['sub'] }}</p>
+</div>
+</div>
+
+<p class="sm:col-span-6 text-sm text-slate-600 leading-relaxed">
+{{ $row['desc'] }}
+</p>
+
+<div class="sm:col-span-3 sm:text-right">
+<span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-black bg-green-100 text-green-700">
+<svg class="w-3 h-3 flex-shrink-0" viewBox="0 0 12 12" fill="none">
+<path d="M2 6.5L4.8 9.5L10 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+{{ $row['badge'] }}
+</span>
+</div>
+
+</div>
+
+@endforeach
+
+</div>
+
+{{-- Nota de rodapé honesta --}}
+<div class="mt-8 rounded-2xl bg-slate-900 text-white px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
+<div class="flex-shrink-0 text-3xl">📋</div>
+<div class="flex-1">
+<p class="font-black">O que ainda não está aqui</p>
+<p class="text-sm text-slate-400 mt-1">
+App nativo para o cliente, programa de fidelidade e notificações push não fazem parte do sistema atual.
+O foco é pedido direto, Pix automático e gestão da operação — sem distração.
+</p>
+</div>
+</div>
+
 </div>
 </section>
 
@@ -486,39 +564,6 @@ Ideal para delivery próprio, pedidos online e cardápio digital sem comissão
 
 
 {{-- ================================================= --}}
-{{-- SEGURANÇA PSICOLÓGICA --}}
-{{-- ================================================= --}}
-
-<section class="py-12 bg-white border-y border-slate-100">
-<div class="max-w-4xl mx-auto px-4">
-<div class="grid grid-cols-2 sm:grid-cols-4 gap-6 text-center">
-
-<div>
-<p class="text-2xl font-black text-green-600">30 dias grátis</p>
-<p class="text-sm text-slate-500 mt-1">depois, só paga quando vender</p>
-</div>
-
-<div>
-<p class="text-2xl font-black text-green-600">Sem fidelidade</p>
-<p class="text-sm text-slate-500 mt-1">cancele quando quiser</p>
-</div>
-
-<div>
-<p class="text-2xl font-black text-green-600">Pronto hoje</p>
-<p class="text-sm text-slate-500 mt-1">configuração rápida</p>
-</div>
-
-<div>
-<p class="text-2xl font-black text-green-600">Sem app</p>
-<p class="text-sm text-slate-500 mt-1">seu cliente só usa o link</p>
-</div>
-
-</div>
-</div>
-</section>
-
-
-{{-- ================================================= --}}
 {{-- COMPARATIVO --}}
 {{-- ================================================= --}}
 
@@ -545,7 +590,7 @@ Aplicativos
 <p>❌ Você não tem acesso ao seu cliente</p>
 <p>❌ Disputa com concorrentes lado a lado</p>
 <p>❌ Dependência do ranking</p>
-<p>❌ Margem reduzida</p>
+<p>❌ Você paga comissão mesmo na recompra</p>
 </div>
 
 </div>
@@ -557,24 +602,11 @@ Seu próprio sistema
 
 <div class="space-y-4 font-semibold">
 <p>✅ Link próprio de pedidos (sem depender de aplicativos)</p>
-
 <p>✅ Cada pedido aumenta seu lucro</p>
-
 <p>✅ Vitrine sem concorrência </p>
-
 <p>✅ Mais lucro por pedido (sem taxas abusivas)</p>
-
-<p>✅ Pedido começa no WhatsApp e você controla o fechamento</p>
-
 <p>✅ Pix automático com confirmação em tempo real</p>
-
-<p>✅ Carrinho inteligente com controle de abandono</p>
-
 <p>✅ Painel de produção em tempo real</p>
-
-<p>✅ Controle total de cardápio, tamanhos e adicionais</p>
-
-<p>✅ Canal próprio da sua marca</p>
 </div>
 
 </div>
@@ -714,34 +746,6 @@ Comece a receber pedidos para delivery hoje
 
 
 {{-- ================================================= --}}
-{{-- AQUISIÇÃO + RETENÇÃO --}}
-{{-- ================================================= --}}
-
-<section class="py-24 bg-slate-50">
-
-<div class="max-w-5xl mx-auto px-4">
-
-<div class="grid md:grid-cols-2 gap-8 items-stretch">
-
-<div class="rounded-3xl p-8 bg-white ring-1 ring-slate-100">
-<p class="text-xs uppercase font-black text-slate-500 mb-4">Aquisição</p>
-<h3 class="text-2xl font-black">Use marketplace para ser descoberto</h3>
-<p class="mt-4 text-slate-600">Continue presente nos apps para alcance e primeira compra.</p>
-</div>
-
-<div class="rounded-3xl p-8 bg-slate-900 text-white">
-<p class="text-xs uppercase font-black text-slate-300 mb-4">Retenção</p>
-<h3 class="text-2xl font-black">Traga o cliente para seu canal próprio</h3>
-<p class="mt-4 text-slate-300">Fidelize no WhatsApp com Pix integrado e proteja sua margem nas recompras.</p>
-</div>
-
-</div>
-
-</div>
-</section>
-
-
-{{-- ================================================= --}}
 {{-- FAQ --}}
 {{-- ================================================= --}}
 
@@ -797,117 +801,6 @@ Minutos. Cadastre produtos e você já pode compartilhar seu link.
 </p>
 </div>
 
-</div>
-
-</div>
-</section>
-
-
-{{-- ================================================= --}}
-{{-- SCORECARD DE POSICIONAMENTO --}}
-{{-- ================================================= --}}
-
-<section class="py-24 bg-slate-50">
-<div class="max-w-4xl mx-auto px-4">
-
-<div class="text-center mb-12">
-<span class="inline-block rounded-full bg-slate-800 text-white px-4 py-2 text-xs font-black uppercase tracking-wider mb-5">
-O que o sistema realmente entrega
-</span>
-<h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-balance">Transparência antes de você decidir</h2>
-<p class="mt-4 text-slate-500 max-w-xl mx-auto">
-Sem promessas vazias. Aqui está o que está construído, funcionando e pronto para operar.
-</p>
-</div>
-
-{{-- Tabela scorecard --}}
-<div class="rounded-3xl ring-1 ring-slate-200 bg-white overflow-hidden shadow-sm fade-in">
-
-<div class="hidden sm:grid grid-cols-12 bg-slate-900 text-white text-xs font-black uppercase tracking-wider px-7 py-4">
-<span class="col-span-3">Critério</span>
-<span class="col-span-6">O que existe de verdade</span>
-<span class="col-span-3 text-right">Avaliação</span>
-</div>
-
-@foreach([
-[
-'icon'  => '💡',
-'label' => 'Clareza',
-'desc'  => 'Link direto do cardápio, compartilhável no WhatsApp e Instagram. O cliente abre, escolhe e paga — sem instalar nada, sem login obrigatório.',
-'badge' => 'Alta',
-'sub'   => 'Proposta de valor imediata',
-],
-[
-'icon'  => '📦',
-'label' => 'Produto',
-'desc'  => 'Vitrine de cardápio + montador de pizza + carrinho + checkout com Pix + painel KDS de produção + zonas de entrega por raio + promoção do dia + relatórios mensais.',
-'badge' => 'Definido',
-'sub'   => 'Sistema completo em produção',
-],
-[
-'icon'  => '📈',
-'label' => 'Mercado',
-'desc'  => 'O iFood cobra entre 12% e 30% por pedido. Mais de 1 milhão de restaurantes no Brasil têm esse custo hoje. A dor é real, mensurável e diária.',
-'badge' => 'Comprovado',
-'sub'   => 'Dor verificada e documentada',
-],
-[
-'icon'  => '🔒',
-'label' => 'Credibilidade',
-'desc'  => 'Integração OAuth com Mercado Pago — o mesmo processador do iFood. Pix confirmado automaticamente via webhook. Sem comprovante manual, sem fraude.',
-'badge' => 'Forte',
-'sub'   => 'Processador conhecido pelo cliente',
-],
-[
-'icon'  => '💰',
-'label' => 'Valor percebido',
-'desc'  => 'A calculadora mostra, em segundos, quanto o restaurante perde por mês no app vs quanto pagaria aqui. O argumento de vendas está embutido na própria página.',
-'badge' => 'Alto',
-'sub'   => 'ROI calculável antes de assinar',
-],
-] as $row)
-
-<div class="grid sm:grid-cols-12 gap-3 items-start px-7 py-6 border-b border-slate-100 last:border-0 hover:bg-slate-50/50 transition group">
-
-<div class="sm:col-span-3 flex items-start gap-3">
-<span class="flex-shrink-0 mt-0.5 h-9 w-9 rounded-xl bg-green-50 flex items-center justify-center text-lg">
-{{ $row['icon'] }}
-</span>
-<div>
-<p class="font-black text-slate-800 leading-tight">{{ $row['label'] }}</p>
-<p class="text-xs text-slate-400 mt-0.5">{{ $row['sub'] }}</p>
-</div>
-</div>
-
-<p class="sm:col-span-6 text-sm text-slate-600 leading-relaxed">
-{{ $row['desc'] }}
-</p>
-
-<div class="sm:col-span-3 sm:text-right">
-<span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-black bg-green-100 text-green-700">
-<svg class="w-3 h-3 flex-shrink-0" viewBox="0 0 12 12" fill="none">
-<path d="M2 6.5L4.8 9.5L10 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
-{{ $row['badge'] }}
-</span>
-</div>
-
-</div>
-
-@endforeach
-
-</div>
-
-{{-- Nota de rodapé honesta --}}
-<div class="mt-8 rounded-2xl bg-slate-900 text-white px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
-<div class="flex-shrink-0 text-3xl">📋</div>
-<div class="flex-1">
-<p class="font-black">O que ainda não está aqui</p>
-<p class="text-sm text-slate-400 mt-1">
-App nativo para o cliente, programa de fidelidade e notificações push não fazem parte do sistema atual.
-O foco é pedido direto, Pix automático e gestão da operação — sem distração.
-</p>
-</div>
 </div>
 
 </div>
@@ -1037,7 +930,7 @@ requestAnimationFrame(step);
 /* === UPDATE === */
 function update(){
 const faturamento = Number(range.value);
-const taxa = Number(elSelect?.value ?? 23) / 100;
+const taxa = Number(elSelect?.value ?? 12) / 100;
 const app     = faturamento * taxa;
 const proprio = faturamento * TAXA_PROPRIO;
 const dif     = app - proprio;
