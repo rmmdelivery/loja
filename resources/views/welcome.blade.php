@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<title>Pare de pagar comissões elevadas. Tenha seu próprio canal de pedidos.</title>
+<title>Sistema de Cardápio Online para Delivery | Pedidos no WhatsApp com Pix Automático sem Taxas</title>
 
 <meta
 name="description"
-content="Crie sua própria loja com Pix automático, entrega por raio e painel de pedidos. Sem depender de aplicativos."
+content="Sistema de cardápio online para pizzaria, hamburgueria e delivery. Receba pedidos no WhatsApp com Pix automático, sem comissão de apps e com mais lucro por pedido."
 >
 
 @vite(['resources/css/app.css','resources/js/app.js'])
@@ -61,6 +61,43 @@ border-radius:50%;
 cursor:pointer;
 box-shadow:0 0 0 4px rgba(220,38,38,.15);
 }
+
+/* BOTÕES PADRÃO — mantém proporção consistente entre seções */
+.btn-primary{
+display:inline-flex;
+align-items:center;
+justify-content:center;
+padding:.9rem 1.6rem;
+border-radius:1rem;
+font-size:1rem;
+font-weight:900;
+line-height:1.2;
+transition:all .2s ease;
+}
+.btn-primary:hover{transform:scale(1.04);}
+
+.btn-secondary{
+display:inline-flex;
+align-items:center;
+justify-content:center;
+padding:.9rem 1.6rem;
+border-radius:1rem;
+font-size:1rem;
+font-weight:800;
+line-height:1.2;
+border:1px solid rgba(255,255,255,.3);
+background:rgba(255,255,255,.1);
+backdrop-filter:blur(8px);
+transition:all .2s ease;
+}
+.btn-secondary:hover{background:rgba(255,255,255,.2);}
+
+@media (min-width:640px){
+.btn-primary,.btn-secondary{
+padding:1rem 1.9rem;
+font-size:1.05rem;
+}
+}
 </style>
 </head>
 
@@ -100,7 +137,7 @@ href="{{ route('register') }}"
 class="nav-cta-pulse rounded-xl px-5 py-3 text-sm font-black text-white hover:scale-105 transition"
 style="background:#DC2626;"
 >
-Começar agora
+Começar a vender sem comissão
 </a>
 @endif
 
@@ -118,41 +155,58 @@ Começar agora
 <div class="max-w-4xl mx-auto px-4 sm:px-6 py-20 lg:py-28 text-center">
 
 <div class="inline-flex mx-auto rounded-full bg-white/10 border border-white/20 px-4 py-2 text-xs font-bold uppercase tracking-wider text-blue-200 mb-6">
-🍕 Sistema completo para pizzarias e lanchonetes
+🍕 Sistema completo para pizzaria, hamburgueria, lanchonete e pastelaria
 </div>
 
 <h1 class="mx-auto max-w-3xl text-center text-balance text-3xl sm:text-4xl md:text-4xl lg:text-5xl font-extrabold leading-[1.1] tracking-tight">
-Você pode estar perdendo até 30% em cada pedido — todos os dias.
-<span class="block mt-2 text-green-400">Tenha seu próprio canal e fique com o dinheiro.</span>
+Sistema de cardápio online para delivery
+<span class="block mt-3 text-green-300 text-lg sm:text-xl lg:text-2xl font-semibold leading-tight">Pare de perder até 30% em cada pedido — dinheiro que deveria estar no seu caixa</span>
 </h1>
 
-<p class="mt-6 text-center text-base sm:text-xl text-slate-300 max-w-2xl mx-auto leading-relaxed">
-Esse dinheiro está indo direto para o aplicativo — não para o seu lucro.
+<h2 class="sr-only">
+Sistema de pedidos online para delivery com cardápio digital, WhatsApp e Pix automático
+</h2>
+
+<p class="mt-8 text-center text-base sm:text-xl text-slate-300 max-w-2xl mx-auto leading-relaxed">
+Se você vende R$30.000/mês, dependendo da taxa,
+pode estar deixando milhares de reais no aplicativo.
 </p>
 
-<div class="mt-8 flex flex-wrap justify-center gap-4">
+<p class="mt-6 text-green-400 font-bold">
+Pedidos direto no WhatsApp — sem intermediário.
+</p>
+
+<p class="mt-7 text-red-400 font-bold">
+Enquanto você lê isso, pedidos estão sendo taxados.
+</p>
+
+<div class="mt-12 flex flex-wrap justify-center gap-4">
 
 @if(Route::has('register'))
 <a
 href="{{ route('register') }}"
-class="rounded-2xl px-8 py-5 text-lg font-black shadow-2xl hover:scale-105 transition"
+class="btn-primary shadow-2xl"
 style="background:#DC2626;"
 >
-Criar meu cardápio grátis
+Começar a vender sem comissão
 </a>
 @endif
 
 <a
 href="#como-funciona"
-class="rounded-2xl border border-white/30 bg-white/10 px-8 py-5 font-bold backdrop-blur hover:bg-white/20 transition"
+class="btn-secondary"
 >
 Ver como funciona
 </a>
 
 </div>
 
-<p class="text-sm text-slate-400 mt-3">
-<span class="text-xs">leva menos de 5 minutos · grátis por 30 dias · sem cartão</span>
+<p class="text-sm text-slate-400 mt-5">
+<span class="text-xs">leva menos de 5 minutos para começar a receber pedidos · grátis por 30 dias · sem cartão</span>
+</p>
+
+<p class="text-xs text-slate-300 mt-2 font-semibold">
+Sem instalação. Sem app. Sem complicação.
 </p>
 
 <div class="mt-8 grid sm:grid-cols-3 gap-4 text-sm max-w-2xl mx-auto">
@@ -176,8 +230,12 @@ Ver como funciona
 
 <div class="mt-8 rounded-2xl bg-white/10 border border-white/20 p-4 max-w-xl mx-auto">
 <p class="text-sm text-slate-300">
-Use aplicativos para atrair novos clientes.<br>
-Use seu próprio canal para vender com mais margem e fidelizar.
+Use aplicativos para atrair clientes.<br>
+Mas não para perder margem nas recompras.
+</p>
+
+<p class="text-sm text-green-300 font-semibold mt-3">
+Você volta a controlar seus pedidos, seus clientes e sua margem.
 </p>
 </div>
 
@@ -232,6 +290,10 @@ Taxa de marketplace
 </div>
 
 <div class="mt-8">
+
+<p class="text-sm text-red-600 font-bold text-center mb-3">
+Arraste para ver quanto você perde por mês
+</p>
 
 <input
 id="faturamentoMensal"
@@ -294,22 +356,51 @@ R$72.000
 <div class="mt-5 rounded-2xl bg-red-50 border border-red-100 px-4 sm:px-5 py-3 text-center">
 <p class="text-sm uppercase font-bold text-red-700">Diferença por mês</p>
 <p id="perdaMensal" class="text-2xl sm:text-4xl font-black text-red-700 mt-1 pulse">R$6.000</p>
-<p class="text-sm text-red-600 mt-2 font-semibold">Esse dinheiro está saindo do seu caixa agora — todos os meses.</p>
+<p class="text-sm text-red-600 mt-2 font-semibold">Esse dinheiro paga aluguel, funcionários e estoque.
+Mas hoje está indo direto para o aplicativo — todo mês.</p>
 </div>
+
+<p class="text-sm text-red-700 font-bold mt-2 text-center">
+Isso já foi vendido. Não é previsão — é dinheiro real que você está entregando.
+</p>
+
+<p class="text-base text-slate-700 mt-4 font-semibold text-center">
+Isso não é custo fixo.
+É dinheiro que você já faturou — e está entregando.
+</p>
 
 @if(Route::has('register'))
 <div class="mt-8 text-center">
 <a
 href="{{ route('register') }}"
-class="inline-flex rounded-2xl px-8 py-4 text-base font-black text-white shadow-xl hover:scale-105 transition"
+class="btn-primary shadow-xl text-white"
 style="background:#DC2626;"
 >
-Criar meu cardápio grátis
+Começar a vender sem comissão
 </a>
 <p class="mt-3 text-xs text-slate-500">leva menos de 5 minutos · sem cartão</p>
 </div>
 @endif
 
+</div>
+</div>
+</section>
+
+<section class="py-10 bg-white">
+<div class="max-w-3xl mx-auto px-4">
+<div class="rounded-2xl bg-slate-900 text-white p-6 text-center">
+<p class="text-sm text-slate-300">
+Você não precisa acreditar em promessa.
+</p>
+
+<p class="text-xl font-black mt-2">
+Os números já mostram quanto você perde.
+</p>
+
+<p class="text-sm text-slate-400 mt-3">
+Agora a decisão é simples:
+continuar pagando comissão ou começar a vender direto.
+</p>
 </div>
 </div>
 </section>
@@ -320,25 +411,21 @@ Criar meu cardápio grátis
 {{-- ================================================= --}}
 
 <section class="py-12 bg-slate-900 text-white">
-<div class="max-w-4xl mx-auto px-4">
-<div class="grid sm:grid-cols-3 gap-6 text-center">
+<div class="max-w-4xl mx-auto px-4 text-center">
 
-<div>
-<p class="text-4xl font-black text-green-400">+1.200</p>
-<p class="text-sm text-slate-300 mt-1">pedidos processados</p>
-</div>
+<p class="text-sm text-slate-400 uppercase font-bold mb-3">
+Transparência total
+</p>
 
-<div>
-<p class="text-4xl font-black text-green-400">3%</p>
-<p class="text-sm text-slate-300 mt-1">taxa do canal próprio <span class="text-slate-500">vs 12–30% nos apps</span></p>
-</div>
+<p class="text-2xl font-black">
+Sistema pronto — você pode testar e ver funcionando na prática, sem promessa inflada
+</p>
 
-<div>
-<p class="text-4xl font-black text-green-400">Pix</p>
-<p class="text-sm text-slate-300 mt-1">confirmado automaticamente — sem comprovante falso</p>
-</div>
+<p class="mt-4 text-slate-300 max-w-xl mx-auto">
+Você não precisa confiar em depoimentos.
+Pode testar, ver os números e decidir com base no seu próprio resultado.
+</p>
 
-</div>
 </div>
 </section>
 
@@ -353,11 +440,19 @@ Criar meu cardápio grátis
 
 <div class="text-center mb-16">
 <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-balance">
-Um sistema completo para sua operação
+Um sistema completo de cardápio online para delivery
 </h2>
 
 <p class="mt-4 text-lg text-slate-500">
-Não é só um link. É gestão de verdade.
+Não é só um link. É cardápio digital para delivery com gestão de verdade.
+</p>
+
+<p class="mt-3 text-sm font-semibold text-slate-700">
+Sistema para delivery próprio com pedidos sem comissão.
+</p>
+
+<p class="mt-2 text-xs text-slate-400">
+Ideal para delivery próprio, pedidos online e cardápio digital sem comissão
 </p>
 </div>
 
@@ -365,9 +460,9 @@ Não é só um link. É gestão de verdade.
 
 @foreach([
 ['📋','Cardápio completo','Variações de tamanho, adicionais e combos configuráveis'],
-['💳','Pix integrado','Confirmação automática de pagamento em tempo real'],
+['💳','Receba sem erro no Pix','Confirmação automática — sem comprovante falso, sem dúvida'],
 ['🚚','Entrega por raio','Defina bairros, distâncias e taxas facilmente'],
-['📊','Controle de pedidos','Acompanhe produção e entregas em tempo real'],
+['📊','Controle total da operação','Veja pedidos, produção e entregas acontecendo em tempo real'],
 ['🔥','Promoção do dia','Crie combos e ofertas com cálculo automático'],
 ['⚡','Pronto no mesmo dia','Cadastre e comece a receber pedidos hoje'],
 ] as [$i,$t,$d])
@@ -446,6 +541,7 @@ Aplicativos
 
 <div class="space-y-4 font-semibold">
 <p>❌ Comissão alta em cada pedido</p>
+<p>❌ Cada pedido reduz sua margem</p>
 <p>❌ Você não tem acesso ao seu cliente</p>
 <p>❌ Disputa com concorrentes lado a lado</p>
 <p>❌ Dependência do ranking</p>
@@ -461,6 +557,8 @@ Seu próprio sistema
 
 <div class="space-y-4 font-semibold">
 <p>✅ Link próprio de pedidos (sem depender de aplicativos)</p>
+
+<p>✅ Cada pedido aumenta seu lucro</p>
 
 <p>✅ Vitrine sem concorrência </p>
 
@@ -495,6 +593,10 @@ Se o cliente não finaliza o pagamento, você vê isso em tempo real
 e pode chamar no WhatsApp para fechar a venda.
 </p>
 
+<p class="mt-4 text-green-400 font-bold">
+Esse pedido estava perdido. Agora virou dinheiro.
+</p>
+
 <div class="mt-8 grid md:grid-cols-3 gap-6 text-left">
 <div class="bg-white/5 rounded-2xl p-5">
 <p class="font-black">Cliente iniciou pedido</p>
@@ -527,7 +629,7 @@ Maior objeção resolvida
 </span>
 
 <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-balance">
-Você não precisa sair dos aplicativos
+Pare de depender dos aplicativos para lucrar
 </h2>
 
 <p class="mt-6 text-sm sm:text-lg text-slate-300 max-w-2xl mx-auto">
@@ -566,7 +668,7 @@ Continue usando iFood e outros apps para atrair novos clientes. Mas transforme c
 
 <div class="text-center mb-16">
 <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-balance">
-Comece a receber pedidos hoje
+Comece a receber pedidos para delivery hoje
 </h2>
 <p class="mt-4 text-slate-500 text-lg">3 passos simples. Sem complicação.</p>
 </div>
@@ -653,7 +755,7 @@ Dúvidas comuns
 </h2>
 </div>
 
-<div class="grid md:grid-cols-3 gap-6">
+<div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
 
 <div class="bg-slate-50 rounded-3xl p-7">
 <h3 class="font-black mb-3">
@@ -672,6 +774,16 @@ Preciso sair do iFood?
 
 <p class="text-slate-500">
 Não. Use o app para atrair e o seu canal para fidelizar com mais margem.
+</p>
+</div>
+
+<div class="bg-slate-50 rounded-3xl p-7">
+<h3 class="font-black mb-3">
+Posso usar junto com iFood?
+</h3>
+
+<p class="text-slate-500">
+Sim. Use o iFood para aquisição e seu canal para aumentar lucro nas recompras.
 </p>
 </div>
 
@@ -806,19 +918,36 @@ O foco é pedido direto, Pix automático e gestão da operação — sem distra�
 {{-- CTA FINAL --}}
 {{-- ================================================= --}}
 
+<section class="bg-slate-900 py-12 text-center">
+<div class="max-w-4xl mx-auto px-4">
+<p class="text-xl font-black text-white">
+Você já viu quanto está perdendo.
+</p>
+
+<p class="text-slate-400 mt-2">
+Agora é só decidir se continua pagando ou começa a ficar com esse dinheiro.
+</p>
+</div>
+</section>
+
 <section class="bg-[linear-gradient(135deg,#0F172A_0%,#17263d_100%)] py-28 text-center text-white">
 
 <div class="max-w-4xl mx-auto px-4">
 
-<h2 class="text-2xl sm:text-4xl lg:text-5xl font-extrabold leading-tight text-balance">
-Comece hoje e pare de perder<br>
+<h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-tight text-balance">
+Cada pedido no aplicativo custa sua margem.<br>
 <span style="color:#DC2626;">
-dinheiro em cada pedido
+Cada pedido no seu canal aumenta seu lucro.
 </span>
 </h2>
 
-<p class="mt-8 text-base sm:text-xl text-slate-300">
-Seu próprio canal. Sem depender de apps. Pronto no mesmo dia.
+<p class="mt-8 text-base sm:text-lg text-slate-300">
+Você não precisa de mais pedidos.
+Precisa parar de perder dinheiro nos que já tem.
+</p>
+
+<p class="mt-4 text-red-400 font-bold">
+Cada dia que passa, você continua pagando comissão.
 </p>
 
 <div class="mt-8 flex flex-wrap justify-center gap-4 text-sm text-slate-400">
@@ -830,10 +959,10 @@ Seu próprio canal. Sem depender de apps. Pronto no mesmo dia.
 @if(Route::has('register'))
 <a
 href="{{ route('register') }}"
-class="inline-flex mt-10 rounded-2xl px-10 py-5 text-lg font-black shadow-2xl hover:scale-105 transition"
+class="btn-primary mt-10 shadow-2xl"
 style="background:#DC2626;"
 >
-Criar meu canal e começar a vender hoje
+Começar a vender sem comissão
 </a>
 <p class="mt-4 text-sm text-slate-400">30 dias grátis · sem cartão · cancele quando quiser</p>
 @endif
