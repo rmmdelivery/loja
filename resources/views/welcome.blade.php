@@ -117,17 +117,17 @@ Começar agora
 
 <div class="max-w-4xl mx-auto px-4 sm:px-6 py-20 lg:py-28 text-center">
 
-<div class="inline-flex rounded-full bg-white/10 border border-white/20 px-4 py-2 text-xs font-bold uppercase tracking-wider text-blue-200 mb-6">
+<div class="inline-flex mx-auto rounded-full bg-white/10 border border-white/20 px-4 py-2 text-xs font-bold uppercase tracking-wider text-blue-200 mb-6">
 🍕 Sistema completo para pizzarias e lanchonetes
 </div>
 
-<h1 class="text-3xl sm:text-4xl md:text-4xl lg:text-5xl font-extrabold leading-[1.1] tracking-tight">
+<h1 class="mx-auto max-w-3xl text-center text-3xl sm:text-4xl md:text-4xl lg:text-5xl font-extrabold leading-[1.1] tracking-tight">
 Você pode estar perdendo até 30%<br>
 em cada pedido — todos os dias.<br>
 <span class="text-green-400">Tenha seu próprio canal e fique com o dinheiro.</span>
 </h1>
 
-<p class="mt-6 text-base sm:text-xl text-slate-300 max-w-2xl mx-auto leading-relaxed">
+<p class="mt-6 text-center text-base sm:text-xl text-slate-300 max-w-2xl mx-auto leading-relaxed">
 Esse dinheiro está indo direto para o aplicativo — não para o seu lucro.
 </p>
 
@@ -192,9 +192,9 @@ Use seu próprio canal para vender com mais margem e fidelizar.
 
 <section id="calculadora" class="py-24 bg-white">
 
-<div class="max-w-4xl mx-auto px-4">
+<div class="max-w-3xl mx-auto px-4">
 
-<div class="rounded-3xl p-5 sm:p-10 ring-1 ring-slate-200 bg-slate-50 fade-in">
+<div class="rounded-3xl p-4 sm:p-8 ring-1 ring-slate-200 bg-slate-50 fade-in">
 
 <div class="text-center">
 
@@ -212,7 +212,7 @@ Compare quanto fica no app e quanto sobra no seu próprio canal.
 
 </div>
 
-<div class="mt-8 grid md:grid-cols-2 gap-4">
+<div class="mt-6 grid md:grid-cols-2 gap-4">
 
 <div>
 <label for="taxaMarketplace" class="block text-xs font-bold uppercase text-slate-500 mb-2">
@@ -232,7 +232,7 @@ Taxa de marketplace
 
 </div>
 
-<div class="mt-10">
+<div class="mt-8">
 
 <input
 id="faturamentoMensal"
@@ -252,9 +252,9 @@ R$30.000
 
 </div>
 
-<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-10">
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-8">
 
-<div class="rounded-2xl bg-white p-6">
+<div class="rounded-2xl bg-white p-4 sm:p-5">
 <p class="text-xs font-bold text-slate-500 uppercase">
 Taxas no app
 </p>
@@ -263,7 +263,7 @@ R$6.900
 </p>
 </div>
 
-<div class="rounded-2xl bg-white p-6">
+<div class="rounded-2xl bg-white p-4 sm:p-5">
 <p class="text-xs font-bold text-slate-500 uppercase">
 Custo no seu canal
 </p>
@@ -272,7 +272,7 @@ R$900
 </p>
 </div>
 
-<div class="rounded-2xl bg-red-50 p-6">
+<div class="rounded-2xl bg-red-50 p-4 sm:p-5">
 <p class="text-xs font-bold text-red-700 uppercase">
 Diferença por dia
 </p>
@@ -281,7 +281,7 @@ R$200
 </p>
 </div>
 
-<div class="rounded-2xl bg-slate-900 p-6 text-white">
+<div class="rounded-2xl bg-slate-900 p-4 sm:p-5 text-white">
 <p class="text-xs font-bold uppercase">
 Diferença por ano
 </p>
@@ -292,7 +292,7 @@ R$72.000
 
 </div>
 
-<div class="mt-6 rounded-2xl bg-red-50 border border-red-100 px-6 py-4 text-center">
+<div class="mt-5 rounded-2xl bg-red-50 border border-red-100 px-4 sm:px-5 py-3 text-center">
 <p class="text-sm uppercase font-bold text-red-700">Diferença por mês</p>
 <p id="perdaMensal" class="text-2xl sm:text-4xl font-black text-red-700 mt-1 pulse">R$6.000</p>
 <p class="text-sm text-red-600 mt-2 font-semibold">Esse dinheiro está saindo do seu caixa agora — todos os meses.</p>
