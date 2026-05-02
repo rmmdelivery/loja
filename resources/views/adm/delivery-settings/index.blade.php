@@ -36,51 +36,62 @@
                         <form method="POST" action="{{ route('adm.entrega.store-address.upsert') }}" class="p-2" data-store-address-form>
                             @csrf
                             <div class="space-y-1">
-                                {{-- Linha 1: CEP + Logradouro --}}
+                                {{-- Linha 1: CEP --}}
                                 <div class="grid grid-cols-12 gap-1">
-                                    <div class="col-span-3">
+                                    <div class="col-span-12">
                                         <input name="cep" required placeholder="CEP"
                                             value="{{ old('cep', $storeAddress?->cep) }}"
                                             class="w-full h-6 border border-gray-300 rounded px-2 text-[11px] focus:outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400"
                                             inputmode="numeric" data-cep-input>
                                     </div>
-                                    <div class="col-span-9">
+                                </div>
+                                {{-- Linha 2: Logradouro --}}
+                                <div class="grid grid-cols-12 gap-1">
+                                    <div class="col-span-12">
                                         <input name="logradouro" required placeholder="Logradouro"
                                             value="{{ old('logradouro', $storeAddress?->logradouro) }}"
                                             class="w-full h-6 border border-gray-300 rounded px-2 text-[11px] focus:outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400"
                                             data-address-street>
                                     </div>
                                 </div>
-                                {{-- Linha 2: Número + UF + Bairro --}}
+                                {{-- Linha 3: Número + UF --}}
                                 <div class="grid grid-cols-12 gap-1">
-                                    <div class="col-span-2">
+                                    <div class="col-span-8">
                                         <input name="numero" required placeholder="Nº"
                                             value="{{ old('numero', $storeAddress?->numero) }}"
                                             class="w-full h-6 border border-gray-300 rounded px-2 text-[11px] focus:outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400"
                                             inputmode="numeric">
                                     </div>
-                                    <div class="col-span-2">
+                                    <div class="col-span-4">
                                         <input name="estado" placeholder="UF"
                                             value="{{ old('estado', $storeAddress?->estado) }}"
                                             class="w-full h-6 border border-gray-300 rounded px-2 text-[11px] focus:outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400"
                                             data-address-state>
                                     </div>
-                                    <div class="col-span-8">
+                                </div>
+                                {{-- Linha 4: Bairro --}}
+                                <div class="grid grid-cols-12 gap-1">
+                                    <div class="col-span-12">
                                         <input name="bairro" required placeholder="Bairro"
                                             value="{{ old('bairro', $storeAddress?->bairro) }}"
                                             class="w-full h-6 border border-gray-300 rounded px-2 text-[11px] focus:outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400"
                                             data-address-neighborhood>
                                     </div>
                                 </div>
-                                {{-- Linha 3: Cidade + Salvar --}}
+
+                                {{-- Linha 5: Cidade --}}
                                 <div class="grid grid-cols-12 gap-1">
-                                    <div class="col-span-10">
+                                    <div class="col-span-12">
                                         <input name="cidade" required placeholder="Cidade"
                                             value="{{ old('cidade', $storeAddress?->cidade) }}"
                                             class="w-full h-6 border border-gray-300 rounded px-2 text-[11px] focus:outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400"
                                             data-address-city>
                                     </div>
-                                    <div class="col-span-2 flex items-center">
+                                </div>
+
+                                {{-- Linha 6: Botao separado --}}
+                                <div class="grid grid-cols-12 gap-1">
+                                    <div class="col-span-12 flex items-center">
                                         <button type="submit" class="w-full h-6 bg-orange-500 hover:bg-orange-600 text-white text-[10px] font-semibold rounded transition-colors">
                                             Salvar
                                         </button>
