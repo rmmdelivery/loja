@@ -20,14 +20,11 @@
                 </div>
             @endif
 
-            {{-- LAYOUT: esquerda (endereço + faixas) | direita (atendimento) --}}
-            <div class="flex gap-2 items-start">
+            {{-- LAYOUT RESPONSIVO: mobile (endereço > horário > nova faixa > faixas) | desktop (esquerda + direita) --}}
+            <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_20rem] gap-2 items-start">
 
-                {{-- COLUNA ESQUERDA --}}
-                <div class="flex-1 min-w-0 space-y-2">
-
-                    {{-- ENDEREÇO --}}
-                    <section class="border border-gray-200 rounded-lg bg-white shadow-sm overflow-hidden">
+                {{-- ENDEREÇO --}}
+                <section class="border border-gray-200 rounded-lg bg-white shadow-sm overflow-hidden md:col-start-1">
                         <div class="flex justify-between items-center px-3 py-2 border-b border-gray-100 bg-gray-50">
                             <span class="font-semibold text-gray-700 text-[11px] tracking-wide uppercase">Endereço da loja</span>
                             @if ($storeAddress)
@@ -96,66 +93,10 @@
                                 </p>
                             @endif
                         </form>
-                    </section>
+                </section>
 
-                    {{-- FAIXAS --}}
-                    <div class="space-y-2">
-
-                        {{-- NOVA FAIXA --}}
-                        <section class="border border-gray-200 rounded-lg bg-white shadow-sm overflow-hidden">
-                            <div class="px-3 py-2 border-b border-gray-100 bg-gray-50">
-                                <span class="font-semibold text-gray-700 text-[11px] tracking-wide uppercase">Nova faixa</span>
-                            </div>
-                            <form method="POST" action="{{ route('adm.entrega.zones.store') }}" class="p-2 space-y-1">
-                                @csrf
-                                <div class="grid grid-cols-2 gap-1">
-                                    <input name="raio_km" type="number" step="0.1" min="0.1" required
-                                        placeholder="Raio (km)"
-                                        class="h-6 border border-gray-300 rounded px-2 text-[11px] focus:outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400">
-                                    <input name="valor" type="number" step="0.01" min="0" required
-                                        placeholder="Valor (R$)"
-                                        class="h-6 border border-gray-300 rounded px-2 text-[11px] focus:outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400">
-                                </div>
-                                <button type="submit" class="w-full h-6 bg-gray-800 hover:bg-gray-900 text-white text-[10px] font-semibold rounded transition-colors">
-                                    + Adicionar
-                                </button>
-                            </form>
-                        </section>
-
-                        {{-- LISTA DE FAIXAS --}}
-                        <section class="border border-gray-200 rounded-lg bg-white shadow-sm overflow-hidden">
-                            <div class="px-3 py-2 border-b border-gray-100 bg-gray-50">
-                                <span class="font-semibold text-gray-700 text-[11px] tracking-wide uppercase">Faixas configuradas</span>
-                            </div>
-                            <div class="p-2 space-y-1">
-                                @forelse ($zones->sortBy('raio_km') as $zone)
-                                    <div class="flex justify-between items-center rounded px-2 py-1 bg-gray-50 border border-gray-100">
-                                        <span class="text-[10px] text-gray-700">
-                                            <span class="font-semibold text-gray-900">{{ number_format($zone->raio_km, 1, ',', '') }} km</span>
-                                            <span class="text-gray-400 mx-1">→</span>
-                                            <span class="font-semibold text-emerald-700">R$ {{ number_format($zone->valor, 2, ',', '.') }}</span>
-                                        </span>
-                                        <form method="POST" action="{{ route('adm.entrega.zones.destroy', $zone) }}">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="text-[9px] text-red-400 hover:text-red-600 font-semibold px-1 transition-colors">
-                                                excluir
-                                            </button>
-                                        </form>
-                                    </div>
-                                @empty
-                                    <div class="text-[10px] text-gray-400 text-center py-3">
-                                        Nenhuma faixa configurada
-                                    </div>
-                                @endforelse
-                            </div>
-                        </section>
-
-                    </div>
-                </div>
-
-                {{-- COLUNA DIREITA: ATENDIMENTO --}}
-                <section class="w-80 shrink-0 border border-gray-200 rounded-lg bg-white shadow-sm overflow-hidden self-start">
+                {{-- HORÁRIO (direita no desktop) --}}
+                <section class="w-full md:w-80 md:col-start-2 md:row-start-1 md:row-span-3 border border-gray-200 rounded-lg bg-white shadow-sm overflow-hidden self-start">
                     <div class="px-3 py-2 border-b border-gray-100 bg-gray-50">
                         <span class="font-semibold text-gray-700 text-[11px] tracking-wide uppercase">Atendimento</span>
                     </div>
@@ -213,6 +154,56 @@
                             </button>
                         </div>
                     </form>
+                </section>
+
+                {{-- NOVA FAIXA --}}
+                <section class="border border-gray-200 rounded-lg bg-white shadow-sm overflow-hidden md:col-start-1">
+                    <div class="px-3 py-2 border-b border-gray-100 bg-gray-50">
+                        <span class="font-semibold text-gray-700 text-[11px] tracking-wide uppercase">Nova faixa</span>
+                    </div>
+                    <form method="POST" action="{{ route('adm.entrega.zones.store') }}" class="p-2 space-y-1">
+                        @csrf
+                        <div class="grid grid-cols-2 gap-1">
+                            <input name="raio_km" type="number" step="0.1" min="0.1" required
+                                placeholder="Raio (km)"
+                                class="h-6 border border-gray-300 rounded px-2 text-[11px] focus:outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400">
+                            <input name="valor" type="number" step="0.01" min="0" required
+                                placeholder="Valor (R$)"
+                                class="h-6 border border-gray-300 rounded px-2 text-[11px] focus:outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400">
+                        </div>
+                        <button type="submit" class="w-full h-6 bg-gray-800 hover:bg-gray-900 text-white text-[10px] font-semibold rounded transition-colors">
+                            + Adicionar
+                        </button>
+                    </form>
+                </section>
+
+                {{-- LISTA DE FAIXAS --}}
+                <section class="border border-gray-200 rounded-lg bg-white shadow-sm overflow-hidden md:col-start-1">
+                    <div class="px-3 py-2 border-b border-gray-100 bg-gray-50">
+                        <span class="font-semibold text-gray-700 text-[11px] tracking-wide uppercase">Faixas configuradas</span>
+                    </div>
+                    <div class="p-2 space-y-1">
+                        @forelse ($zones->sortBy('raio_km') as $zone)
+                            <div class="flex justify-between items-center rounded px-2 py-1 bg-gray-50 border border-gray-100">
+                                <span class="text-[10px] text-gray-700">
+                                    <span class="font-semibold text-gray-900">{{ number_format($zone->raio_km, 1, ',', '') }} km</span>
+                                    <span class="text-gray-400 mx-1">→</span>
+                                    <span class="font-semibold text-emerald-700">R$ {{ number_format($zone->valor, 2, ',', '.') }}</span>
+                                </span>
+                                <form method="POST" action="{{ route('adm.entrega.zones.destroy', $zone) }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="text-[9px] text-red-400 hover:text-red-600 font-semibold px-1 transition-colors">
+                                        excluir
+                                    </button>
+                                </form>
+                            </div>
+                        @empty
+                            <div class="text-[10px] text-gray-400 text-center py-3">
+                                Nenhuma faixa configurada
+                            </div>
+                        @endforelse
+                    </div>
                 </section>
 
             </div>
