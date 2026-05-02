@@ -54,8 +54,15 @@ class ServiceHoursService
             return false;
         }
 
-        $start = Carbon::createFromFormat('H:i', $today['start'])->setDateFrom($now);
-        $end   = Carbon::createFromFormat('H:i', $today['end'])->setDateFrom($now);
+        $startTime = $this->normalizeTime($today['start'] ?? null);
+        $endTime = $this->normalizeTime($today['end'] ?? null);
+
+        if ($startTime === null || $endTime === null) {
+            return false;
+        }
+
+        $start = Carbon::createFromFormat('H:i', $startTime)->setDateFrom($now);
+        $end   = Carbon::createFromFormat('H:i', $endTime)->setDateFrom($now);
 
         // Horário que cruza meia-noite (ex.: 22:00 – 02:00)
         if ($end->lessThanOrEqualTo($start)) {
@@ -100,8 +107,9 @@ class ServiceHoursService
         $todayKey = self::DAY_MAP[$now->dayOfWeek];
         $today = $hours[$todayKey] ?? null;
 
-        if (is_array($today) && !empty($today['enabled']) && $this->isValidTime($today['start'] ?? null)) {
-            $todayStart = Carbon::createFromFormat('H:i', (string) $today['start'])->setDateFrom($now);
+        $todayStartTime = is_array($today) ? $this->normalizeTime($today['start'] ?? null) : null;
+        if (is_array($today) && !empty($today['enabled']) && $todayStartTime !== null) {
+            $todayStart = Carbon::createFromFormat('H:i', $todayStartTime)->setDateFrom($now);
 
             if ($now->lessThan($todayStart)) {
                 return 'Reabriremos hoje às ' . $todayStart->format('H:i');
@@ -116,9 +124,9 @@ class ServiceHoursService
             if (
                 is_array($candidate)
                 && !empty($candidate['enabled'])
-                && $this->isValidTime($candidate['start'] ?? null)
+                && $this->normalizeTime($candidate['start'] ?? null) !== null
             ) {
-                $time = substr((string) $candidate['start'], 0, 5);
+                $time = (string) $this->normalizeTime($candidate['start'] ?? null);
 
                 if ($offset === 1) {
                     return 'Reabriremos amanhã às ' . $time;
@@ -136,7 +144,26 @@ class ServiceHoursService
 
     private function isValidTime(mixed $time): bool
     {
-        return is_string($time) && preg_match('/^\d{2}:\d{2}$/', $time) === 1;
+        return $this->normalizeTime($time) !== null;
+    }
+
+    private function normalizeTime(mixed $time): ?string
+    {
+        if (!is_string($time)) {
+            return null;
+        }
+
+        $value = trim($time);
+
+        if (preg_match('/^\d{2}:\d{2}$/', $value) === 1) {
+            return $value;
+        }
+
+        if (preg_match('/^(\d{2}:\d{2}):\d{2}$/', $value, $matches) === 1) {
+            return $matches[1];
+        }
+
+        return null;
     }
 
     private function getHours(TenantContext $context): array
