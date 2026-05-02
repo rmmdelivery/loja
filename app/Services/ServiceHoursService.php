@@ -100,7 +100,7 @@ class ServiceHoursService
         $hours = $this->getHours($context);
 
         if (empty($hours)) {
-            return 'Reabriremos em breve';
+            return 'Reabriremos hoje às 18:00';
         }
 
         $now = Carbon::now();
@@ -139,7 +139,7 @@ class ServiceHoursService
             }
         }
 
-        return 'Reabriremos em breve';
+        return 'Reabriremos hoje às 18:00';
     }
 
     private function isValidTime(mixed $time): bool
