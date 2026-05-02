@@ -9,7 +9,11 @@ it('updates user role when rules allow', function () {
     $service = app(ManagerUserService::class);
 
     $actor = User::factory()->create(['role' => User::ROLE_GERENTE]);
-    $target = User::factory()->create(['role' => User::ROLE_CLIENTE]);
+    $target = User::factory()->create([
+        'role' => User::ROLE_CLIENTE,
+        'organization_id' => (int) $actor->organization_id,
+        'unit_id' => (int) $actor->unit_id,
+    ]);
 
     $service->updateRole(
         $actor,
@@ -27,7 +31,7 @@ it('blocks self downgrade for manager actor', function () {
 
     $actor = User::factory()->create(['role' => User::ROLE_GERENTE]);
 
-    expect(fn () => $service->updateRole(
+    expect(fn() => $service->updateRole(
         $actor,
         $actor,
         User::ROLE_CLIENTE,
@@ -41,9 +45,13 @@ it('blocks removing last manager role', function () {
     $service = app(ManagerUserService::class);
 
     $actor = User::factory()->create(['role' => User::ROLE_ADM]);
-    $onlyManager = User::factory()->create(['role' => User::ROLE_GERENTE]);
+    $onlyManager = User::factory()->create([
+        'role' => User::ROLE_GERENTE,
+        'organization_id' => (int) $actor->organization_id,
+        'unit_id' => (int) $actor->unit_id,
+    ]);
 
-    expect(fn () => $service->updateRole(
+    expect(fn() => $service->updateRole(
         $actor,
         $onlyManager,
         User::ROLE_CLIENTE,

@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="CLI Arguments" tests="1" assertions="0" errors="1" failures="0" skipped="0" time="0.000000">
+    <testsuite name="Tests\Unit\MercadoPagoTenantIntegrityTest" file="tests\Unit\MercadoPagoTenantIntegrityTest.php" tests="1" assertions="0" errors="1" failures="0" skipped="0" time="0.000000">
+      <testcase name="create pix payment blocks mismatched order and unit tenant" file="tests\Unit\MercadoPagoTenantIntegrityTest.php::create pix payment blocks mismatched order and unit tenant" class="Tests\Unit\MercadoPagoTenantIntegrityTest" classname="Tests.Unit.MercadoPagoTenantIntegrityTest" assertions="0" time="0.000000">
+        <error type="Illuminate\Database\QueryException">create pix payment blocks mismatched order and unit tenantIlluminate\Database\QueryException: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'lojinha_testing.pizza_size_templates' doesn't exist (Connection: mysql, SQL: alter table `pizza_size_templates` add unique `pizza_size_templates_tenant_id_unique`(`organization_id`, `unit_id`, `id`))&#13;
+at vendor\laravel\framework\src\Illuminate\Database\Connection.php:570
+at vendor\laravel\framework\src\Illuminate\Database\Connection.php:811
+at vendor\laravel\framework\src\Illuminate\Database\Connection.php:778
+at vendor\laravel\framework\src\Illuminate\Database\Connection.php:559
+at vendor\laravel\framework\src\Illuminate\Database\Schema\Blueprint.php:121
+at vendor\laravel\framework\src\Illuminate\Database\Schema\Builder.php:618
+at vendor\laravel\framework\src\Illuminate\Database\Schema\Builder.php:460
+at vendor\laravel\framework\src\Illuminate\Support\Facades\Facade.php:363
+at database\migrations\2026_04_25_020000_harden_remaining_tenant_consistency.php:174
+at database\migrations\2026_04_25_020000_harden_remaining_tenant_consistency.php:124
+at vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:514
+at vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:439
+at vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:448
+at vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:250
+at vendor\laravel\framework\src\Illuminate\Console\View\Components\Task.php:41
+at vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:809
+at vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:250
+at vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:210
+at vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:137
+at vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:116
+at vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:666
+at vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:109
+at vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:88
+at vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:36
+at vendor\laravel\framework\src\Illuminate\Container\Util.php:43
+at vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:96
+at vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:35
+at vendor\laravel\framework\src\Illuminate\Container\Container.php:836
+at vendor\laravel\framework\src\Illuminate\Console\Command.php:211
+at vendor\symfony\console\Command\Command.php:318
+at vendor\laravel\framework\src\Illuminate\Console\Command.php:180
+at vendor\laravel\framework\src\Illuminate\Console\Concerns\CallsCommands.php:68
+at vendor\laravel\framework\src\Illuminate\Console\Concerns\CallsCommands.php:29
+at vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\FreshCommand.php:81
+at vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:36
+at vendor\laravel\framework\src\Illuminate\Container\Util.php:43
+at vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:96
+at vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:35
+at vendor\laravel\framework\src\Illuminate\Container\Container.php:836
+at vendor\laravel\framework\src\Illuminate\Console\Command.php:211
+at vendor\symfony\console\Command\Command.php:318
+at vendor\laravel\framework\src\Illuminate\Console\Command.php:180
+at vendor\symfony\console\Application.php:1055
+at vendor\symfony\console\Application.php:356
+at vendor\symfony\console\Application.php:195
+at vendor\laravel\framework\src\Illuminate\Console\Application.php:165
+at vendor\laravel\framework\src\Illuminate\Foundation\Console\Kernel.php:426
+at vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:451
+at vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:675
+at vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithConsole.php:87
+at vendor\laravel\framework\src\Illuminate\Foundation\Testing\RefreshDatabase.php:101
+at vendor\laravel\framework\src\Illuminate\Foundation\Testing\RefreshDatabase.php:84
+at vendor\laravel\framework\src\Illuminate\Foundation\Testing\RefreshDatabase.php:25
+at vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithTestCaseLifecycle.php:209
+at vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithTestCaseLifecycle.php:97
+at vendor\laravel\framework\src\Illuminate\Foundation\Testing\TestCase.php:63
+Caused by
+PDOException: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'lojinha_testing.pizza_size_templates' doesn't exist
+
+at vendor\laravel\framework\src\Illuminate\Database\Connection.php:570
+at vendor\laravel\framework\src\Illuminate\Database\Connection.php:811
+at vendor\laravel\framework\src\Illuminate\Database\Connection.php:778
+at vendor\laravel\framework\src\Illuminate\Database\Connection.php:559
+at vendor\laravel\framework\src\Illuminate\Database\Schema\Blueprint.php:121
+at vendor\laravel\framework\src\Illuminate\Database\Schema\Builder.php:618
+at vendor\laravel\framework\src\Illuminate\Database\Schema\Builder.php:460
+at vendor\laravel\framework\src\Illuminate\Support\Facades\Facade.php:363
+at database\migrations\2026_04_25_020000_harden_remaining_tenant_consistency.php:174
+at database\migrations\2026_04_25_020000_harden_remaining_tenant_consistency.php:124
+at vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:514
+at vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:439
+at vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:448
+at vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:250
+at vendor\laravel\framework\src\Illuminate\Console\View\Components\Task.php:41
+at vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:809
+at vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:250
+at vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:210
+at vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:137
+at vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:116
+at vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:666
+at vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:109
+at vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:88
+at vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:36
+at vendor\laravel\framework\src\Illuminate\Container\Util.php:43
+at vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:96
+at vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:35
+at vendor\laravel\framework\src\Illuminate\Container\Container.php:836
+at vendor\laravel\framework\src\Illuminate\Console\Command.php:211
+at vendor\symfony\console\Command\Command.php:318
+at vendor\laravel\framework\src\Illuminate\Console\Command.php:180
+at vendor\laravel\framework\src\Illuminate\Console\Concerns\CallsCommands.php:68
+at vendor\laravel\framework\src\Illuminate\Console\Concerns\CallsCommands.php:29
+at vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\FreshCommand.php:81
+at vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:36
+at vendor\laravel\framework\src\Illuminate\Container\Util.php:43
+at vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:96
+at vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:35
+at vendor\laravel\framework\src\Illuminate\Container\Container.php:836
+at vendor\laravel\framework\src\Illuminate\Console\Command.php:211
+at vendor\symfony\console\Command\Command.php:318
+at vendor\laravel\framework\src\Illuminate\Console\Command.php:180
+at vendor\symfony\console\Application.php:1055
+at vendor\symfony\console\Application.php:356
+at vendor\symfony\console\Application.php:195
+at vendor\laravel\framework\src\Illuminate\Console\Application.php:165
+at vendor\laravel\framework\src\Illuminate\Foundation\Console\Kernel.php:426
+at vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:451
+at vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:675
+at vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithConsole.php:87
+at vendor\laravel\framework\src\Illuminate\Foundation\Testing\RefreshDatabase.php:101
+at vendor\laravel\framework\src\Illuminate\Foundation\Testing\RefreshDatabase.php:84
+at vendor\laravel\framework\src\Illuminate\Foundation\Testing\RefreshDatabase.php:25
+at vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithTestCaseLifecycle.php:209
+at vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithTestCaseLifecycle.php:97
+at vendor\laravel\framework\src\Illuminate\Foundation\Testing\TestCase.php:63</error>
+      </testcase>
+    </testsuite>
+    <testsuite name="Tests\Unit\ProcessMercadoPagoWebhookPaymentJobTenantIntegrityTest" file="tests\Unit\ProcessMercadoPagoWebhookPaymentJobTenantIntegrityTest.php" tests="0" assertions="0" errors="0" failures="0" skipped="0" time="0.000000"/>
+    <testsuite name="Tests\Unit\ResponsiveCoverImageTest" file="tests\Unit\ResponsiveCoverImageTest.php" tests="0" assertions="0" errors="0" failures="0" skipped="0" time="0.000000"/>
+    <testsuite name="Tests\Feature\Database\TenantStructureFkIntegrityTest" file="tests\Feature\Database\TenantStructureFkIntegrityTest.php" tests="0" assertions="0" errors="0" failures="0" skipped="0" time="0.000000"/>
+    <testsuite name="Tests\Feature\Services\AddressServiceTest" file="tests\Feature\Services\AddressServiceTest.php" tests="0" assertions="0" errors="0" failures="0" skipped="0" time="0.000000"/>
+    <testsuite name="Tests\Feature\Services\ManagerUserServiceTest" file="tests\Feature\Services\ManagerUserServiceTest.php" tests="0" assertions="0" errors="0" failures="0" skipped="0" time="0.000000"/>
+    <testsuite name="Tests\Feature\Services\UserRegistrationServiceTest" file="tests\Feature\Services\UserRegistrationServiceTest.php" tests="0" assertions="0" errors="0" failures="0" skipped="0" time="0.000000"/>
+  </testsuite>
+</testsuites>

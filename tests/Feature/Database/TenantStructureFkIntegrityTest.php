@@ -96,6 +96,152 @@ test('database blocks address using user from another tenant', function () {
     ]))->toThrow(QueryException::class);
 });
 
+test('database blocks order using delivery address from another tenant', function () {
+    $orgA = Organization::create(['name' => 'Org Struct A4', 'slug' => 'org-struct-a-order-address', 'active' => true]);
+    $unitA = Unit::create([
+        'organization_id' => $orgA->id,
+        'name' => 'Matriz Struct A4',
+        'slug' => 'matriz-struct-a-order-address',
+        'is_headquarters' => true,
+        'active' => true,
+    ]);
+
+    $orgB = Organization::create(['name' => 'Org Struct B4', 'slug' => 'org-struct-b-order-address', 'active' => true]);
+    $unitB = Unit::create([
+        'organization_id' => $orgB->id,
+        'name' => 'Matriz Struct B4',
+        'slug' => 'matriz-struct-b-order-address',
+        'is_headquarters' => true,
+        'active' => true,
+    ]);
+
+    $addressB = DB::table('addresses')->insertGetId([
+        'organization_id' => $orgB->id,
+        'unit_id' => $unitB->id,
+        'logradouro' => 'Rua Tenant B',
+        'numero' => '50',
+        'complemento' => null,
+        'bairro' => 'Centro',
+        'cidade' => 'Cidade B',
+        'estado' => 'PR',
+        'cep' => '80000-000',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    expect(fn() => DB::table('orders')->insert([
+        'organization_id' => $orgA->id,
+        'unit_id' => $unitA->id,
+        'status' => 'pending',
+        'fulfillment_status' => 'aguardando',
+        'total' => 20,
+        'payment_status' => 'pending',
+        'customer_name' => 'Cliente Struct 4',
+        'customer_email' => 'struct4@example.com',
+        'delivery_address_id' => $addressB,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]))->toThrow(QueryException::class);
+});
+
+test('database blocks null tenant keys on hardened core tables', function () {
+    $org = Organization::create(['name' => 'Org Struct Null', 'slug' => 'org-struct-null-tenant', 'active' => true]);
+    $unit = Unit::create([
+        'organization_id' => $org->id,
+        'name' => 'Matriz Struct Null',
+        'slug' => 'matriz-struct-null-tenant',
+        'is_headquarters' => true,
+        'active' => true,
+    ]);
+
+    $user = User::factory()->create([
+        'organization_id' => $org->id,
+        'unit_id' => $unit->id,
+    ]);
+
+    $product = DB::table('products')->insertGetId([
+        'organization_id' => $org->id,
+        'unit_id' => $unit->id,
+        'name' => 'Produto Base',
+        'slug' => 'produto-base-null-tenant',
+        'sku' => 'NULL-TENANT-BASE',
+        'description' => 'Base',
+        'price' => 10,
+        'cost_price' => 5,
+        'stock' => 1,
+        'active' => true,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $order = DB::table('orders')->insertGetId([
+        'organization_id' => $org->id,
+        'unit_id' => $unit->id,
+        'user_id' => $user->id,
+        'status' => 'pending',
+        'fulfillment_status' => 'aguardando',
+        'total' => 15,
+        'payment_status' => 'pending',
+        'customer_name' => 'Cliente Base',
+        'customer_email' => 'cliente-base@example.com',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    expect(fn() => DB::table('users')->insert([
+        'organization_id' => null,
+        'unit_id' => $unit->id,
+        'name' => 'Usuario Nulo',
+        'email' => 'usuario-null@example.com',
+        'password' => bcrypt('12345678'),
+        'role' => 'cliente',
+        'must_change_password' => false,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]))->toThrow(QueryException::class);
+
+    expect(fn() => DB::table('addresses')->insert([
+        'organization_id' => null,
+        'unit_id' => $unit->id,
+        'user_id' => $user->id,
+        'logradouro' => 'Rua Nula',
+        'numero' => '1',
+        'complemento' => null,
+        'bairro' => 'Centro',
+        'cidade' => 'Cidade',
+        'estado' => 'PR',
+        'cep' => '80000-001',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]))->toThrow(QueryException::class);
+
+    expect(fn() => DB::table('orders')->insert([
+        'organization_id' => null,
+        'unit_id' => $unit->id,
+        'user_id' => $user->id,
+        'status' => 'pending',
+        'fulfillment_status' => 'aguardando',
+        'total' => 15,
+        'payment_status' => 'pending',
+        'customer_name' => 'Pedido Nulo',
+        'customer_email' => 'pedido-null@example.com',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]))->toThrow(QueryException::class);
+
+    expect(fn() => DB::table('order_items')->insert([
+        'organization_id' => null,
+        'unit_id' => $unit->id,
+        'order_id' => $order,
+        'product_id' => $product,
+        'quantity' => 1,
+        'unit_price' => 10,
+        'total' => 10,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]))->toThrow(QueryException::class);
+});
+
 test('database blocks product using catalog subclass from another tenant', function () {
     $orgA = Organization::create(['name' => 'Org Struct A3', 'slug' => 'org-struct-a-product', 'active' => true]);
     $unitA = Unit::create([

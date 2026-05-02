@@ -14,7 +14,7 @@ final class OrderDomain
         ?string $requestedFulfillment
     ): string {
         if ($nextStatus === 'pending') {
-            return $requestedFulfillment ?: 'aguardando';
+            return 'aguardando';
         }
 
         if ($nextStatus === 'cancelled') {

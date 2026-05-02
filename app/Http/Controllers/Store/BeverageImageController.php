@@ -25,7 +25,7 @@ class BeverageImageController extends Controller
             abort(404);
         }
 
-        if (Storage::disk('r2')->exists($path)) {
+        if ($this->hasUsableR2Config() && Storage::disk('r2')->exists($path)) {
             $url = $this->resolveR2PublicUrl($path);
 
             return redirect($url, 301);
@@ -54,5 +54,14 @@ class BeverageImageController extends Controller
         }
 
         return ltrim($path, '/');
+    }
+
+    private function hasUsableR2Config(): bool
+    {
+        $configuredBaseUrl = trim((string) config('filesystems.disks.r2.url', ''));
+        $endpoint = trim((string) config('filesystems.disks.r2.endpoint', ''));
+        $bucket = trim((string) config('filesystems.disks.r2.bucket', ''));
+
+        return $configuredBaseUrl !== '' || ($endpoint !== '' && $bucket !== '');
     }
 }

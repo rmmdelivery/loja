@@ -1,6 +1,9 @@
 <?php
 
 use App\Models\Product;
+use Tests\TestCase;
+
+uses(TestCase::class);
 
 it('builds r2 cover url and srcset directly from image path', function () {
     config()->set('filesystems.disks.r2.url', 'https://cdn.example.com');

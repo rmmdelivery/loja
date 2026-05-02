@@ -81,6 +81,19 @@ return new class extends Migration
                 ->cascadeOnDelete();
         });
 
+        $this->addForeignIfMissing('products', 'products_tenant_class_fk', function (Blueprint $table): void {
+            $table->foreign(['organization_id', 'unit_id', 'catalog_class_id'], 'products_tenant_class_fk')
+                ->references(['organization_id', 'unit_id', 'id'])
+                ->on('catalog_classes')
+                ->nullOnDelete();
+        });
+        $this->addForeignIfMissing('products', 'products_tenant_subclass_fk', function (Blueprint $table): void {
+            $table->foreign(['organization_id', 'unit_id', 'catalog_subclass_id'], 'products_tenant_subclass_fk')
+                ->references(['organization_id', 'unit_id', 'id'])
+                ->on('catalog_subclasses')
+                ->nullOnDelete();
+        });
+
         $this->addUniqueIfMissing('product_price', ['organization_id', 'unit_id', 'id'], 'product_price_tenant_id_unique');
         $this->addForeignIfMissing('product_price', 'product_price_org_unit_consistency_fk', function (Blueprint $table): void {
             $table->foreign(['organization_id', 'unit_id'], 'product_price_org_unit_consistency_fk')
@@ -136,6 +149,9 @@ return new class extends Migration
         $this->dropForeignIfExists('catalog_subclasses', 'catalog_subclasses_tenant_class_fk');
         $this->dropForeignIfExists('catalog_subclasses', 'catalog_subclasses_org_unit_consistency_fk');
         $this->dropUniqueIfExists('catalog_subclasses', 'catalog_subclasses_tenant_id_unique');
+
+        $this->dropForeignIfExists('products', 'products_tenant_subclass_fk');
+        $this->dropForeignIfExists('products', 'products_tenant_class_fk');
 
         $this->dropForeignIfExists('catalog_classes', 'catalog_classes_org_unit_consistency_fk');
         $this->dropUniqueIfExists('catalog_classes', 'catalog_classes_tenant_id_unique');

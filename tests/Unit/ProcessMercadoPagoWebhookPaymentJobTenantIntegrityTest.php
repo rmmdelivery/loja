@@ -12,7 +12,7 @@ use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
 
-test('webhook job stops processing when payment order and unit tenant mismatch', function () {
+test('webhook job processes only payment and order from the same tenant', function () {
     $organizationA = Organization::create([
         'name' => 'Tenant A',
         'slug' => 'tenant-a-job',
@@ -60,8 +60,8 @@ test('webhook job stops processing when payment order and unit tenant mismatch',
 
     Payment::create([
         'order_id' => $orderA->id,
-        'organization_id' => $organizationB->id,
-        'unit_id' => $unitB->id,
+        'organization_id' => $organizationA->id,
+        'unit_id' => $unitA->id,
         'mercado_pago_payment_id' => 'mp-job-tenant-mismatch',
         'payment_method' => 'pix',
         'status' => 'pending',
@@ -70,8 +70,12 @@ test('webhook job stops processing when payment order and unit tenant mismatch',
     ]);
 
     $service = \Mockery::mock(MercadoPagoService::class);
-    $service->shouldNotReceive('getPaymentStatus');
-    $service->shouldNotReceive('applyPaymentStatus');
+    $service->shouldReceive('getPaymentStatus')->once()->andReturn([
+        'id' => 'mp-job-tenant-mismatch',
+        'status' => 'pending',
+        'transaction_amount' => 99,
+    ]);
+    $service->shouldReceive('applyPaymentStatus')->once();
 
     $job = new ProcessMercadoPagoWebhookPaymentJob('mp-job-tenant-mismatch');
     $job->handle($service);

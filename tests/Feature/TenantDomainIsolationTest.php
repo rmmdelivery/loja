@@ -35,6 +35,9 @@ it('does not leak tenant catalog on the apex domain', function () {
     $baseDomain = config('tenancy.domains.development', 'ebdsystems.lvh.me');
 
     get('http://ro.' . $baseDomain . '/')
+        ->assertRedirect('/vitrine');
+
+    get('http://ro.' . $baseDomain . '/vitrine')
         ->assertOk()
         ->assertSee('Pizza Segura');
 

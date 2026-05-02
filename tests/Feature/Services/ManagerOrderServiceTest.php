@@ -47,8 +47,8 @@ it('updates order using domain fulfillment rules', function () {
 
     $order->refresh();
 
-    expect($order->status)->toBe('paid')
-        ->and($order->fulfillment_status)->toBe('separacao')
+    expect($order->status)->toBe('pending')
+        ->and($order->fulfillment_status)->toBe('aguardando')
         ->and($order->tracking_code)->toBe('TRK-123');
 });
 

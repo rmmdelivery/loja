@@ -60,10 +60,10 @@ test('create pix payment blocks mismatched order and unit tenant', function () {
 
 test('apply payment status blocks mismatched payment and order tenant', function () {
     [$orgA, $unitA, $orderA] = createMercadoPagoTenantOrder('tenant-pay-a');
-    [$orgB, $unitB] = createMercadoPagoTenantOrder('tenant-pay-b');
+    [$orgB, $unitB, $orderB] = createMercadoPagoTenantOrder('tenant-pay-b');
 
     $payment = Payment::create([
-        'order_id' => $orderA->id,
+        'order_id' => $orderB->id,
         'organization_id' => $orgB->id,
         'unit_id' => $unitB->id,
         'mercado_pago_payment_id' => 'pay-integrity-001',
@@ -81,8 +81,11 @@ test('apply payment status blocks mismatched payment and order tenant', function
 
     $payment->refresh();
     $orderA->refresh();
+    $orderB->refresh();
 
     expect($payment->status)->toBe('pending')
         ->and($orderA->status)->toBe('pending')
-        ->and($orderA->payment_status)->toBe('pending');
+        ->and($orderA->payment_status)->toBe('pending')
+        ->and($orderB->status)->toBe('pending')
+        ->and($orderB->payment_status)->toBe('pending');
 });

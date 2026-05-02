@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Address;
+use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use RuntimeException;
 
@@ -30,6 +31,7 @@ class AddressService
      */
     public function create(array $data): Address
     {
+        $data = $this->attachTenantFromUser($data);
         $data = $this->appendCoordinates($data);
 
         return Address::create($data);
@@ -71,5 +73,31 @@ class AddressService
         }
 
         return array_merge($data, $coordinates);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function attachTenantFromUser(array $data): array
+    {
+        if (isset($data['organization_id'], $data['unit_id'])) {
+            return $data;
+        }
+
+        $userId = isset($data['user_id']) ? (int) $data['user_id'] : 0;
+        if ($userId <= 0) {
+            return $data;
+        }
+
+        $user = User::query()->find($userId);
+        if (! $user) {
+            return $data;
+        }
+
+        $data['organization_id'] ??= (int) $user->organization_id;
+        $data['unit_id'] ??= (int) $user->unit_id;
+
+        return $data;
     }
 }

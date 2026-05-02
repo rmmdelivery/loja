@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Domain\Orders\OrderDomain;
 use App\Domain\Pricing\PricingModuleContract;
 use App\Domain\Pricing\PricingRequest;
+use App\Models\Address;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\User;
@@ -28,6 +29,14 @@ class CheckoutService
     {
         if ($user !== null) {
             $this->assertTenantUser($tenantContext, $user);
+        }
+
+        $deliveryAddressId = isset($customer['delivery_address_id']) && $customer['delivery_address_id'] !== null
+            ? (int) $customer['delivery_address_id']
+            : null;
+
+        if ($deliveryAddressId !== null) {
+            $this->assertDeliveryAddressBelongsToTenant($tenantContext, $deliveryAddressId);
         }
 
         $cartItems = $cart['items'] ?? [];
@@ -60,7 +69,7 @@ class CheckoutService
             ])
             : null;
 
-        return DB::transaction(function () use ($user, $snapshot, $customer, $tenantContext, $total, $deliverySnapshot, $cartItemsIndexed): Order {
+        return DB::transaction(function () use ($user, $snapshot, $tenantContext, $total, $deliverySnapshot, $cartItemsIndexed, $deliveryAddressId, $customer): Order {
             $order = Order::create([
                 'organization_id' => $tenantContext->organizationId(),
                 'unit_id'         => $tenantContext->unitId(),
@@ -71,7 +80,7 @@ class CheckoutService
                 'customer_name'   => $customer['name'] ?? $user?->name,
                 'customer_email'  => $customer['email'] ?? $user?->email,
                 'customer_phone'  => $customer['phone'] ?? null,
-                'delivery_address_id' => $customer['delivery_address_id'] ?? null,
+                'delivery_address_id' => $deliveryAddressId,
                 'delivery_snapshot' => $deliverySnapshot,
             ]);
 
@@ -128,6 +137,18 @@ class CheckoutService
         $tenantUserId = $tenantContext->userId();
         if ($tenantUserId === null || $tenantUserId !== (int) $user->id) {
             throw new AuthorizationException('TenantContext invalido para o usuario autenticado.');
+        }
+    }
+
+    private function assertDeliveryAddressBelongsToTenant(TenantContext $tenantContext, int $deliveryAddressId): void
+    {
+        $exists = Address::query()
+            ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+            ->whereKey($deliveryAddressId)
+            ->exists();
+
+        if (! $exists) {
+            throw new AuthorizationException('Endereco de entrega fora do tenant atual.');
         }
     }
 }
