@@ -122,9 +122,8 @@ Começar agora
 </div>
 
 <h1 class="mx-auto max-w-3xl text-center text-balance text-3xl sm:text-4xl md:text-4xl lg:text-5xl font-extrabold leading-[1.1] tracking-tight">
-Você pode estar perdendo <span class="whitespace-nowrap">até 30%</span><br class="hidden sm:block">
-em cada pedido — todos os dias.<br class="hidden sm:block">
-<span class="text-green-400">Tenha seu próprio canal e fique com o dinheiro.</span>
+Você pode estar perdendo até 30% em cada pedido — todos os dias.
+<span class="block mt-2 text-green-400">Tenha seu próprio canal e fique com o dinheiro.</span>
 </h1>
 
 <p class="mt-6 text-center text-base sm:text-xl text-slate-300 max-w-2xl mx-auto leading-relaxed">
