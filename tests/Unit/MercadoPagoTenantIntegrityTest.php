@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\MercadoPagoAccount;
 use App\Models\Order;
 use App\Models\Organization;
 use App\Models\Payment;
@@ -14,37 +15,42 @@ uses(TestCase::class, RefreshDatabase::class);
 function createMercadoPagoTenantOrder(string $slug): array
 {
     $organization = Organization::create([
-        'name' => 'Org ' . strtoupper($slug),
-        'slug' => $slug,
+        'name'   => 'Org ' . strtoupper($slug),
         'active' => true,
-        'mercado_pago_receiving_mode' => Organization::MERCADO_PAGO_RECEIVING_MODE_ORGANIZATION,
-        'mercado_pago_access_token' => 'ORG_TOKEN_' . $slug,
-        'mercado_pago_user_id' => '1001',
     ]);
 
     $unit = Unit::create([
         'organization_id' => $organization->id,
-        'name' => 'Matriz',
-        'slug' => 'matriz-' . $slug,
+        'name'            => 'Matriz',
+        'slug'            => 'matriz-' . $slug,
         'is_headquarters' => true,
-        'active' => true,
+        'active'          => true,
+    ]);
+
+    MercadoPagoAccount::create([
+        'organization_id' => $organization->id,
+        'unit_id'         => null,
+        'receiving_mode'  => MercadoPagoAccount::MODE_ORGANIZATION,
+        'access_token'    => 'ORG_TOKEN_' . $slug,
+        'mp_user_id'      => '1001',
+        'connected_at'    => now(),
     ]);
 
     $user = User::factory()->create([
         'organization_id' => $organization->id,
-        'unit_id' => $unit->id,
+        'unit_id'         => $unit->id,
     ]);
 
     $order = Order::create([
-        'organization_id' => $organization->id,
-        'unit_id' => $unit->id,
-        'user_id' => $user->id,
-        'status' => 'pending',
+        'organization_id'  => $organization->id,
+        'unit_id'          => $unit->id,
+        'user_id'          => $user->id,
+        'status'           => 'pending',
         'fulfillment_status' => 'aguardando',
-        'total' => 80,
-        'payment_status' => 'pending',
-        'customer_name' => 'Cliente Teste',
-        'customer_email' => 'cliente@example.com',
+        'total'            => 80,
+        'payment_status'   => 'pending',
+        'customer_name'    => 'Cliente Teste',
+        'customer_email'   => 'cliente@example.com',
     ]);
 
     return [$organization, $unit, $order];

@@ -181,7 +181,7 @@
 
                                         <div class="mt-3 flex flex-wrap gap-2 text-xs text-gray-600">
                                             @if (!empty($size['type']))
-                                                <span class="rounded-full bg-white px-2.5 py-1 capitalize">{{ $size['type'] }}</span>
+                                                <span class="rounded-full bg-white px-2.5 py-1">{{ $size['type'] }}</span>
                                             @endif
                                         </div>
                                     </div>

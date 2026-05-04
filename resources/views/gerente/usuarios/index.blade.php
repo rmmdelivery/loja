@@ -193,31 +193,35 @@
                                 'bg-indigo-50 text-indigo-700' => $u->role === 'gerente',
                                 'bg-cyan-50 text-cyan-700' => $u->role === 'producao',
                             ])>
-                                {{ $u->role === 'adm' ? 'Administrador' : ($u->role === 'gerente' ? 'Gerente' : ($u->role === 'producao' ? 'Produção' : 'Cliente')) }}
+                                {{ $u->is_owner ? 'Gerente' : ($u->role === 'adm' ? 'Administrador' : ($u->role === 'gerente' ? 'Gerente' : ($u->role === 'producao' ? 'Produção' : 'Cliente'))) }}
                             </span>
                         </div>
 
-                        <form method="POST" action="{{ route('gerente.usuarios.update', $u) }}" class="mt-3 form-mobile">
-                            @csrf @method('PATCH')
+                        @if (! $u->is_owner)
+                            <form method="POST" action="{{ route('gerente.usuarios.update', $u) }}" class="mt-3 form-mobile">
+                                @csrf @method('PATCH')
 
-                            <select
-                                name="role"
-                                class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
-                            >
-                                <option value="cliente" @selected($u->role === 'cliente') @if(auth()->id() === $u->id) disabled @endif>Cliente</option>
-                                <option value="adm" @selected($u->role === 'adm') @if(auth()->id() === $u->id) disabled @endif>Administrador</option>
-                                <option value="gerente" @selected($u->role === 'gerente')>Gerente</option>
-                                <option value="producao" @selected($u->role === 'producao') @if(auth()->id() === $u->id) disabled @endif>Produção</option>
-                            </select>
+                                <select
+                                    name="role"
+                                    class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
+                                >
+                                    <option value="cliente" @selected($u->role === 'cliente') @if(auth()->id() === $u->id) disabled @endif>Cliente</option>
+                                    <option value="adm" @selected($u->role === 'adm') @if(auth()->id() === $u->id) disabled @endif>Administrador</option>
+                                    <option value="gerente" @selected($u->role === 'gerente')>Gerente</option>
+                                    <option value="producao" @selected($u->role === 'producao') @if(auth()->id() === $u->id) disabled @endif>Produção</option>
+                                </select>
 
-                            <div class="form-actions">
-                                <button class="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
-                                    💾 Salvar
-                                </button>
-                            </div>
-                        </form>
+                                <div class="form-actions">
+                                    <button class="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+                                        💾 Salvar
+                                    </button>
+                                </div>
+                            </form>
+                        @else
+                            <p class="mt-3 text-xs text-amber-700">bloqueado para edição nesta tela.</p>
+                        @endif
 
-                        @if(auth()->id() !== $u->id || auth()->user()?->role === 'desenvolvedor')
+                        @if(! $u->is_owner && (auth()->id() !== $u->id || auth()->user()?->role === 'desenvolvedor'))
                             <form method="POST" action="{{ route('gerente.usuarios.destroy', $u) }}" class="mt-2" onsubmit="return confirm('Deseja realmente excluir este usuário?');">
                                 @csrf
                                 @method('DELETE')
@@ -262,26 +266,30 @@
                                         <td class="px-4 py-3 text-gray-700 max-w-[280px] truncate">{{ $u->email }}</td>
 
                                         <td class="px-4 py-3">
-                                            <form method="POST" action="{{ route('gerente.usuarios.update', $u) }}" class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                                                @csrf
-                                                @method('PATCH')
+                                            @if (! $u->is_owner)
+                                                <form method="POST" action="{{ route('gerente.usuarios.update', $u) }}" class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                                                    @csrf
+                                                    @method('PATCH')
 
-                                                <select
-                                                    name="role"
-                                                    class="rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
-                                                >
-                                                    <option value="cliente" @selected($u->role === 'cliente') @if(auth()->id() === $u->id) disabled @endif>Cliente</option>
-                                                    <option value="adm" @selected($u->role === 'adm') @if(auth()->id() === $u->id) disabled @endif>Administrador</option>
-                                                    <option value="gerente" @selected($u->role === 'gerente')>Gerente</option>
-                                                    <option value="producao" @selected($u->role === 'producao') @if(auth()->id() === $u->id) disabled @endif>Produção</option>
-                                                </select>
+                                                    <select
+                                                        name="role"
+                                                        class="rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
+                                                    >
+                                                        <option value="cliente" @selected($u->role === 'cliente') @if(auth()->id() === $u->id) disabled @endif>Cliente</option>
+                                                        <option value="adm" @selected($u->role === 'adm') @if(auth()->id() === $u->id) disabled @endif>Administrador</option>
+                                                        <option value="gerente" @selected($u->role === 'gerente')>Gerente</option>
+                                                        <option value="producao" @selected($u->role === 'producao') @if(auth()->id() === $u->id) disabled @endif>Produção</option>
+                                                    </select>
 
-                                                <button class="inline-flex min-h-11 items-center justify-center rounded-md bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700">
-                                                    💾 Salvar
-                                                </button>
-                                            </form>
+                                                    <button class="inline-flex min-h-11 items-center justify-center rounded-md bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700">
+                                                        💾 Salvar
+                                                    </button>
+                                                </form>
+                                            @else
+                                                <p class="text-xs text-amber-700">bloqueado para edição.</p>
+                                            @endif
 
-                                            @if(auth()->id() !== $u->id || auth()->user()?->role === 'desenvolvedor')
+                                            @if(! $u->is_owner && (auth()->id() !== $u->id || auth()->user()?->role === 'desenvolvedor'))
                                                 <form method="POST" action="{{ route('gerente.usuarios.destroy', $u) }}" class="mt-2 sm:mt-0" onsubmit="return confirm('Deseja realmente excluir este usuário?');">
                                                     @csrf
                                                     @method('DELETE')
@@ -300,7 +308,7 @@
                                                 'bg-indigo-50 text-indigo-700' => $u->role === 'gerente',
                                                 'bg-cyan-50 text-cyan-700' => $u->role === 'producao',
                                             ])>
-                                                {{ $u->role === 'adm' ? 'Administrador' : ($u->role === 'gerente' ? 'Gerente' : ($u->role === 'producao' ? 'Produção' : 'Cliente')) }}
+                                                {{ $u->is_owner ? 'Gerente' : ($u->role === 'adm' ? 'Administrador' : ($u->role === 'gerente' ? 'Gerente' : ($u->role === 'producao' ? 'Produção' : 'Cliente'))) }}
                                             </span>
                                         </td>
                                     </tr>

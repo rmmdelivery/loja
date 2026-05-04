@@ -104,19 +104,25 @@ test('correct password must be provided to deactivate account', function () {
 
 test('mercado pago must be disconnected before tenant account deactivation', function () {
     $organization = Organization::query()->create([
-        'name' => 'Loja Teste',
-        'slug' => 'loja-teste',
+        'name'   => 'Loja Teste',
         'active' => true,
-        'mercado_pago_access_token' => 'token-fake',
-        'mercado_pago_user_id' => '123',
     ]);
 
     $unit = Unit::query()->create([
         'organization_id' => $organization->id,
-        'name' => 'Matriz',
-        'slug' => 'loja-teste',
+        'name'            => 'Matriz',
+        'slug'            => 'loja-teste',
         'is_headquarters' => true,
-        'active' => true,
+        'active'          => true,
+    ]);
+
+    \App\Models\MercadoPagoAccount::create([
+        'organization_id' => $organization->id,
+        'unit_id'         => null,
+        'receiving_mode'  => \App\Models\MercadoPagoAccount::MODE_ORGANIZATION,
+        'access_token'    => 'token-fake',
+        'mp_user_id'      => '123',
+        'connected_at'    => now(),
     ]);
 
     $user = User::factory()->create([

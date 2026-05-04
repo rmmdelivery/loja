@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\MercadoPagoAccount;
 use App\Models\Order;
 use App\Models\Organization;
 use App\Models\Payment;
@@ -16,40 +17,61 @@ uses(TestCase::class, RefreshDatabase::class);
 function createSettlementTenant(string $slug, string $receivingMode): array
 {
     $organization = Organization::create([
-        'name' => 'Org ' . strtoupper($slug),
-        'slug' => $slug,
+        'name'   => 'Org ' . strtoupper($slug),
         'active' => true,
-        'mercado_pago_receiving_mode' => $receivingMode,
-        'mercado_pago_access_token' => $receivingMode === Organization::MERCADO_PAGO_RECEIVING_MODE_ORGANIZATION ? 'ORG_TOKEN' : null,
-        'mercado_pago_user_id' => $receivingMode === Organization::MERCADO_PAGO_RECEIVING_MODE_ORGANIZATION ? '1001' : null,
-        'saas_commission_percentage' => 10,
     ]);
 
     $unit = Unit::create([
-        'organization_id' => $organization->id,
-        'name' => 'Matriz',
-        'slug' => 'matriz',
-        'is_headquarters' => true,
-        'active' => true,
-        'mercado_pago_access_token' => $receivingMode === Organization::MERCADO_PAGO_RECEIVING_MODE_UNIT ? 'UNIT_TOKEN' : null,
-        'mercado_pago_user_id' => $receivingMode === Organization::MERCADO_PAGO_RECEIVING_MODE_UNIT ? '2002' : null,
+        'organization_id'  => $organization->id,
+        'name'             => 'Matriz',
+        'slug'             => 'matriz-' . $slug,
+        'is_headquarters'  => true,
+        'active'           => true,
+        'saas_upsell_steps' => 0,
+        'trial_starts_at'  => now()->subDays(60),
+        'trial_ends_at'    => now()->subDays(30),
     ]);
+
+    if ($receivingMode === MercadoPagoAccount::MODE_ORGANIZATION) {
+        MercadoPagoAccount::create([
+            'organization_id' => $organization->id,
+            'unit_id'         => null,
+            'receiving_mode'  => MercadoPagoAccount::MODE_ORGANIZATION,
+            'access_token'    => 'ORG_TOKEN',
+            'mp_user_id'      => '1001',
+            'connected_at'    => now(),
+        ]);
+    } else {
+        MercadoPagoAccount::create([
+            'organization_id' => $organization->id,
+            'unit_id'         => null,
+            'receiving_mode'  => MercadoPagoAccount::MODE_UNIT,
+        ]);
+        MercadoPagoAccount::create([
+            'organization_id' => null,
+            'unit_id'         => $unit->id,
+            'receiving_mode'  => MercadoPagoAccount::MODE_UNIT,
+            'access_token'    => 'UNIT_TOKEN',
+            'mp_user_id'      => '2002',
+            'connected_at'    => now(),
+        ]);
+    }
 
     $user = User::factory()->create([
         'organization_id' => $organization->id,
-        'unit_id' => $unit->id,
+        'unit_id'         => $unit->id,
     ]);
 
     $order = Order::create([
-        'organization_id' => $organization->id,
-        'unit_id' => $unit->id,
-        'user_id' => $user->id,
-        'status' => 'pending',
+        'organization_id'    => $organization->id,
+        'unit_id'            => $unit->id,
+        'user_id'            => $user->id,
+        'status'             => 'pending',
         'fulfillment_status' => 'aguardando',
-        'total' => 100,
-        'payment_status' => 'pending',
-        'customer_name' => 'Cliente Teste',
-        'customer_email' => 'cliente@example.com',
+        'total'              => 100,
+        'payment_status'     => 'pending',
+        'customer_name'      => 'Cliente Teste',
+        'customer_email'     => 'cliente@example.com',
     ]);
 
     return [$organization, $unit, $order];
@@ -68,13 +90,13 @@ test('create pix payment retains saas fee and routes payout to organization when
         ], 201),
     ]);
 
-    [$organization, $unit, $order] = createSettlementTenant('org-retains', Organization::MERCADO_PAGO_RECEIVING_MODE_ORGANIZATION);
+    [$organization, $unit, $order] = createSettlementTenant('org-retains', MercadoPagoAccount::MODE_ORGANIZATION);
 
     app(MercadoPagoService::class)->createPixPayment($unit, $order);
 
     Http::assertSent(function ($request) {
         return $request->hasHeader('Authorization', 'Bearer ORG_TOKEN')
-            && $request['application_fee'] === 10.0
+            && $request['application_fee'] === 3.0
             && $request['metadata']['payout_recipient_type'] === 'organization';
     });
 
@@ -99,13 +121,13 @@ test('create pix payment retains saas fee and routes payout to unit when each br
         ], 201),
     ]);
 
-    [, $unit, $order] = createSettlementTenant('unit-retains', Organization::MERCADO_PAGO_RECEIVING_MODE_UNIT);
+    [, $unit, $order] = createSettlementTenant('unit-retains', MercadoPagoAccount::MODE_UNIT);
 
     app(MercadoPagoService::class)->createPixPayment($unit, $order);
 
     Http::assertSent(function ($request) use ($unit) {
         return $request->hasHeader('Authorization', 'Bearer UNIT_TOKEN')
-            && $request['application_fee'] === 10.0
+            && $request['application_fee'] === 3.0
             && $request['metadata']['payout_recipient_type'] === 'unit'
             && $request['metadata']['payout_recipient_id'] === (string) $unit->id;
     });
@@ -122,10 +144,14 @@ test('seller account is required for checkout when environment fallback is disab
     Config::set('mercado-pago.access_token', 'ENV_TOKEN');
 
     $organization = Organization::create([
-        'name' => 'Org Sem Conta',
-        'slug' => 'org-sem-conta',
+        'name'   => 'Org Sem Conta',
         'active' => true,
-        'mercado_pago_receiving_mode' => Organization::MERCADO_PAGO_RECEIVING_MODE_ORGANIZATION,
+    ]);
+
+    MercadoPagoAccount::create([
+        'organization_id' => $organization->id,
+        'unit_id'         => null,
+        'receiving_mode'  => MercadoPagoAccount::MODE_ORGANIZATION,
     ]);
 
     $unit = Unit::create([
@@ -140,7 +166,7 @@ test('seller account is required for checkout when environment fallback is disab
 });
 
 test('approved payment stores mercado pago fee and seller net amount snapshot', function () {
-    [$organization, $unit, $order] = createSettlementTenant('snapshot-approved', Organization::MERCADO_PAGO_RECEIVING_MODE_ORGANIZATION);
+    [$organization, $unit, $order] = createSettlementTenant('snapshot-approved', MercadoPagoAccount::MODE_ORGANIZATION);
 
     $payment = Payment::create([
         'order_id' => $order->id,
@@ -193,7 +219,7 @@ test('create pix payment retries without notification url when mercado pago reje
             ], 201),
     ]);
 
-    [, $unit, $order] = createSettlementTenant('retry-without-webhook', Organization::MERCADO_PAGO_RECEIVING_MODE_UNIT);
+    [, $unit, $order] = createSettlementTenant('retry-without-webhook', MercadoPagoAccount::MODE_UNIT);
 
     app(MercadoPagoService::class)->createPixPayment($unit, $order);
 

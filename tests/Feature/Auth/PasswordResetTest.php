@@ -159,7 +159,9 @@ test('recovering inactive gerente also reactivates organization and units', func
     $this->assertTrue((bool) $organization->active);
     $this->assertNull($organization->deactivated_at);
     $this->assertTrue((bool) $headquarters->active);
+    $this->assertNull($headquarters->deactivated_at);
     $this->assertTrue((bool) $branch->active);
+    $this->assertNull($branch->deactivated_at);
 
     Notification::assertSentTo($user, ResetPassword::class);
 });

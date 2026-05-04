@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
@@ -12,13 +13,26 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
+    Route::get('auth/tenant-auto-login', [AuthenticatedSessionController::class, 'tenantAutoLogin'])
+        ->middleware('signed:relative')
+        ->name('auth.tenant.auto-login');
+
+    Route::get('auth/google/redirect', [GoogleAuthController::class, 'redirect'])
+        ->middleware('tenant.context')
+        ->name('auth.google.redirect');
+
+    Route::get('auth/google/callback', [GoogleAuthController::class, 'callback'])
+        ->name('auth.google.callback');
+
     Route::get('register/slug-availability', [RegisteredUserController::class, 'checkOrganizationSlugAvailability'])
         ->name('register.slug-availability');
 
     Route::get('register', [RegisteredUserController::class, 'create'])
+        ->middleware('tenant.context')
         ->name('register');
 
-    Route::post('register', [RegisteredUserController::class, 'store']);
+    Route::post('register', [RegisteredUserController::class, 'store'])
+        ->middleware('tenant.context');
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');

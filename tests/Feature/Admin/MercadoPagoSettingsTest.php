@@ -1,26 +1,31 @@
 <?php
 
+use App\Models\MercadoPagoAccount;
 use App\Models\Organization;
 use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 
-function createMercadoPagoSettingsTenant(string $slug, string $receivingMode = Organization::MERCADO_PAGO_RECEIVING_MODE_ORGANIZATION): array
+function createMercadoPagoSettingsTenant(string $slug, string $receivingMode = MercadoPagoAccount::MODE_ORGANIZATION): array
 {
     $organization = Organization::create([
-        'name' => 'Org ' . strtoupper($slug),
-        'slug' => $slug,
+        'name'   => 'Org ' . strtoupper($slug),
         'active' => true,
-        'mercado_pago_receiving_mode' => $receivingMode,
     ]);
 
     $headquarters = Unit::create([
         'organization_id' => $organization->id,
-        'name' => 'Matriz',
-        'slug' => $slug,
+        'name'            => 'Matriz',
+        'slug'            => $slug,
         'is_headquarters' => true,
-        'active' => true,
+        'active'          => true,
+    ]);
+
+    MercadoPagoAccount::create([
+        'organization_id' => $organization->id,
+        'unit_id'         => null,
+        'receiving_mode'  => $receivingMode,
     ]);
 
     return [$organization, $headquarters];
@@ -74,17 +79,17 @@ test('organizacao pode mudar de retencao centralizada para conta propria por fil
 
     $this->actingAs($manager)
         ->post('http://receiving-mode-switch.ebdsystems.lvh.me:8000/admin/mercado-pago/organizacao/politica-recebimento', [
-            'mercado_pago_receiving_mode' => Organization::MERCADO_PAGO_RECEIVING_MODE_UNIT,
+            'mercado_pago_receiving_mode' => MercadoPagoAccount::MODE_UNIT,
         ])
         ->assertRedirect();
 
-    expect($organization->fresh()->mercado_pago_receiving_mode)
-        ->toBe(Organization::MERCADO_PAGO_RECEIVING_MODE_UNIT);
+    expect(MercadoPagoAccount::where('organization_id', $organization->id)->whereNull('unit_id')->value('receiving_mode'))
+        ->toBe(MercadoPagoAccount::MODE_UNIT);
 });
 
 test('organizacao nao pode voltar para retencao centralizada quando ja opera por filial com filiais cadastradas', function () {
     /** @var \Tests\TestCase $this */
-    [$organization, $unit] = createMercadoPagoSettingsTenant('receiving-mode-locked', Organization::MERCADO_PAGO_RECEIVING_MODE_UNIT);
+    [$organization, $unit] = createMercadoPagoSettingsTenant('receiving-mode-locked', MercadoPagoAccount::MODE_UNIT);
 
     Unit::create([
         'organization_id' => $organization->id,
@@ -104,18 +109,18 @@ test('organizacao nao pode voltar para retencao centralizada quando ja opera por
     $this->actingAs($manager)
         ->from('http://receiving-mode-locked.ebdsystems.lvh.me:8000/admin/mercado-pago')
         ->post('http://receiving-mode-locked.ebdsystems.lvh.me:8000/admin/mercado-pago/organizacao/politica-recebimento', [
-            'mercado_pago_receiving_mode' => Organization::MERCADO_PAGO_RECEIVING_MODE_ORGANIZATION,
+            'mercado_pago_receiving_mode' => MercadoPagoAccount::MODE_ORGANIZATION,
         ])
         ->assertRedirect('http://receiving-mode-locked.ebdsystems.lvh.me:8000/admin/mercado-pago')
         ->assertSessionHas('error');
 
-    expect($organization->fresh()->mercado_pago_receiving_mode)
-        ->toBe(Organization::MERCADO_PAGO_RECEIVING_MODE_UNIT);
+    expect(MercadoPagoAccount::where('organization_id', $organization->id)->whereNull('unit_id')->value('receiving_mode'))
+        ->toBe(MercadoPagoAccount::MODE_UNIT);
 });
 
 test('callback oauth conecta filial usando user_id do token quando users me falha', function () {
     /** @var \Tests\TestCase $this */
-    [$organization, $unit] = createMercadoPagoSettingsTenant('oauth-token-user-id', Organization::MERCADO_PAGO_RECEIVING_MODE_UNIT);
+    [$organization, $unit] = createMercadoPagoSettingsTenant('oauth-token-user-id', MercadoPagoAccount::MODE_UNIT);
 
     Http::fake([
         'https://api.mercadopago.com/oauth/token' => Http::response([
@@ -138,30 +143,33 @@ test('callback oauth conecta filial usando user_id do token quando users me falh
     $this->get('http://ebdsystems.lvh.me:8000/admin/mercado-pago/callback?code=abc123&state=' . urlencode($state))
         ->assertRedirect('http://oauth-token-user-id.ebdsystems.lvh.me:8000/admin/mercado-pago?oauth_status=success&oauth_message=Mercado+Pago+conectado+com+sucesso%21');
 
-    expect($unit->fresh()->mercado_pago_access_token)->toBe('MP_ACCESS_TOKEN')
-        ->and($unit->fresh()->mercado_pago_user_id)->toBe(99887766);
+    $mpAccount = MercadoPagoAccount::where('unit_id', $unit->id)->first();
+    expect($mpAccount?->access_token)->toBe('MP_ACCESS_TOKEN')
+        ->and($mpAccount?->mp_user_id)->toBe('99887766');
 });
 
 test('tokens do mercado pago sao persistidos de forma protegida no banco', function () {
     [$organization, $unit] = createMercadoPagoSettingsTenant('encrypted-token-storage');
 
-    $organization->update([
-        'mercado_pago_access_token' => 'ORG_SECRET_TOKEN',
-        'mercado_pago_user_id' => '111222',
+    $orgAccount = MercadoPagoAccount::where('organization_id', $organization->id)->whereNull('unit_id')->first();
+    $orgAccount->update(['access_token' => 'ORG_SECRET_TOKEN', 'mp_user_id' => '111222']);
+
+    $unitAccount = MercadoPagoAccount::create([
+        'organization_id' => null,
+        'unit_id'         => $unit->id,
+        'receiving_mode'  => MercadoPagoAccount::MODE_UNIT,
+        'access_token'    => 'UNIT_SECRET_TOKEN',
+        'mp_user_id'      => '333444',
+        'connected_at'    => now(),
     ]);
 
-    $unit->update([
-        'mercado_pago_access_token' => 'UNIT_SECRET_TOKEN',
-        'mercado_pago_user_id' => '333444',
-    ]);
+    $freshOrg  = $orgAccount->fresh();
+    $freshUnit = $unitAccount->fresh();
 
-    $freshOrganization = $organization->fresh();
-    $freshUnit = $unit->fresh();
-
-    expect($freshOrganization->mercado_pago_access_token)->toBe('ORG_SECRET_TOKEN')
-        ->and($freshUnit->mercado_pago_access_token)->toBe('UNIT_SECRET_TOKEN')
-        ->and($freshOrganization->getRawOriginal('mercado_pago_access_token'))->not->toBe('ORG_SECRET_TOKEN')
-        ->and($freshUnit->getRawOriginal('mercado_pago_access_token'))->not->toBe('UNIT_SECRET_TOKEN');
+    expect($freshOrg->access_token)->toBe('ORG_SECRET_TOKEN')
+        ->and($freshUnit->access_token)->toBe('UNIT_SECRET_TOKEN')
+        ->and($freshOrg->getRawOriginal('access_token'))->not->toBe('ORG_SECRET_TOKEN')
+        ->and($freshUnit->getRawOriginal('access_token'))->not->toBe('UNIT_SECRET_TOKEN');
 });
 
 test('somente desenvolvedor pode disparar reconciliacao manual do mercado pago', function () {

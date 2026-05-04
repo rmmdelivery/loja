@@ -47,7 +47,6 @@
                                     placeholder="Ex.: Coca-Cola"
                                     required
                                     autocorrect="off"
-                                    autocapitalize="off"
                                     spellcheck="false"
                                     :value="old('brand')"
                                 />
@@ -64,7 +63,6 @@
                                     placeholder="Ex.: Fanta Laranja"
                                     required
                                     autocorrect="off"
-                                    autocapitalize="off"
                                     spellcheck="false"
                                     :value="old('name')"
                                 />

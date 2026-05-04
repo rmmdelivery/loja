@@ -6,30 +6,24 @@ use function Pest\Laravel\artisan;
 
 it('releases tenant slugs after inactivity grace period', function () {
     $organization = Organization::query()->create([
-        'name' => 'Org Inativa',
-        'slug' => 'org-inativa',
-        'active' => false,
+        'name'           => 'Org Inativa',
+        'active'         => false,
         'deactivated_at' => now()->subDays(31),
     ]);
 
     $unit = Unit::query()->create([
         'organization_id' => $organization->id,
-        'name' => 'Matriz',
-        'slug' => 'org-inativa',
+        'name'            => 'Matriz',
+        'slug'            => 'org-inativa',
         'is_headquarters' => true,
-        'active' => false,
-        'deactivated_at' => now()->subDays(31),
+        'active'          => false,
+        'deactivated_at'  => now()->subDays(31),
     ]);
 
     artisan('tenants:release-inactive-slugs --days=30')
         ->assertExitCode(0);
 
-    $organization->refresh();
     $unit->refresh();
-
-    expect($organization->slug)->not->toBe('org-inativa');
-    expect($organization->slug)->toStartWith('inativo-org-');
-    expect($organization->slug_released_at)->not->toBeNull();
 
     expect($unit->slug)->not->toBe('org-inativa');
     expect($unit->slug)->toStartWith('inativo-unit-');
@@ -38,26 +32,25 @@ it('releases tenant slugs after inactivity grace period', function () {
 
 it('does not release slug before grace period', function () {
     $organization = Organization::query()->create([
-        'name' => 'Org Recente',
-        'slug' => 'org-recente',
-        'active' => false,
+        'name'           => 'Org Recente',
+        'active'         => false,
         'deactivated_at' => now()->subDays(5),
     ]);
 
-    Unit::query()->create([
+    $unit = Unit::query()->create([
         'organization_id' => $organization->id,
-        'name' => 'Matriz',
-        'slug' => 'org-recente',
+        'name'            => 'Matriz',
+        'slug'            => 'org-recente',
         'is_headquarters' => true,
-        'active' => false,
-        'deactivated_at' => now()->subDays(5),
+        'active'          => false,
+        'deactivated_at'  => now()->subDays(5),
     ]);
 
     artisan('tenants:release-inactive-slugs --days=30')
         ->assertExitCode(0);
 
-    $organization->refresh();
+    $unit->refresh();
 
-    expect($organization->slug)->toBe('org-recente');
-    expect($organization->slug_released_at)->toBeNull();
+    expect($unit->slug)->toBe('org-recente');
+    expect($unit->slug_released_at)->toBeNull();
 });

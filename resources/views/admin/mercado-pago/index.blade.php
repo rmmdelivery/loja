@@ -34,6 +34,33 @@
                 </div>
             @endif
 
+            @php
+                $trialExpired = $hqUnit?->isTrialExpired() ?? false;
+                $trialRemainingDays = $hqUnit?->trialRemainingDays() ?? 0;
+                $trialRemainingHours = $hqUnit?->trialRemainingHours() ?? 0;
+            @endphp
+
+            <div class="rounded-xl border {{ $trialExpired ? 'border-red-200 bg-red-50' : 'border-amber-200 bg-amber-50' }} p-5 shadow-sm">
+                <div class="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wide {{ $trialExpired ? 'text-red-700' : 'text-amber-700' }}">Período de teste</p>
+                        <h3 class="mt-1 text-lg font-semibold {{ $trialExpired ? 'text-red-900' : 'text-amber-900' }}">Teste grátis de 30 dias corridos</h3>
+                        <p class="mt-1 text-sm {{ $trialExpired ? 'text-red-800' : 'text-amber-800' }}">Cadastro da organização: {{ $organization->created_at?->format('d/m/Y H:i') ?? 'não informado' }}.</p>
+                        <p class="mt-1 text-sm {{ $trialExpired ? 'text-red-800' : 'text-amber-800' }}">Expiração prevista: {{ $hqUnit?->trial_ends_at?->format('d/m/Y H:i') ?? 'não disponível' }}.</p>
+                    </div>
+
+                    <div class="rounded-lg px-4 py-3 text-right {{ $trialExpired ? 'bg-red-100' : 'bg-white/70' }}">
+                        @if ($trialExpired)
+                            <div class="text-xs uppercase tracking-wide text-red-700">Status</div>
+                            <div class="mt-1 text-xl font-semibold text-red-900">Teste expirado</div>
+                        @else
+                            <div class="text-xs uppercase tracking-wide text-amber-700">Contador</div>
+                            <div class="mt-1 text-xl font-semibold text-amber-900">{{ $trialRemainingDays }}d {{ $trialRemainingHours }}h restantes</div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
             @if (auth()->user()?->hasRole('desenvolvedor'))
                 <div class="rounded-xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
                     <div class="flex flex-wrap items-center justify-between gap-4">
@@ -84,18 +111,18 @@
                     <div class="flex flex-wrap items-start justify-between gap-4">
                         <div>
                             <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Política de recebimento</p>
-                            <p class="mt-2 text-2xl font-semibold text-gray-900">{{ $organization->mercado_pago_receiving_mode_label }}</p>
+                            <p class="mt-2 text-2xl font-semibold text-gray-900">{{ $organization->getMercadoPagoReceivingModeLabelAttribute() }}</p>
                             <p class="mt-2 text-sm text-gray-500">Essa escolha define se o dinheiro vai para a conta da organização ou para a conta de cada filial.</p>
                         </div>
 
                         <div class="rounded-lg bg-gray-50 px-4 py-3 text-right">
                             <div class="text-xs uppercase tracking-wide text-gray-500">Comissão SaaS aplicada</div>
-                            <div class="mt-1 text-xl font-semibold text-gray-900">{{ number_format((float) ($organizationCommission ?? $defaultCommission), 2, ',', '.') }}%</div>
+                            <div class="mt-1 text-xl font-semibold text-gray-900">{{ number_format((float) $effectiveCommission, 2, ',', '.') }}%</div>
                             <div class="mt-1 text-xs text-gray-500">
-                                @if ($organizationCommission !== null)
-                                    Configurada para esta organização
+                                @if ($hqUnit?->isTrialActive())
+                                    Trial ativo: 0% e até {{ $allowedActiveCombos }} combos
                                 @else
-                                    Herdando o padrão global
+                                    Plano atual: até {{ $allowedActiveCombos }} combos ativos
                                 @endif
                             </div>
                         </div>
@@ -106,8 +133,8 @@
 
                         <div class="grid gap-3 lg:grid-cols-2">
                             @foreach ($receivingModeOptions as $value => $label)
-                                <label class="flex items-start gap-3 rounded-xl border border-gray-200 p-4 {{ old('mercado_pago_receiving_mode', $organization->mercado_pago_receiving_mode) === $value ? 'border-sky-300 bg-sky-50' : 'bg-white' }} {{ $modeLocked ? 'opacity-70' : '' }}">
-                                    <input type="radio" name="mercado_pago_receiving_mode" value="{{ $value }}" class="mt-1 border-gray-300 text-sky-600 focus:ring-sky-500" @checked(old('mercado_pago_receiving_mode', $organization->mercado_pago_receiving_mode) === $value) @disabled($modeLocked)>
+                                <label class="flex items-start gap-3 rounded-xl border border-gray-200 p-4 {{ old('mercado_pago_receiving_mode', $organization->mercadoPagoAccount?->receiving_mode) === $value ? 'border-sky-300 bg-sky-50' : 'bg-white' }} {{ $modeLocked ? 'opacity-70' : '' }}">
+                                    <input type="radio" name="mercado_pago_receiving_mode" value="{{ $value }}" class="mt-1 border-gray-300 text-sky-600 focus:ring-sky-500" @checked(old('mercado_pago_receiving_mode', $organization->mercadoPagoAccount?->receiving_mode) === $value) @disabled($modeLocked)>
                                     <span>
                                         <span class="block text-sm font-semibold text-gray-900">{{ $label }}</span>
                                         <span class="mt-1 block text-sm text-gray-500">
@@ -141,8 +168,8 @@
                             <div>{{ $organization->name }}</div>
                         </div>
                         <div>
-                            <div class="font-medium text-gray-900">Slug</div>
-                            <div>{{ $organization->slug }}</div>
+                            <div class="font-medium text-gray-900">Slug (HQ)</div>
+                            <div>{{ $hqUnit?->slug ?? '—' }}</div>
                         </div>
                         <div>
                             <div class="font-medium text-gray-900">Filiais cadastradas</div>
@@ -178,8 +205,8 @@
 
                         <p class="text-amber-700">Para gerar QR Code PIX, a conta conectada precisa ter uma chave PIX ativa e habilitação de cobrança no próprio Mercado Pago.</p>
 
-                        @if ($organization->mercado_pago_connected_at)
-                            <p>Conectada em {{ $organization->mercado_pago_connected_at->format('d/m/Y H:i') }}.</p>
+                        @if ($organization->mercadoPagoAccount?->connected_at)
+                            <p>Conectada em {{ $organization->mercadoPagoAccount->connected_at->format('d/m/Y H:i') }}.</p>
                         @endif
                     </div>
 
@@ -230,7 +257,7 @@
                                             </td>
                                             <td class="px-4 py-3 text-gray-600">
                                                 {{ $usesOwnAccount ? 'Conta própria da filial' : 'Filial sem conta conectada' }}
-                                                <div class="mt-1 text-xs text-gray-500">Comissão SaaS: {{ number_format((float) ($organizationCommission ?? $defaultCommission), 2, ',', '.') }}%</div>
+                                                <div class="mt-1 text-xs text-gray-500">Comissão SaaS: {{ number_format((float) ($effectiveCommission ?? $defaultCommission), 2, ',', '.') }}%</div>
                                                 <div class="mt-1 text-xs text-amber-700">A filial precisa ter chave PIX ativa no Mercado Pago para emitir QR Code.</div>
                                             </td>
                                             <td class="px-4 py-3">

@@ -28,54 +28,8 @@ function safeInit(initFn) {
 	}
 }
 
-function normalizeTitleCaseInputValue(value) {
-	return String(value || '')
-		.toLowerCase()
-		.replace(/\s+/g, ' ')
-		.replace(/(^|\s)([a-zà-ÿ])/g, (match, prefix, letter) => `${prefix}${letter.toUpperCase()}`);
-}
-
-function initInputCapitalizationGuard() {
-	document.addEventListener('input', (event) => {
-		const target = event.target;
-
-		if (!(target instanceof HTMLInputElement)) {
-			return;
-		}
-
-		if (target.type !== 'text') {
-			return;
-		}
-
-		if (target.hasAttribute('data-preserve-case')) {
-			return;
-		}
-
-		const fieldName = String(target.name || '').toLowerCase();
-		const fieldId = String(target.id || '').toLowerCase();
-
-		if (fieldName === 'sku' || fieldId.includes('sku')) {
-			return;
-		}
-
-		const normalizedValue = normalizeTitleCaseInputValue(target.value);
-
-		if (normalizedValue === target.value) {
-			return;
-		}
-
-		const cursorStart = target.selectionStart;
-		target.value = normalizedValue;
-
-		if (cursorStart !== null) {
-			target.setSelectionRange(cursorStart, cursorStart);
-		}
-	});
-}
-
 function initFrontend() {
 	safeInit(() => Alpine.start());
-	safeInit(initInputCapitalizationGuard);
 	safeInit(initCatalogStructurePage);
 	safeInit(initCartPage);
 	safeInit(initCheckoutCustomerPage);

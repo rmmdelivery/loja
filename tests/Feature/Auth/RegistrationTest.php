@@ -22,22 +22,34 @@ test('new users can register', function () {
         'organization_slug' => 'test-org',
     ]);
 
-    $this->assertGuest();
+    $response->assertStatus(302);
 
-    // Verificar que a organização foi criada com o slug correto
-    $this->assertDatabaseHas('organizations', [
-        'slug' => 'test-org',
-        'name' => 'Test Organization',
+    // O controller chama Auth::login() antes do redirect — usuário deve estar autenticado
+    $this->assertAuthenticated();
+
+    // Usuário persistido no banco
+    $this->assertDatabaseHas('users', ['email' => 'test@example.com']);
+
+    // O slug da org vai para units.slug da unidade HQ
+    $this->assertDatabaseHas('units', [
+        'slug'             => 'test-org',
+        'is_headquarters'  => 1,
     ]);
 
-    // Verificar que o usuário foi criado com a organização
+    // Verificar que o usuário foi criado com organização, role e ownership corretos
     $user = \App\Models\User::query()->where('email', 'test@example.com')->first();
     expect($user)->not->toBeNull();
     $this->assertNotNull($user->organization_id);
     $this->assertNotNull($user->unit_id);
+    $this->assertSame(\App\Models\User::ROLE_GERENTE, $user->role);
+    $this->assertTrue((bool) $user->is_owner);
 
-    // Em ambiente local, o login usa domínio único de desenvolvimento com porta configurada.
-    $response->assertRedirect('http://test-org.ebdsystems.lvh.me/login');
+    // Redireciona para o subdomínio tenant (auto-login URL)
+    $response->assertStatus(302);
+    $this->assertStringStartsWith(
+        'http://test-org.ebdsystems.lvh.me',
+        $response->headers->get('Location') ?? ''
+    );
 });
 
 test('organization slug availability endpoint returns available for free slug', function () {
@@ -56,14 +68,13 @@ test('organization slug availability endpoint returns unavailable for existing s
     /** @var \Tests\TestCase $this */
     $organization = Organization::create([
         'name' => 'Loja Existente',
-        'slug' => 'slug-existente',
         'active' => true,
     ]);
 
     Unit::create([
         'organization_id' => $organization->id,
         'name' => 'Matriz',
-        'slug' => 'matriz-existente',
+        'slug' => 'slug-existente',
         'is_headquarters' => true,
         'active' => true,
     ]);

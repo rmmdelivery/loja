@@ -96,3 +96,44 @@ it('creates internal user as admin in actor tenant', function () {
         ->and($created->organization_id)->toBe($organization->id)
         ->and($created->unit_id)->toBe($unit->id);
 });
+
+it('blocks owner role edits', function () {
+    $service = app(ManagerUserService::class);
+
+    $actor = User::factory()->create(['role' => User::ROLE_GERENTE]);
+    $owner = User::factory()->create([
+        'role' => User::ROLE_GERENTE,
+        'is_owner' => true,
+        'organization_id' => (int) $actor->organization_id,
+        'unit_id' => (int) $actor->unit_id,
+    ]);
+
+    expect(fn() => $service->updateRole(
+        $actor,
+        $owner,
+        User::ROLE_ADM,
+        (int) $actor->organization_id,
+        (int) $actor->unit_id
+    ))
+        ->toThrow(\DomainException::class, 'Usuario owner nao pode ser editado por esta tela. Alteracoes apenas via banco de dados.');
+});
+
+it('blocks owner deletion', function () {
+    $service = app(ManagerUserService::class);
+
+    $actor = User::factory()->create(['role' => User::ROLE_GERENTE]);
+    $owner = User::factory()->create([
+        'role' => User::ROLE_GERENTE,
+        'is_owner' => true,
+        'organization_id' => (int) $actor->organization_id,
+        'unit_id' => (int) $actor->unit_id,
+    ]);
+
+    expect(fn() => $service->deleteUser(
+        $actor,
+        $owner,
+        (int) $actor->organization_id,
+        (int) $actor->unit_id
+    ))
+        ->toThrow(\DomainException::class, 'Usuario owner nao pode ser excluido por esta tela. Alteracoes apenas via banco de dados.');
+});

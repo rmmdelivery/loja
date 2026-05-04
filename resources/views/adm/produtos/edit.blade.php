@@ -315,7 +315,7 @@
                                                                     </p>
                                                                 </template>
                                                                 <template x-if="!isPizzaClass">
-                                                                    <p class="mt-0.5 text-[11px] text-gray-500 capitalize" x-text="size.type || ''"></p>
+                                                                    <p class="mt-0.5 text-[11px] text-gray-500" x-text="size.type || ''"></p>
                                                                 </template>
                                                             </div>
 

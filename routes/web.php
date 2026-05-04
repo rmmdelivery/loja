@@ -57,6 +57,8 @@ use App\Http\Controllers\DashboardController;
 */
 
 // Landing page de marketing (home pública)
+Route::get('/lp', fn() => view('lp'))->name('lp');
+
 Route::get('/', function () {
     $host = strtolower((string) request()->getHost());
     $normalizedHost = preg_replace('/^www\./', '', $host) ?? $host;
@@ -281,8 +283,10 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
             Route::post('/usuarios',         [ManagerUserController::class, 'store'])->name('usuarios.store');
             Route::patch('/usuarios/{user}', [ManagerUserController::class, 'update'])->name('usuarios.update');
             Route::delete('/usuarios/{user}', [ManagerUserController::class, 'destroy'])->name('usuarios.destroy');
-            Route::get('/filiais',           [ManagerUnitController::class, 'index'])->name('filiais.index');
-            Route::post('/filiais',          [ManagerUnitController::class, 'store'])->name('filiais.store');
+            Route::get('/filiais',                [ManagerUnitController::class, 'index'])->name('filiais.index');
+            Route::post('/filiais',               [ManagerUnitController::class, 'store'])->name('filiais.store');
+            Route::patch('/filiais/{unit}',       [ManagerUnitController::class, 'update'])->name('filiais.update');
+            Route::delete('/filiais/{unit}',      [ManagerUnitController::class, 'destroy'])->name('filiais.destroy');
             Route::post('/lotacao',          [UnitAllocationController::class, 'store'])->name('lotacao.store');
         });
 

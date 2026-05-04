@@ -56,22 +56,41 @@
                                 <th class="px-4 py-3 text-left font-medium text-gray-600">Organização</th>
                                 <th class="px-4 py-3 text-left font-medium text-gray-600">Filiais</th>
                                 <th class="px-4 py-3 text-left font-medium text-gray-600">Recebimento</th>
+                                <th class="px-4 py-3 text-left font-medium text-gray-600">Teste grátis (30 dias)</th>
                                 <th class="px-4 py-3 text-left font-medium text-gray-600">Comissão SaaS</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200 bg-white">
                             @forelse ($organizations as $organization)
+                                @php
+                                    $hq = $organization->headquarters();
+                                    $trialExpired = $hq?->isTrialExpired() ?? false;
+                                    $trialRemainingDays = $hq?->trialRemainingDays() ?? 0;
+                                @endphp
                                 <tr>
                                     <td class="px-4 py-3 align-top">
                                         <div class="font-medium text-gray-900">{{ $organization->name }}</div>
-                                        <div class="text-xs text-gray-500">{{ $organization->slug }}</div>
+                                        <div class="text-xs text-gray-500">{{ $hq?->slug ?? '—' }}</div>
                                     </td>
                                     <td class="px-4 py-3 align-top text-gray-600">
                                         <div>Total: {{ $organization->units_count }}</div>
                                         <div class="text-xs text-gray-500">Filiais extras: {{ $organization->branches_count }}</div>
                                     </td>
                                     <td class="px-4 py-3 align-top text-gray-600">
-                                        {{ $organization->mercado_pago_receiving_mode_label }}
+                                        {{ $organization->getMercadoPagoReceivingModeLabelAttribute() }}
+                                    </td>
+                                    <td class="px-4 py-3 align-top text-gray-600">
+                                        @if ($hq?->trial_ends_at)
+                                            <div class="text-sm font-medium text-gray-900">Expira em {{ $hq->trial_ends_at->format('d/m/Y H:i') }}</div>
+                                            @if ($trialExpired)
+                                                <span class="mt-1 inline-flex rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-700">Teste expirado</span>
+                                            @else
+                                                <span class="mt-1 inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700">Faltam {{ $trialRemainingDays }} {{ $trialRemainingDays === 1 ? 'dia' : 'dias' }}</span>
+                                            @endif
+                                            <div class="mt-1 text-xs text-gray-500">Cadastro: {{ $organization->created_at?->format('d/m/Y H:i') }}</div>
+                                        @else
+                                            <span class="inline-flex rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700">Sem data de cadastro</span>
+                                        @endif
                                     </td>
                                     <td class="px-4 py-3 align-top">
                                         <form method="POST" action="{{ route('adm.saas.organizations.commission.update', $organization) }}" class="grid gap-3 sm:grid-cols-[220px_auto] sm:items-end">
@@ -93,7 +112,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="px-4 py-8 text-center text-gray-500">Nenhuma organização cadastrada.</td>
+                                    <td colspan="5" class="px-4 py-8 text-center text-gray-500">Nenhuma organização cadastrada.</td>
                                 </tr>
                             @endforelse
                         </tbody>

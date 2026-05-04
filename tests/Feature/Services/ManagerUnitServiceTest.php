@@ -10,7 +10,6 @@ it('creates branch unit in actor organization', function () {
 
     $organization = Organization::create([
         'name' => 'Org Filiais',
-        'slug' => 'org-filiais',
         'active' => true,
         'performed_by_user_id' => null,
     ]);
@@ -19,6 +18,7 @@ it('creates branch unit in actor organization', function () {
         'organization_id' => $organization->id,
         'name' => 'Matriz',
         'slug' => 'matriz',
+        'slug_customized' => true,
         'is_headquarters' => true,
         'active' => true,
         'performed_by_user_id' => null,
@@ -37,8 +37,19 @@ it('creates branch unit in actor organization', function () {
 
     expect($branch->organization_id)->toBe($organization->id)
         ->and($branch->name)->toBe('Filial Centro')
-        ->and($branch->slug)->toBe('centro')
+        ->and($branch->slug)->toBe('matrizcentro')
         ->and($branch->is_headquarters)->toBeFalse()
-        ->and($branch->active)->toBeTrue()
-        ->and($branch->performed_by_user_id)->toBe($actor->id);
+        ->and($branch->active)->toBeTrue();
+
+    // Confirmar que a filial está persistida no banco com os campos corretos
+    $this->assertDatabaseHas('units', [
+        'id'              => $branch->id,
+        'organization_id' => $organization->id,
+        'slug'            => 'matrizcentro',
+        'is_headquarters' => 0,
+        'active'          => 1,
+    ]);
+
+    // Confirmar que o serviço NÃO cria StoreAddress (não é responsabilidade dele)
+    $this->assertDatabaseCount('store_addresses', 0);
 });

@@ -53,7 +53,6 @@
                                     placeholder="Ex.: Coca-Cola"
                                     required
                                     autocorrect="off"
-                                    autocapitalize="off"
                                     spellcheck="false"
                                     :value="old('brand', $bebida->brand)"
                                 />
@@ -70,7 +69,6 @@
                                     placeholder="Ex.: Fanta Laranja"
                                     required
                                     autocorrect="off"
-                                    autocapitalize="off"
                                     spellcheck="false"
                                     :value="old('name', $bebida->name)"
                                 />
