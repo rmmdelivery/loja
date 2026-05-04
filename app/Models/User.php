@@ -29,6 +29,7 @@ class User extends Authenticatable
         'deactivated_at',
         'must_change_password',
         'role',
+        'is_owner',
         'organization_id',
         'unit_id',
     ];
@@ -40,6 +41,7 @@ class User extends Authenticatable
         'active' => 'boolean',
         'deactivated_at' => 'datetime',
         'must_change_password' => 'boolean',
+        'is_owner' => 'boolean',
     ];
 
     public function hasRole(string|array $roles): bool

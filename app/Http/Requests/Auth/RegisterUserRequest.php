@@ -23,15 +23,14 @@ class RegisterUserRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
-            'cpf_cnpj' => ['required', 'string', 'size:11', new CpfCnpj(), 'unique:users,cpf_cnpj'],
+            'cpf_cnpj' => ['nullable', 'string', 'size:11', new CpfCnpj(), 'unique:users,cpf_cnpj'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
-            'organization_name' => ['required', 'string', 'max:255'],
+            'organization_name' => ['nullable', 'string', 'max:255'],
             'organization_slug' => [
-                'required',
+                'nullable',
                 'string',
                 'regex:/^[a-z0-9\-]+$/',
                 'max:50',
-                Rule::unique(Organization::class, 'slug'),
                 Rule::unique(Unit::class, 'slug'),
             ],
         ];
@@ -53,8 +52,8 @@ class RegisterUserRequest extends FormRequest
         $organizationSlug = Str::lower(trim((string) $this->input('organization_slug')));
 
         $this->merge([
-            'cpf_cnpj' => $digits,
-            'organization_slug' => $organizationSlug,
+            'cpf_cnpj' => $digits !== '' ? $digits : null,
+            'organization_slug' => $organizationSlug !== '' ? $organizationSlug : null,
         ]);
     }
 }

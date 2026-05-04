@@ -40,6 +40,40 @@ class AuthenticatedSessionController extends Controller
         return redirect($this->resolveTenantAwareRedirect($request, '/'));
     }
 
+    public function tenantAutoLogin(Request $request): RedirectResponse
+    {
+        $userId = (int) $request->query('user');
+        $target = (string) $request->query('target', '/dashboard');
+
+        $user = User::query()->find($userId);
+        if (! $user) {
+            return redirect()->route('login');
+        }
+
+        $expectedUnitSlug = (string) Unit::query()
+            ->where('organization_id', $user->organization_id)
+            ->whereKey($user->unit_id)
+            ->value('slug');
+
+        $currentHost = strtolower((string) $request->getHost());
+        $currentHostTenant = $this->extractTenantFromHost($currentHost);
+        $currentUnitSlug = (string) ($currentHostTenant['unit_slug'] ?? '');
+
+        if ($expectedUnitSlug === '' || $currentUnitSlug !== $expectedUnitSlug) {
+            abort(403);
+        }
+
+        Auth::login($user, true);
+        $request->session()->regenerate();
+
+        $targetPath = str_starts_with($target, '/') ? $target : '/dashboard';
+        if (! $this->isSafeIntendedTarget($targetPath)) {
+            $targetPath = '/dashboard';
+        }
+
+        return redirect($targetPath);
+    }
+
     /**
      * Faz logout.
      */

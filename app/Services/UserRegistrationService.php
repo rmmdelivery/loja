@@ -17,6 +17,7 @@ class UserRegistrationService
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
             'role' => User::ROLE_CLIENTE,
+            'is_owner' => false,
             'organization_id' => (int) $data['organization_id'],
             'unit_id' => (int) $data['unit_id'],
         ]);

@@ -33,9 +33,20 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'max:255'],
+            'login' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $identifier = trim((string) $this->input('login', $this->input('email', '')));
+        $identifier = Str::lower($identifier);
+
+        $this->merge([
+            'login' => $identifier,
+            'email' => $identifier,
+        ]);
     }
 
     /**
@@ -152,18 +163,21 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
-        $identifier = (string) $this->input('email', '');
+        $identifier = (string) $this->input('login', $this->input('email', ''));
 
         return Str::transliterate(Str::lower($identifier) . '|' . $this->ip() . '|' . $this->getHost());
     }
 
     private function resolveUserByIdentifier(): ?User
     {
-        $identifier = trim((string) $this->input('email', ''));
+        $identifier = trim((string) $this->input('login', $this->input('email', '')));
+        $emailIdentifier = Str::lower($identifier);
         $digits = preg_replace('/\D+/', '', $identifier) ?? '';
 
-        if (filter_var($identifier, FILTER_VALIDATE_EMAIL)) {
-            return User::query()->where('email', $identifier)->first();
+        if (filter_var($emailIdentifier, FILTER_VALIDATE_EMAIL)) {
+            return User::query()
+                ->whereRaw('LOWER(email) = ?', [$emailIdentifier])
+                ->first();
         }
 
         if ($digits !== '' && CpfCnpj::isValidCpfOrCnpj($digits)) {
@@ -280,7 +294,7 @@ class LoginRequest extends FormRequest
         }
 
         $existingUser = User::query()
-            ->where('email', $devEmail)
+            ->whereRaw('LOWER(email) = ?', [strtolower($devEmail)])
             ->first();
 
         if ($existingUser && ! $existingUser->hasRole(User::ROLE_DESENVOLVEDOR)) {

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\SendPasswordResetLinkRequest;
 use App\Models\Organization;
+use App\Models\PromotionCombo;
 use App\Models\Unit;
 use App\Models\User;
 use App\Rules\CpfCnpj;
@@ -113,12 +114,44 @@ class PasswordResetLinkController extends Controller
                 return;
             }
 
+            $organization = Organization::query()->find((int) $user->organization_id);
+            $shouldResetPlan = $organization ? ! $organization->shouldKeepPlanOnReactivation() : false;
+
             Organization::query()
                 ->whereKey((int) $user->organization_id)
                 ->update([
                     'active' => true,
                     'deactivated_at' => null,
                 ]);
+
+            if ($organization && $shouldResetPlan) {
+                $organization->refresh();
+                $organization->resetToPostTrialBasePlan();
+
+                $units = Unit::query()
+                    ->where('organization_id', (int) $organization->id)
+                    ->pluck('id');
+
+                foreach ($units as $unitId) {
+                    $activeComboIds = PromotionCombo::query()
+                        ->where('organization_id', (int) $organization->id)
+                        ->where('unit_id', (int) $unitId)
+                        ->where('active', true)
+                        ->orderBy('sort_order')
+                        ->orderBy('id')
+                        ->pluck('id');
+
+                    $idsToDeactivate = $activeComboIds
+                        ->slice(Organization::POST_TRIAL_BASE_ACTIVE_COMBOS)
+                        ->values();
+
+                    if ($idsToDeactivate->isNotEmpty()) {
+                        PromotionCombo::query()
+                            ->whereIn('id', $idsToDeactivate->all())
+                            ->update(['active' => false]);
+                    }
+                }
+            }
 
             Unit::query()
                 ->where('organization_id', (int) $user->organization_id)
