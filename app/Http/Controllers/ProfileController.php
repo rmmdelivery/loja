@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Organization;
+use App\Models\StoreAddress;
 use App\Models\Unit;
 use App\Models\User;
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Services\TrialEligibilityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,6 +18,8 @@ use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
+    public function __construct(private readonly TrialEligibilityService $trialEligibilityService) {}
+
     /**
      * Display the user's profile form.
      */
@@ -79,6 +83,37 @@ class ProfileController extends Controller
                         'active' => false,
                         'deactivated_at' => $deactivatedAt,
                     ]);
+
+                $headquarters = Unit::query()
+                    ->where('organization_id', (int) $user->organization_id)
+                    ->where('is_headquarters', true)
+                    ->first();
+
+                $storeAddress = null;
+                if ($headquarters) {
+                    $storeAddress = StoreAddress::query()
+                        ->where('organization_id', (int) $user->organization_id)
+                        ->where('unit_id', (int) $headquarters->id)
+                        ->first();
+                }
+
+                $this->trialEligibilityService->blockFutureTrials([
+                    'first_user_cpf_cnpj' => (string) $user->cpf_cnpj,
+                    'first_user_email' => (string) $user->email,
+                    'organization_id' => (int) $user->organization_id,
+                    'unit_id' => (int) ($headquarters?->id ?? (int) $user->unit_id),
+                    'reason' => 'account_cancelled',
+                    'address' => [
+                        'cep' => (string) ($storeAddress?->cep ?? ''),
+                        'logradouro' => (string) ($storeAddress?->logradouro ?? ''),
+                        'numero' => (string) ($storeAddress?->numero ?? ''),
+                        'bairro' => (string) ($storeAddress?->bairro ?? ''),
+                        'cidade' => (string) ($storeAddress?->cidade ?? ''),
+                        'estado' => (string) ($storeAddress?->estado ?? ''),
+                        'latitude' => $storeAddress?->latitude,
+                        'longitude' => $storeAddress?->longitude,
+                    ],
+                ]);
             }
         });
 
@@ -133,20 +168,15 @@ class ProfileController extends Controller
 
         $organizationId = (int) $user->organization_id;
 
-        $organizationConnected = Organization::query()
-            ->whereKey($organizationId)
-            ->where(function ($query): void {
-                $query->whereNotNull('mercado_pago_access_token')
-                    ->orWhereNotNull('mercado_pago_user_id');
-            })
+        $organizationConnected = \App\Models\MercadoPagoAccount::query()
+            ->where('organization_id', $organizationId)
+            ->whereNull('unit_id')
+            ->whereNotNull('access_token')
             ->exists();
 
-        $anyUnitConnected = Unit::query()
-            ->where('organization_id', $organizationId)
-            ->where(function ($query): void {
-                $query->whereNotNull('mercado_pago_access_token')
-                    ->orWhereNotNull('mercado_pago_user_id');
-            })
+        $anyUnitConnected = \App\Models\MercadoPagoAccount::query()
+            ->whereHas('unit', fn($q) => $q->where('organization_id', $organizationId))
+            ->whereNotNull('access_token')
             ->exists();
 
         if (! $organizationConnected && ! $anyUnitConnected) {

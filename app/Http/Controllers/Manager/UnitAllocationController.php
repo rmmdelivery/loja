@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Manager;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Manager\SwitchUnitRequest;
-use App\Models\Organization;
 use App\Models\Unit;
 use Illuminate\Http\RedirectResponse;
 
@@ -18,10 +17,6 @@ class UnitAllocationController extends Controller
             ->where('organization_id', $user->organization_id)
             ->where('active', true)
             ->findOrFail((int) $request->validated('unit_id'));
-
-        $organizationSlug = (string) Organization::query()
-            ->whereKey($user->organization_id)
-            ->value('slug');
 
         $isProduction = app()->environment('production');
         $baseDomain = $isProduction
@@ -37,14 +32,14 @@ class UnitAllocationController extends Controller
 
             $port = config('tenancy.ports.development');
             $portSuffix = ! empty($port) ? ":{$port}" : '';
-            $targetUrl = "{$scheme}://{$organizationSlug}_{$unit->slug}.{$baseDomain}{$portSuffix}/dashboard";
+            $targetUrl = "{$scheme}://{$unit->slug}.{$baseDomain}{$portSuffix}/dashboard";
 
             return redirect()->away($targetUrl);
         }
 
         $port = config('tenancy.ports.production');
         $portSuffix = ! empty($port) ? ":{$port}" : '';
-        $targetUrl = "{$scheme}://{$organizationSlug}_{$unit->slug}.{$baseDomain}{$portSuffix}/dashboard";
+        $targetUrl = "{$scheme}://{$unit->slug}.{$baseDomain}{$portSuffix}/dashboard";
 
         return redirect()->away($targetUrl);
     }

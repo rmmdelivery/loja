@@ -146,12 +146,14 @@ return new class extends Migration
         $this->dropForeignIfExists('product_price', 'product_price_org_unit_consistency_fk');
         $this->dropUniqueIfExists('product_price', 'product_price_tenant_id_unique');
 
+        // FKs de products referenciam catalog_subclasses e catalog_classes;
+        // precisam ser removidas antes dos unique indexes referenciados.
+        $this->dropForeignIfExists('products', 'products_tenant_subclass_fk');
+        $this->dropForeignIfExists('products', 'products_tenant_class_fk');
+
         $this->dropForeignIfExists('catalog_subclasses', 'catalog_subclasses_tenant_class_fk');
         $this->dropForeignIfExists('catalog_subclasses', 'catalog_subclasses_org_unit_consistency_fk');
         $this->dropUniqueIfExists('catalog_subclasses', 'catalog_subclasses_tenant_id_unique');
-
-        $this->dropForeignIfExists('products', 'products_tenant_subclass_fk');
-        $this->dropForeignIfExists('products', 'products_tenant_class_fk');
 
         $this->dropForeignIfExists('catalog_classes', 'catalog_classes_org_unit_consistency_fk');
         $this->dropUniqueIfExists('catalog_classes', 'catalog_classes_tenant_id_unique');

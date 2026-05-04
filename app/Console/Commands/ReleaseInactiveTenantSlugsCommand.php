@@ -19,10 +19,10 @@ class ReleaseInactiveTenantSlugsCommand extends Command
         $days = max(1, (int) $this->option('days'));
         $cutoff = Carbon::now()->subDays($days);
 
+        // Localiza organizações desativadas há tempo suficiente
         $organizations = Organization::query()
             ->where('active', false)
             ->whereNotNull('deactivated_at')
-            ->whereNull('slug_released_at')
             ->where('deactivated_at', '<=', $cutoff)
             ->get();
 
@@ -31,16 +31,10 @@ class ReleaseInactiveTenantSlugsCommand extends Command
             return self::SUCCESS;
         }
 
-        $releasedOrganizations = 0;
         $releasedUnits = 0;
 
         foreach ($organizations as $organization) {
-            DB::transaction(function () use ($organization, &$releasedOrganizations, &$releasedUnits): void {
-                $organization->slug = $this->buildArchivedSlug('org', (int) $organization->id);
-                $organization->slug_released_at = now();
-                $organization->save();
-                $releasedOrganizations++;
-
+            DB::transaction(function () use ($organization, &$releasedUnits): void {
                 $units = Unit::query()
                     ->where('organization_id', (int) $organization->id)
                     ->whereNull('slug_released_at')
@@ -55,7 +49,7 @@ class ReleaseInactiveTenantSlugsCommand extends Command
             });
         }
 
-        $this->info("Slugs liberados: {$releasedOrganizations} organizacao(oes), {$releasedUnits} unidade(s).");
+        $this->info("Slugs liberados: {$releasedUnits} unidade(s).");
 
         return self::SUCCESS;
     }

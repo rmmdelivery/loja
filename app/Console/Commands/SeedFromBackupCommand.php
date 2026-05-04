@@ -14,7 +14,8 @@ class SeedFromBackupCommand extends Command
                             {--tables= : Lista separada por virgula de tabelas para importar}
                             {--exclude= : Lista separada por virgula de tabelas para ignorar}
                             {--truncate : Faz TRUNCATE das tabelas selecionadas antes da carga}
-                            {--continue-on-error : Continua mesmo em erro de statement}';
+                            {--continue-on-error : Continua mesmo em erro de statement}
+                            {--column-map-file= : JSON com mapeamento de colunas do backup por tabela}';
 
     protected $description = 'Popula o banco a partir de um dump SQL, importando apenas INSERTs de forma segura';
 
@@ -31,8 +32,8 @@ class SeedFromBackupCommand extends Command
         'products',
         'beverages',
         'daily_promotions',
-        'daily_promotion_products',
-        'daily_promotion_beverages',
+        'daily_promotion_product',
+        'daily_promotion_beverage',
         'promotion_combos',
         'promotion_combo_items',
         'product_price',
@@ -87,6 +88,8 @@ class SeedFromBackupCommand extends Command
             $this->parseCsvOption((string) $this->option('exclude'))
         ));
 
+        $columnMap = $this->loadColumnMap((string) $this->option('column-map-file'));
+
         $this->line("Arquivo: {$filePath}");
         $this->line("Conexao: {$connectionName}");
 
@@ -110,6 +113,10 @@ class SeedFromBackupCommand extends Command
         $failed = 0;
         $startedAt = microtime(true);
 
+        // Desativa FKs durante a carga para não depender de ordenação perfeita
+        $connection->statement('SET FOREIGN_KEY_CHECKS=0');
+        $connection->statement('SET NAMES utf8mb4');
+
         foreach ($orderedTables as $table) {
             $statements = $groupedStatements[$table] ?? [];
 
@@ -119,9 +126,15 @@ class SeedFromBackupCommand extends Command
 
             $this->info("Importando tabela: {$table} (" . count($statements) . ' statement(s))');
 
+            $backupColumns = $columnMap[strtolower($table)] ?? null;
+
             foreach ($statements as $index => $statement) {
+                $sql = $backupColumns !== null
+                    ? $this->rewriteWithColumnNames($statement, $table, $backupColumns)
+                    : $statement;
+
                 try {
-                    $connection->unprepared($statement);
+                    $connection->unprepared($sql);
                     $imported++;
                 } catch (\Throwable $e) {
                     $failed++;
@@ -136,6 +149,8 @@ class SeedFromBackupCommand extends Command
             }
         }
 
+        $connection->statement('SET FOREIGN_KEY_CHECKS=1');
+
         $duration = number_format(microtime(true) - $startedAt, 2, ',', '.');
 
         $this->newLine();
@@ -148,6 +163,67 @@ class SeedFromBackupCommand extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Carrega o JSON de mapeamento de colunas do backup por tabela.
+     * Formato: { "table_name": ["col1", "col2", ...] }
+     *
+     * @return array<string, array<int, string>>
+     */
+    private function loadColumnMap(string $option): array
+    {
+        $path = trim($option);
+
+        if ($path === '') {
+            return [];
+        }
+
+        if (! preg_match('/^[a-zA-Z]:[\\\\\\/]/', $path)) {
+            $path = base_path($path);
+        }
+
+        if (! is_file($path)) {
+            $this->warn("column-map-file nao encontrado: {$path}");
+
+            return [];
+        }
+
+        $content = file_get_contents($path);
+        $decoded = $content !== false ? json_decode($content, true) : null;
+
+        if (! is_array($decoded)) {
+            $this->warn("column-map-file invalido (JSON mal formado): {$path}");
+
+            return [];
+        }
+
+        return array_change_key_case($decoded, CASE_LOWER);
+    }
+
+    /**
+     * Reescreve um INSERT posicional (sem lista de colunas) para
+     * INSERT INTO `table` (`col1`, `col2`, ...) VALUES (...).
+     * Isso resolve mismatches quando novas colunas foram adicionadas
+     * ao schema depois que o backup foi gerado.
+     */
+    private function rewriteWithColumnNames(string $statement, string $table, array $backupColumns): string
+    {
+        // Detecta INSERT posicional: INSERT INTO `table` VALUES ...
+        // (sem lista de colunas entre o nome da tabela e VALUES)
+        if (! preg_match('/^\s*INSERT\s+INTO\s+`?' . preg_quote($table, '/') . '`?\s+VALUES\s/i', $statement)) {
+            // Já tem lista de colunas — retorna sem modificar
+            return $statement;
+        }
+
+        $colList = implode(', ', array_map(static fn(string $c) => '`' . $c . '`', $backupColumns));
+
+        return (string) preg_replace(
+            '/^(\s*INSERT\s+INTO\s+`?' . preg_quote($table, '/') . '`?\s+)(VALUES\s)/i',
+            '$1(' . $colList . ') $2',
+            $statement,
+            1
+        );
     }
 
     private function resolveFilePath(string $option): string
@@ -260,7 +336,7 @@ class SeedFromBackupCommand extends Command
                 continue;
             }
 
-            if ($char === '\\\\') {
+            if ($char === '\\') {
                 $escaped = true;
                 continue;
             }

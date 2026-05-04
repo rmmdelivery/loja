@@ -11,15 +11,13 @@ use Illuminate\Http\Request;
 
 class SaasOrganizationController extends Controller
 {
-    public function __construct(private readonly MercadoPagoService $mercadoPagoService)
-    {
-    }
+    public function __construct(private readonly MercadoPagoService $mercadoPagoService) {}
 
     public function index()
     {
         $organizations = Organization::query()
             ->withCount([
-                'units as branches_count' => fn ($query) => $query->where('is_headquarters', false),
+                'units as branches_count' => fn($query) => $query->where('is_headquarters', false),
                 'units',
             ])
             ->orderBy('name')
@@ -43,7 +41,7 @@ class SaasOrganizationController extends Controller
         );
 
         return redirect()
-            ->route('admin.saas.organizations.index')
+            ->route('adm.saas.organizations.index')
             ->with('success', 'Comissao padrao do SaaS atualizada.');
     }
 
@@ -60,7 +58,7 @@ class SaasOrganizationController extends Controller
         ]);
 
         return redirect()
-            ->route('admin.saas.organizations.index')
+            ->route('adm.saas.organizations.index')
             ->with('success', 'Comissao da organizacao atualizada com sucesso.');
     }
 }

@@ -32,22 +32,23 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('units', function (Blueprint $table): void {
-            $table->dropIndex(['deactivated_at']);
-            $table->dropIndex(['slug_released_at']);
-            $table->dropColumn(['deactivated_at', 'slug_released_at']);
-        });
+        $safeDrop = function (string $tbl, array $indexes, array $cols) {
+            Schema::table($tbl, function (Blueprint $table) use ($tbl, $indexes, $cols) {
+                foreach ($indexes as $idx) {
+                    $exists = \Illuminate\Support\Facades\DB::select("SHOW INDEX FROM `{$tbl}` WHERE Key_name = ?", [$idx]);
+                    if ($exists) {
+                        $table->dropIndex($idx);
+                    }
+                }
+                $drop = array_filter($cols, fn($c) => Schema::hasColumn($tbl, $c));
+                if ($drop) {
+                    $table->dropColumn(array_values($drop));
+                }
+            });
+        };
 
-        Schema::table('organizations', function (Blueprint $table): void {
-            $table->dropIndex(['deactivated_at']);
-            $table->dropIndex(['slug_released_at']);
-            $table->dropColumn(['deactivated_at', 'slug_released_at']);
-        });
-
-        Schema::table('users', function (Blueprint $table): void {
-            $table->dropIndex(['active']);
-            $table->dropIndex(['deactivated_at']);
-            $table->dropColumn(['active', 'deactivated_at']);
-        });
+        $safeDrop('units', ['units_deactivated_at_index', 'units_slug_released_at_index'], ['deactivated_at', 'slug_released_at']);
+        $safeDrop('organizations', ['organizations_deactivated_at_index', 'organizations_slug_released_at_index'], ['deactivated_at', 'slug_released_at']);
+        $safeDrop('users', ['users_active_index', 'users_deactivated_at_index'], ['active', 'deactivated_at']);
     }
 };

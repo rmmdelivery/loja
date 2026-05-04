@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Beverage;
+use App\Models\Organization;
 use App\Models\Product;
 use App\Models\ProductSize;
 use App\Models\PromotionCombo;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class PromotionComboController extends Controller
@@ -50,6 +52,7 @@ class PromotionComboController extends Controller
     public function store(Request $request, TenantContext $tenantContext): RedirectResponse
     {
         $data = $this->validatePayload($request);
+        $this->assertActiveComboLimit($tenantContext, null, (bool) ($data['active'] ?? false));
 
         $combo = PromotionCombo::query()->create([
             'organization_id' => $tenantContext->organizationId(),
@@ -75,6 +78,7 @@ class PromotionComboController extends Controller
         $this->authorizeTenantCombo($combo, $tenantContext);
 
         $data = $this->validatePayload($request);
+        $this->assertActiveComboLimit($tenantContext, $combo, (bool) ($data['active'] ?? false));
 
         $combo->fill([
             'name' => $data['name'],
@@ -236,5 +240,37 @@ class PromotionComboController extends Controller
                 && $combo->unit_id === $tenantContext->unitId(),
             404
         );
+    }
+
+    private function assertActiveComboLimit(TenantContext $tenantContext, ?PromotionCombo $currentCombo, bool $willBeActive): void
+    {
+        if (! $willBeActive) {
+            return;
+        }
+
+        $organization = Organization::query()->findOrFail($tenantContext->organizationId());
+
+        $activeCombosQuery = PromotionCombo::query()
+            ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
+            ->where('active', true);
+
+        if ($currentCombo) {
+            $activeCombosQuery->whereKeyNot($currentCombo->id);
+        }
+
+        $activeCombosCount = (int) $activeCombosQuery->count();
+        $allowedActiveCombos = $organization->getAllowedActiveCombos();
+
+        if (! $organization->isTrialActive() && $activeCombosCount >= $allowedActiveCombos && $organization->canUnlockOneMoreComboSlot()) {
+            $organization->unlockOneMoreComboSlot();
+            $organization->refresh();
+            $allowedActiveCombos = $organization->getAllowedActiveCombos();
+        }
+
+        if ($activeCombosCount >= $allowedActiveCombos) {
+            throw ValidationException::withMessages([
+                'active' => sprintf('Limite de combos ativos atingido para o plano atual (%d).', $allowedActiveCombos),
+            ]);
+        }
     }
 }

@@ -41,6 +41,10 @@ class ManagerUserService
             throw new DomainException('Usuario fora da unidade atual.');
         }
 
+        if ((bool) $target->is_owner) {
+            throw new DomainException('Usuario owner nao pode ser editado por esta tela. Alteracoes apenas via banco de dados.');
+        }
+
         if ($newRole === User::ROLE_DESENVOLVEDOR || $target->role === User::ROLE_DESENVOLVEDOR) {
             throw new DomainException('O papel desenvolvedor so pode ser alterado diretamente no banco de dados.');
         }
@@ -82,6 +86,7 @@ class ManagerUserService
             'password' => Hash::make($rawPassword),
             'must_change_password' => true,
             'role' => User::ROLE_ADM,
+            'is_owner' => false,
             'organization_id' => $organizationId,
             'unit_id' => $unitId,
         ]);
@@ -98,6 +103,10 @@ class ManagerUserService
 
         if ((int) $target->organization_id !== $organizationId || (int) $target->unit_id !== $unitId) {
             throw new DomainException('Usuario fora da unidade atual.');
+        }
+
+        if ((bool) $target->is_owner) {
+            throw new DomainException('Usuario owner nao pode ser excluido por esta tela. Alteracoes apenas via banco de dados.');
         }
 
         if (!$actorIsDeveloper && (int) $actor->id === (int) $target->id) {

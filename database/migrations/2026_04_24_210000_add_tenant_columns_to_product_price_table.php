@@ -56,9 +56,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('product_price', function (Blueprint $table): void {
-            $table->dropIndex('product_price_tenant_lookup_idx');
             $table->dropForeign(['organization_id']);
             $table->dropForeign(['unit_id']);
+            $table->dropIndex('product_price_tenant_lookup_idx');
             $table->dropColumn(['organization_id', 'unit_id']);
         });
     }
