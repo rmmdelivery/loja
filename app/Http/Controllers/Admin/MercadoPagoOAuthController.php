@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\MercadoPagoAccount;
 use App\Models\Organization;
 use App\Models\Unit;
 use App\Services\MercadoPagoService;
@@ -20,21 +21,27 @@ class MercadoPagoOAuthController extends Controller
 
     public function index(Request $request)
     {
-        $organization = Organization::with(['units' => fn($query) => $query->orderByDesc('is_headquarters')->orderBy('name')])
-            ->findOrFail((int) $request->user()->organization_id);
+        $organization = Organization::with([
+            'units'             => fn($q) => $q->orderByDesc('is_headquarters')->orderBy('name'),
+            'mercadoPagoAccount',
+        ])->findOrFail((int) $request->user()->organization_id);
+
+        $hqUnit = $organization->units->firstWhere('is_headquarters', true);
 
         $oauthDiagnostics = $this->mercadoPagoService->getOAuthConfigurationDiagnostics();
 
         return view('admin.mercado-pago.index', [
-            'organization' => $organization,
-            'units' => $organization->units,
-            'oauthReady' => $oauthDiagnostics['ready'],
-            'oauthDiagnostics' => $oauthDiagnostics,
-            'defaultCommission' => $this->mercadoPagoService->getDefaultPlatformCommissionPercentage(),
-            'organizationCommission' => $organization->saas_commission_percentage,
+            'organization'         => $organization,
+            'hqUnit'               => $hqUnit,
+            'units'                => $organization->units,
+            'oauthReady'           => $oauthDiagnostics['ready'],
+            'oauthDiagnostics'     => $oauthDiagnostics,
+            'defaultCommission'    => $this->mercadoPagoService->getDefaultPlatformCommissionPercentage(),
+            'effectiveCommission'  => $hqUnit?->getEffectiveCommissionPercentage() ?? 0.0,
+            'allowedActiveCombos'  => $hqUnit?->getAllowedActiveCombos() ?? Organization::TRIAL_ACTIVE_COMBOS,
             'receivingModeOptions' => [
-                Organization::MERCADO_PAGO_RECEIVING_MODE_ORGANIZATION => 'Reter faturamento na organização',
-                Organization::MERCADO_PAGO_RECEIVING_MODE_UNIT => 'Cada filial com sua propria conta',
+                MercadoPagoAccount::MODE_ORGANIZATION => 'Reter faturamento na organização',
+                MercadoPagoAccount::MODE_UNIT         => 'Cada filial com sua propria conta',
             ],
             'modeLocked' => $organization->usesUnitMercadoPagoAccounts() && $organization->hasRegisteredBranches(),
         ]);
@@ -54,9 +61,10 @@ class MercadoPagoOAuthController extends Controller
             return $this->redirectToPanel($request)->with('error', 'Esta organizacao ja opera com conta propria por filial e possui filiais cadastradas. Para alterar essa politica, solicite o ajuste com a equipe tecnica.');
         }
 
-        $organization->update([
-            'mercado_pago_receiving_mode' => $nextMode,
-        ]);
+        MercadoPagoAccount::updateOrCreate(
+            ['organization_id' => $organization->id, 'unit_id' => null],
+            ['receiving_mode' => $nextMode],
+        );
 
         return $this->redirectToPanel($request)->with('success', 'Politica de recebimento atualizada.');
     }
@@ -201,25 +209,31 @@ class MercadoPagoOAuthController extends Controller
             }
 
             $payload = [
-                'mercado_pago_access_token' => $data['access_token'],
-                'mercado_pago_user_id' => $mercadoPagoUserId,
-                'mercado_pago_connected_at' => now(),
+                'access_token' => $data['access_token'],
+                'mp_user_id'   => $mercadoPagoUserId,
+                'connected_at' => now(),
             ];
 
             if ($scope === 'organization') {
-                $organization->update($payload);
+                MercadoPagoAccount::updateOrCreate(
+                    ['organization_id' => $organization->id, 'unit_id' => null],
+                    $payload,
+                );
 
                 Log::channel('mercado-pago')->info('Organization connected to Mercado Pago', [
                     'organization_id' => $organization->id,
-                    'mp_user_id' => $mercadoPagoUserId,
+                    'mp_user_id'      => $mercadoPagoUserId,
                 ]);
             } else {
-                $unit->update($payload);
+                MercadoPagoAccount::updateOrCreate(
+                    ['unit_id' => $unit->id],
+                    array_merge($payload, ['organization_id' => $unit->organization_id, 'receiving_mode' => MercadoPagoAccount::MODE_UNIT]),
+                );
 
                 Log::channel('mercado-pago')->info('Unit connected to Mercado Pago', [
-                    'unit_id' => $unit->id,
+                    'unit_id'         => $unit->id,
                     'organization_id' => $organization?->id,
-                    'mp_user_id' => $mercadoPagoUserId,
+                    'mp_user_id'      => $mercadoPagoUserId,
                 ]);
             }
 
@@ -237,10 +251,10 @@ class MercadoPagoOAuthController extends Controller
     {
         abort_unless((int) $unit->organization_id === (int) $request->user()->organization_id, 403);
 
-        $unit->update([
-            'mercado_pago_access_token' => null,
-            'mercado_pago_user_id' => null,
-            'mercado_pago_connected_at' => null,
+        MercadoPagoAccount::where('unit_id', $unit->id)->update([
+            'access_token' => null,
+            'mp_user_id'   => null,
+            'connected_at' => null,
         ]);
 
         Log::channel('mercado-pago')->info('Unit disconnected from Mercado Pago', ['unit_id' => $unit->id]);
@@ -252,11 +266,13 @@ class MercadoPagoOAuthController extends Controller
     {
         $organization = Organization::findOrFail((int) $request->user()->organization_id);
 
-        $organization->update([
-            'mercado_pago_access_token' => null,
-            'mercado_pago_user_id' => null,
-            'mercado_pago_connected_at' => null,
-        ]);
+        MercadoPagoAccount::where('organization_id', $organization->id)
+            ->whereNull('unit_id')
+            ->update([
+                'access_token' => null,
+                'mp_user_id'   => null,
+                'connected_at' => null,
+            ]);
 
         Log::channel('mercado-pago')->info('Organization disconnected from Mercado Pago', ['organization_id' => $organization->id]);
 

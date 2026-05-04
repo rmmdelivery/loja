@@ -325,15 +325,7 @@ class MercadoPagoService
 
     public function getPlatformCommissionPercentage(Unit $unit): float
     {
-        $organizationCommission = $unit->relationLoaded('organization')
-            ? $unit->organization?->saas_commission_percentage
-            : $unit->organization()->value('saas_commission_percentage');
-
-        if ($organizationCommission !== null) {
-            return max(0, min(100, (float) $organizationCommission));
-        }
-
-        return $this->getDefaultPlatformCommissionPercentage();
+        return max(0, min(100, (float) $unit->getEffectiveCommissionPercentage()));
     }
 
     private function calculateFee(float $amount, Unit $unit): float
@@ -384,7 +376,7 @@ class MercadoPagoService
     {
         $organization = $unit->relationLoaded('organization')
             ? $unit->organization
-            : $unit->organization()->first(['id', 'name', 'mercado_pago_receiving_mode']);
+            : $unit->organization()->first(['id', 'name']);
 
         if ($organization?->usesOrganizationMercadoPagoAccount()) {
             return [
@@ -506,16 +498,25 @@ class MercadoPagoService
     {
         $organization = $unit->relationLoaded('organization')
             ? $unit->organization
-            : $unit->organization()->first(['id', 'mercado_pago_access_token', 'mercado_pago_receiving_mode']);
+            : $unit->organization()->first(['id']);
 
         if ($organization?->usesUnitMercadoPagoAccounts()) {
-            return filled($unit->mercado_pago_access_token)
-                ? $unit->mercado_pago_access_token
-                : null;
+            $unitAccount = \App\Models\MercadoPagoAccount::query()
+                ->where('unit_id', $unit->id)
+                ->first();
+
+            return $unitAccount?->isConnected() ? $unitAccount->access_token : null;
         }
 
-        if (filled($organization?->mercado_pago_access_token)) {
-            return $organization->mercado_pago_access_token;
+        $orgAccount = $organization
+            ? \App\Models\MercadoPagoAccount::query()
+            ->where('organization_id', $organization->id)
+            ->whereNull('unit_id')
+            ->first()
+            : null;
+
+        if ($orgAccount?->isConnected()) {
+            return $orgAccount->access_token;
         }
 
         if (! $allowEnvironmentFallback && ! Config::get('mercado-pago.allow_environment_fallback', false)) {

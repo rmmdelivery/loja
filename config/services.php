@@ -44,4 +44,10 @@ return [
         'user_agent' => env('GEOCODING_USER_AGENT', 'loja-delivery/1.0'),
     ],
 
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI'),
+    ],
+
 ];
