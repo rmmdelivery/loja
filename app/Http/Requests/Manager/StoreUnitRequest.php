@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Manager;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
 
 class StoreUnitRequest extends FormRequest
@@ -22,7 +21,6 @@ class StoreUnitRequest extends FormRequest
                 'string',
                 'max:100',
                 'regex:/^[a-z0-9]+$/',
-                Rule::unique('units', 'slug'),
             ],
         ];
     }
@@ -31,8 +29,9 @@ class StoreUnitRequest extends FormRequest
     {
         $slug = (string) $this->input('unit_slug', '');
 
+        // lowercase + remove acentos + remove espaços e caracteres especiais
         $this->merge([
-            'unit_slug' => Str::lower(trim($slug)),
+            'unit_slug' => Str::slug($slug, ''),
         ]);
     }
 
