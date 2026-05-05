@@ -27,7 +27,7 @@
             'price' => (float) $size->price,
         ])->values();
         $selectedProductPrice = $selectedProductPriceOptions->firstWhere('slug', $selectedProductPriceSlug);
-        $selectedReferenceProductPrice = (float) ($selectedProductPrice['price'] ?? $selectedProductPriceOptions->max('price') ?? $selectedProduct?->price ?? 0);
+        $selectedReferenceProductPrice = (float) ($selectedProductPrice['price'] ?? $selectedProductPriceOptions->max('price') ?? 0);
         $referencePrice = number_format(
             $selectedReferenceProductPrice + (float) ($selectedBeverage->price ?? 0),
             2,
@@ -146,15 +146,15 @@
                                             value="{{ $p->id }}"
                                             class="border-gray-300"
                                             data-promotion-product
-                                            data-base-price="{{ number_format((float) $p->price, 2, '.', '') }}"
-                                            data-price="{{ number_format((float) $p->price, 2, '.', '') }}"
+                                            data-base-price="{{ number_format((float) $p->display_price, 2, '.', '') }}"
+                                            data-price="{{ number_format((float) $p->display_price, 2, '.', '') }}"
                                                     data-product-name="{{ $p->name }}"
                                             data-price-options='@json($p->sizes->map(static fn ($size) => ["slug" => (string) $size->slug, "name" => (string) $size->name, "price" => (float) $size->price])->values())'
                                             @checked($selectedProductId === (int) $p->id)
                                         >
                                         <img src="{{ $p->cover_url }}" alt="" class="h-10 w-10 rounded object-cover border">
                                         <span class="text-sm text-gray-700" data-product-price-label>
-                                            {{ $p->name }} - R$ {{ number_format($p->price, 2, ',', '.') }}
+                                            {{ $p->name }} - R$ {{ number_format($p->display_price, 2, ',', '.') }}
                                         </span>
                                     </label>
                                 @empty

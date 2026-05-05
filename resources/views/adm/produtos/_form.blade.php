@@ -6,15 +6,6 @@
                       :value="old('name', $product->name ?? '')" required />
         <x-input-error :messages="$errors->get('name')" class="mt-2" />
     </div>
-
-
-    <div>
-        <x-input-label value="Preço de venda (R$)" />
-        <x-text-input name="price" type="number" step="0.01" min="0" class="mt-1 block w-full"
-                      :value="old('price', $product->price ?? '')" required />
-        <x-input-error :messages="$errors->get('price')" class="mt-2" />
-    </div>
-
     <div>
         <x-input-label value="Custo (R$) — não aparece na vitrine" />
         <x-text-input name="cost_price" type="number" step="0.01" min="0" class="mt-1 block w-full"

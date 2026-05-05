@@ -1,30 +1,6 @@
 <x-app-layout>
-    <x-slot name="header">
-
-        <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-            <div class="min-w-0 flex-1">
-                <h2 class="truncate font-semibold text-lg sm:text-xl text-gray-800 leading-tight">
-                    Tamanhos por classe
-                </h2>
-            </div>
-
-            <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-                <a href="{{ route('adm.produtos.index', absolute: false) }}"
-                   class="inline-flex items-center justify-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-gray-50">
-                    Voltar aos produtos
-                </a>
-            </div>
-        </div>
-    </x-slot>
-
     <div class="py-4">
-        <div class="mx-auto w-full max-w-6xl px-3 sm:px-4 lg:px-6 space-y-4">
-            @if (session('success'))
-                <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-                    {{ session('success') }}
-                </div>
-            @endif
-
+        <div class="mx-auto w-full max-w-2xl px-2 space-y-4">
             @if ($errors->any())
                 <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
                     <ul class="list-disc ms-5 space-y-0.5">
@@ -54,10 +30,13 @@
                             </select>
                         </div>
 
-                        <div>
-                            <button type="submit" class="inline-flex h-10 w-full items-center justify-center rounded-md border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50 md:w-auto">
+                        <div class="flex gap-2">
+                            <button type="submit" class="inline-flex h-10 flex-1 items-center justify-center rounded-md border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50 sm:flex-none sm:w-auto">
                                 Filtrar
                             </button>
+                            <a href="{{ route('adm.produtos.index', absolute: false) }}" class="inline-flex h-10 flex-1 items-center justify-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-gray-50 sm:flex-none sm:w-auto">
+                                Voltar aos produtos
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -77,25 +56,10 @@
                         </div>
 
                         {{-- Campos para outras classes (peso / quantidade) --}}
-                        <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.6fr)_auto] sm:items-end">
+                        <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                             <div>
                                 <x-input-label for="lib_name" value="Nome" />
                                 <x-text-input id="lib_name" name="name" type="text" class="mt-1 block w-full" placeholder="Ex.: Pequeno" :value="old('name')" required />
-                            </div>
-
-                            <div>
-                                <x-input-label for="lib_type" value="Tipo" />
-                                <select
-                                    id="lib_type"
-                                    name="type"
-                                    class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0"
-                                    required
-                                >
-                                    <option value="">Selecione</option>
-                                    <option value="peso" @selected(old('type') === 'peso')>Peso</option>
-                                    <option value="quantidade" @selected(old('type') === 'quantidade')>Quantidade</option>
-                                </select>
-                                <x-input-error :messages="$errors->get('type')" class="mt-2" />
                             </div>
 
                             <div>
@@ -107,52 +71,137 @@
                     </div>
                 </form>
             @else
-                <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 sm:p-4">
-                    <div>
-                        <p class="text-sm font-medium text-amber-900">Tamanhos fixos de pizza</p>
-                        <p class="mt-0.5 text-xs text-amber-800">Os nomes sao imutaveis e nao e permitido criar novos tamanhos. So edite fatias, centimetros e sabores na ordem definida.</p>
+                <div
+                    class="rounded-lg border border-amber-200 bg-amber-50 p-1 sm:p-2"
+                    x-data="{
+                        saving: false,
+                        saved: false,
+                        errorMsg: '',
+                        async save() {
+                            this.saving = true;
+                            this.saved = false;
+                            this.errorMsg = '';
+                            const form = document.getElementById('pizza-sizes-form');
+                            const data = new FormData(form);
+                            try {
+                                const res = await fetch(form.action, {
+                                    method: 'POST',
+                                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                                    body: data,
+                                });
+                                const json = await res.json();
+                                if (res.ok) {
+                                    this.saved = true;
+                                    setTimeout(() => this.saved = false, 3000);
+                                } else {
+                                    this.errorMsg = json.message || 'Erro ao salvar.';
+                                }
+                            } catch (e) {
+                                this.errorMsg = 'Erro de conexão.';
+                            } finally {
+                                this.saving = false;
+                            }
+                        }
+                    }"
+                >
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <p class="text-sm font-medium text-amber-900">Tamanhos editáveis</p>
+                            <p class="mt-0.5 text-xs text-amber-800">“Usar” define se o tamanho fica disponível.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span x-show="saved" x-transition class="text-sm text-green-700">Salvo com sucesso.</span>
+                            <span x-show="errorMsg" x-transition class="text-sm text-red-600" x-text="errorMsg"></span>
+                            <button type="button" @click="save()" :disabled="saving" class="inline-flex h-9 items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-4 text-sm font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-60">
+                                <span x-show="!saving">Salvar tudo</span>
+                                <span x-show="saving">Salvando...</span>
+                            </button>
+                        </div>
                     </div>
 
-                    <div class="mt-4 space-y-3">
-                        @forelse ($sizes as $size)
-                            <form method="POST" action="{{ route('adm.produtos.pizza-sizes.update', $size['id'], absolute: false) }}" class="rounded-lg border border-amber-100 bg-white p-3 sm:p-4">
-                                @csrf
-                                @method('PUT')
+                    <form id="pizza-sizes-form" method="POST" action="{{ route('adm.produtos.pizza-sizes.batch-update', absolute: false) }}" class="mt-2">
+                        @csrf
+                        @method('PATCH')
+                        <input type="hidden" name="catalog_class_id" value="{{ (int) $selectedClassId }}">
 
-                                <div class="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.2fr)_repeat(3,minmax(0,0.8fr))_auto] lg:items-end">
-                                    <div>
-                                        <x-input-label :for="'size_name_'.$size['id']" value="Nome" />
-                                        <x-text-input :id="'size_name_'.$size['id']" type="text" class="mt-1 block w-full bg-gray-100" :value="$size['name']" readonly disabled />
-                                    </div>
+                        {{-- Cabeçalho das colunas --}}
+                        <div class="mb-1 grid grid-cols-[1fr_60px_60px_70px] gap-2 px-2">
+                            <span class="text-xs font-medium text-amber-800">Nome</span>
+                            <span class="text-center text-xs font-medium text-amber-800">Fatias</span>
+                            <span class="text-center text-xs font-medium text-amber-800">Sabores</span>
+                            <span class="text-center text-xs font-medium text-amber-800">Usar?</span>
+                        </div>
 
-                                    <div>
-                                        <x-input-label :for="'size_slice_count_'.$size['id']" value="Fatias" />
-                                        <x-text-input :id="'size_slice_count_'.$size['id']" name="slice_count" type="number" min="1" step="1" inputmode="numeric" class="mt-1 block w-full" :value="$size['slice_count']" required />
-                                    </div>
+                        <div class="space-y-1.5">
+                            @forelse ($sizes as $index => $size)
+                                <div
+                                    class="rounded border border-amber-100 bg-white px-2 py-1"
+                                    x-data="{ rowEnabled: {{ ($size['active'] ?? true) ? 'true' : 'false' }} }"
+                                >
+                                    <input type="hidden" name="sizes[{{ $index }}][id]" value="{{ $size['id'] }}">
+                                    <input type="hidden" name="sizes[{{ $index }}][use_class]" x-ref="useClass{{ $size['id'] }}" value="{{ ($size['active'] ?? true) ? '1' : '0' }}" x-effect="$refs.useClass{{ $size['id'] }}.value = rowEnabled ? 1 : 0">
 
-                                    <div>
-                                        <x-input-label :for="'size_diameter_cm_'.$size['id']" value="Centimetros" />
-                                        <x-text-input :id="'size_diameter_cm_'.$size['id']" name="diameter_cm" type="number" min="1" step="0.01" inputmode="decimal" class="mt-1 block w-full" :value="$size['diameter_cm']" required />
-                                    </div>
+                                    <div class="grid grid-cols-[1fr_60px_60px_70px] items-center gap-2">
+                                        <x-text-input
+                                            :id="'size_name_'.$size['id']"
+                                            :name="'sizes['.$index.'][name]'"
+                                            type="text"
+                                            maxlength="25"
+                                            class="block w-full !min-h-0 h-9 !py-0 px-2 text-sm transition-colors"
+                                            x-bind:class="rowEnabled ? '' : '!bg-gray-100 text-gray-400 cursor-not-allowed'"
+                                            value="{{ $size['name'] }}"
+                                            :placeholder="($size['sort_order'] / 10).' - Nome'"
+                                            x-bind:readonly="!rowEnabled"
+                                            required
+                                        />
 
-                                    <div>
-                                        <x-input-label :for="'size_flavors_allowed_'.$size['id']" value="Sabores" />
-                                        <x-text-input :id="'size_flavors_allowed_'.$size['id']" name="flavors_allowed" type="number" min="1" step="1" inputmode="numeric" class="mt-1 block w-full" :value="$size['flavors_allowed']" required />
-                                    </div>
+                                        <x-text-input
+                                            :id="'size_slice_count_'.$size['id']"
+                                            :name="'sizes['.$index.'][slice_count]'"
+                                            type="number"
+                                            min="1"
+                                            max="99"
+                                            step="1"
+                                            inputmode="numeric"
+                                            class="block w-full !min-h-0 h-9 !py-0 px-2 text-center text-sm transition-colors"
+                                            x-bind:class="rowEnabled ? '' : '!bg-gray-100 text-gray-400 cursor-not-allowed'"
+                                            value="{{ $size['slice_count'] }}"
+                                            x-bind:readonly="!rowEnabled"
+                                            required
+                                        />
 
-                                    <div>
-                                        <button type="submit" class="inline-flex h-10 w-full items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-4 text-sm font-semibold text-amber-900 hover:bg-amber-100 lg:w-auto">
-                                            Salvar
-                                        </button>
+                                        <x-text-input
+                                            :id="'size_flavors_allowed_'.$size['id']"
+                                            :name="'sizes['.$index.'][flavors_allowed]'"
+                                            type="number"
+                                            min="1"
+                                            max="10"
+                                            step="1"
+                                            inputmode="numeric"
+                                            class="block w-full !min-h-0 h-9 !py-0 px-2 text-center text-sm transition-colors"
+                                            x-bind:class="rowEnabled ? '' : '!bg-gray-100 text-gray-400 cursor-not-allowed'"
+                                            value="{{ $size['flavors_allowed'] }}"
+                                            x-bind:readonly="!rowEnabled"
+                                            required
+                                        />
+
+                                        <div class="flex items-center justify-center">
+                                            <label class="inline-flex cursor-pointer items-center gap-1.5 text-xs text-gray-700">
+                                                <input type="checkbox" class="rounded border-gray-300" x-bind:checked="rowEnabled" @change="rowEnabled = $el.checked">
+                                                Usar
+                                            </label>
+                                        </div>
                                     </div>
                                 </div>
-                            </form>
-                        @empty
-                            <div class="rounded-md border border-dashed border-amber-300 px-3 py-3 text-sm text-amber-900">
-                                Nenhum tamanho fixo de pizza foi encontrado para esta unidade.
-                            </div>
-                        @endforelse
-                    </div>
+                            @empty
+                                <div class="rounded-md border border-dashed border-amber-300 px-3 py-3 text-sm text-amber-900">
+                                    Nenhum tamanho fixo de pizza foi encontrado para esta unidade.
+                                </div>
+                            @endforelse
+                        </div>{{-- space-y-1.5 --}}
+
+
+                    </form>
                 </div>
             @endif
 
@@ -178,12 +227,6 @@
                                 @foreach ($sizes as $size)
                                     <div class="rounded-lg border border-amber-100 bg-amber-50/50 p-4">
                                         <p class="truncate text-base font-semibold text-gray-900">{{ $size['name'] }}</p>
-
-                                        <div class="mt-3 flex flex-wrap gap-2 text-xs text-gray-600">
-                                            @if (!empty($size['type']))
-                                                <span class="rounded-full bg-white px-2.5 py-1">{{ $size['type'] }}</span>
-                                            @endif
-                                        </div>
                                     </div>
                                 @endforeach
                             </div>

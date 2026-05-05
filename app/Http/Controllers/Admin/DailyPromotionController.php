@@ -12,6 +12,7 @@ use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class DailyPromotionController extends Controller
@@ -161,9 +162,15 @@ class DailyPromotionController extends Controller
             ->where('active', true)
             ->max('price');
 
+        if ($selectedPrice === null && $maxProductPrice === null) {
+            throw ValidationException::withMessages([
+                'product_id' => 'Produto selecionado sem preço ativo cadastrado em product_price.',
+            ]);
+        }
+
         $referenceProductPrice = $selectedPrice !== null
             ? (float) $selectedPrice->price
-            : ($maxProductPrice !== null ? (float) $maxProductPrice : (float) $product->price);
+            : (float) $maxProductPrice;
 
         $comboComparePrice = $referenceProductPrice + (float) $beverage->price;
 

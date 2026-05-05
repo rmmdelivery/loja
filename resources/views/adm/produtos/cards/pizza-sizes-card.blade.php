@@ -4,7 +4,7 @@
             <p class="text-sm font-medium text-amber-900">Tamanhos da pizza</p>
             <p class="mt-0.5 text-xs text-amber-800">Componente unico para cadastro e reutilizacao de tamanhos entre pizzas.</p>
         </div>
-        <span class="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-medium text-amber-900" x-text="`${pizzaSizes.length} tamanho(s)`"></span>
+        <span class="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-medium text-amber-900" x-text="(Array.isArray(pizzaSizes) ? pizzaSizes.length : {{ collect($normalizedPizzaSizes ?? [])->count() }}) + ' tamanho(s)'">{{ collect($normalizedPizzaSizes ?? [])->count() }} tamanho(s)</span>
     </div>
 
     <div class="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.2fr)_repeat(4,minmax(0,0.8fr))_auto] lg:items-end">

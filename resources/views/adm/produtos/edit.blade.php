@@ -103,10 +103,10 @@
                                     })
                                     ->filter(static function (array $row): bool {
                                         $isPizzaTemplate = $row['slice_count'] !== ''
-                                            && $row['diameter_cm'] !== ''
                                             && $row['flavors_allowed'] !== '';
 
-                                        $isNonPizzaTemplate = $row['type'] !== '';
+                                        $isNonPizzaTemplate = $row['slice_count'] === ''
+                                            && $row['flavors_allowed'] === '';
 
                                         return $row['name'] !== '' && ($isPizzaTemplate || $isNonPizzaTemplate);
                                     })
@@ -288,7 +288,7 @@
                                                     <p class="text-sm font-medium text-amber-900">Tamanhos por classe</p>
                                                     <p class="mt-0.5 text-xs text-amber-800" x-text="isPizzaClass ? 'Campos globais da unidade para Nome, Fatias, Centimetros e Sabores.' : 'Campos globais da unidade para Nome e Tipo (peso ou quantidade).' "></p>
                                                 </div>
-                                                <span class="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-medium text-amber-900" x-text="`${pizzaSizes.length} tamanho(s)`"></span>
+                                                <span class="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-medium text-amber-900" x-text="(Array.isArray(pizzaSizes) ? pizzaSizes.length : {{ collect($normalizedPizzaSizes ?? [])->count() }}) + ' tamanho(s)'">{{ collect($normalizedPizzaSizes ?? [])->count() }} tamanho(s)</span>
                                             </div>
 
                                             <x-input-error :messages="$errors->get('sizes')" class="mt-2" />

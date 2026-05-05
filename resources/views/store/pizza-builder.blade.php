@@ -43,7 +43,6 @@
                         <span class="text-3xl">🍕</span>
                         <span class="text-sm font-extrabold" x-text="tmpl.name"></span>
                         <span class="text-xs text-white/80" x-text="tmpl.slice_count + ' fatias'"></span>
-                        <span class="text-xs text-white/70" x-text="Number(tmpl.diameter_cm || 0).toFixed(2) + ' cm'"></span>
                         <span class="rounded-full bg-yellow-400/20 px-2.5 py-1 text-sm font-extrabold text-yellow-300" x-text="tmpl.flavor_count + ' sabores'"></span>
                     </button>
                 </template>

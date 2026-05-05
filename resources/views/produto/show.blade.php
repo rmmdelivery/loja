@@ -49,7 +49,7 @@
                             </h1>
 
                             <div class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-pink-600">
-                                R$ {{ number_format($product->price, 2, ',', '.') }}
+                                R$ {{ number_format($product->display_price, 2, ',', '.') }}
                             </div>
 
 
@@ -139,7 +139,7 @@
                                                 <div class="p-3">
                                                     <h4 class="font-semibold line-clamp-2">{{ $p->name }}</h4>
                                                     <div class="mt-1 text-base font-bold text-gray-900">
-                                                        R$ {{ number_format($p->price, 2, ',', '.') }}
+                                                        R$ {{ number_format($p->display_price, 2, ',', '.') }}
                                                     </div>
                                                 </div>
                                             </a>
@@ -167,7 +167,7 @@
                                             <div class="p-4">
                                                 <h4 class="font-semibold line-clamp-2">{{ $p->name }}</h4>
                                                 <div class="mt-2 text-lg font-bold text-gray-900">
-                                                    R$ {{ number_format($p->price, 2, ',', '.') }}
+                                                    R$ {{ number_format($p->display_price, 2, ',', '.') }}
                                                 </div>
                                             </div>
                                         </a>

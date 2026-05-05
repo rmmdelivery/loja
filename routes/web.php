@@ -189,6 +189,8 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
             ->name('produtos.pizza-sizes.store');
         Route::put('/produtos/tamanhos-pizza/{pizzaSizeTemplate}', [PizzaSizeLibraryController::class, 'update'])
             ->name('produtos.pizza-sizes.update');
+        Route::patch('/produtos/tamanhos-pizza', [PizzaSizeLibraryController::class, 'batchUpdate'])
+            ->name('produtos.pizza-sizes.batch-update');
 
         Route::resource('produtos', AdminProductController::class)
             ->except(['store'])

@@ -924,8 +924,8 @@ export function initWelcomePage() {
     return response;
   }
 
-  async function persistRemove(button) {
-    const routeKey = getButtonRouteKey(button);
+  async function persistRemove(button, routeKeyOverride = '') {
+    const routeKey = String(routeKeyOverride || getButtonRouteKey(button) || '').trim();
     if (!routeKey || !removeUrlTemplate) {
       return null;
     }
@@ -965,7 +965,8 @@ export function initWelcomePage() {
     const relatedLines = getCartLinesForButton(button);
 
     if (relatedLines.length <= 1) {
-      return persistRemove(button);
+      const fallbackRouteKey = String(relatedLines[0]?.key ?? relatedLines[0]?.id ?? '').trim();
+      return persistRemove(button, fallbackRouteKey);
     }
 
     if (!removeUrlTemplate) {
@@ -1522,6 +1523,10 @@ export function initWelcomePage() {
     return [getNoneAdditionalOption(), ...(modalState.config?.additionals || [])];
   }
 
+  function hasRealAdditionals(config = modalState.config) {
+    return Array.isArray(config?.additionals) && config.additionals.length > 0;
+  }
+
   function renderChoiceOption(groupName, option, checked) {
     const price = Number(option.price || 0);
     const metadata = groupName === 'welcome-product-size' ? getSizeMetadata(option) : '';
@@ -1553,7 +1558,7 @@ export function initWelcomePage() {
 
     const additionalSection = modalRoot?.querySelector('[data-modal-additional-section]') || null;
     if (additionalSection) {
-      additionalSection.classList.toggle('hidden', getModalAdditionalOptions().length === 0);
+      additionalSection.classList.toggle('hidden', false);
     }
   }
 
@@ -1566,14 +1571,14 @@ export function initWelcomePage() {
     const selectedAdditional = modalState.additionalId !== '' ? (findOptionById(getModalAdditionalOptions(), modalState.additionalId) || null) : null;
     const total = Number(selectedSize?.price || 0) + Number(selectedAdditional?.price || 0);
     const sizeLabel = getSizeDisplayName(selectedSize) || 'Selecione um tamanho';
-    const additionalLabel = modalState.additionalId === ''
+    const additionalLabel = modalState.additionalId === '' && hasRealAdditionals(modalState.config)
       ? 'Selecione um adicional'
       : (selectedAdditional?.id === 'none' ? 'Sem adicional' : `+ ${selectedAdditional?.name ?? ''}`);
     const selectionText = `${sizeLabel} • ${additionalLabel}`;
 
     modalTotalPrice.textContent = formatCurrency(total);
     modalSelectionSummary.textContent = selectionText;
-    modalConfirm.disabled = !selectedSize;
+    modalConfirm.disabled = !selectedSize || (hasRealAdditionals(modalState.config) && modalState.additionalId === '');
 
     const hint = !selectedSize
       ? 'Selecione um tamanho para continuar'
@@ -1600,7 +1605,7 @@ export function initWelcomePage() {
 
     const selection = readButtonSelection(button);
     const sizeIds = config.sizes.map((option) => String(option.id));
-    const additionalIds = getModalAdditionalOptions().map((option) => String(option.id));
+    const additionalIds = [getNoneAdditionalOption(), ...(config.additionals || [])].map((option) => String(option.id));
 
     modalState.button = button;
     modalState.config = config;
@@ -1610,7 +1615,7 @@ export function initWelcomePage() {
       : getDefaultSizeId(config);
     modalState.additionalId = selection && additionalIds.includes(String(selection.additionalId || 'none'))
       ? String(selection.additionalId || 'none')
-      : '';
+      : (hasRealAdditionals(config) ? '' : 'none');
 
     if (modalImage) {
       modalImage.src = config.image || '/images/todos.png';
@@ -1889,7 +1894,7 @@ export function initWelcomePage() {
       if (event.target.closest('[data-modal-confirm]')) {
         event.preventDefault();
 
-        if (modalState.additionalId === '') {
+        if (modalState.additionalId === '' && hasRealAdditionals(modalState.config)) {
           const section = modalRoot.querySelector('[data-modal-additional-section]');
 
           if (section) {
@@ -2065,6 +2070,7 @@ export function initWelcomePage() {
         }
 
         const nextQuantity = Math.max(0, currentQuantity - 1);
+        const currentRouteKey = String(addButton.dataset.cartKey || '').trim();
 
         if (currentQuantity <= 0) {
           return;
@@ -2076,7 +2082,11 @@ export function initWelcomePage() {
 
         try {
           if (nextQuantity <= 0) {
-            await persistRemoveAllForButton(addButton);
+            if (currentRouteKey !== '') {
+              await persistRemove(addButton, currentRouteKey);
+            } else {
+              await persistRemoveAllForButton(addButton);
+            }
           } else {
             await persistUpdate(addButton, nextQuantity);
           }

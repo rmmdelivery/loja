@@ -180,10 +180,10 @@
                             })
                             ->filter(static function (array $row): bool {
                                 $isPizzaTemplate = $row['slice_count'] !== ''
-                                    && $row['diameter_cm'] !== ''
                                     && $row['flavors_allowed'] !== '';
 
-                                $isNonPizzaTemplate = $row['type'] !== '';
+                                $isNonPizzaTemplate = $row['slice_count'] === ''
+                                    && $row['flavors_allowed'] === '';
 
                                 return $row['name'] !== '' && ($isPizzaTemplate || $isNonPizzaTemplate);
                             })

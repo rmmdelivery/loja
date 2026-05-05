@@ -104,7 +104,7 @@
                 @php
                     $checked = $oldProductIds->contains((string) $p->id);
                     $qty = (int) ($oldProductQtys[(string) $p->id] ?? 1);
-                    $productReferencePrice = (float) ($p->combo_product_price ?? $p->price);
+                    $productReferencePrice = (float) ($p->combo_product_price ?? 0);
                 @endphp
                 <label class="flex items-center gap-2 rounded border border-gray-200 p-2 cursor-pointer">
                     <input

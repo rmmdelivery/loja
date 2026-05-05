@@ -36,62 +36,12 @@ export function pizzaBuilderComponent({
         isSubmitting: false,
 
         get filteredTemplates() {
-            const sortByPriority = (a, b) => {
-                const aScore = (a.slice_count === 4 ? 0 : 100) + a.id;
-                const bScore = (b.slice_count === 4 ? 0 : 100) + b.id;
-                return aScore - bScore;
-            };
-
-            const pickFirst = (predicate) => [...this.templates]
-                .filter(predicate)
-                .sort(sortByPriority)[0] ?? null;
-
-            const mediaBase = pickFirst((template) =>
-                Number(template.diameter_cm) === 25 && Number(template.flavor_count) === 2
-            );
-
-            const grandeBase = pickFirst((template) =>
-                Number(template.diameter_cm) === 30 && Number(template.flavor_count) === 2
-            );
-
-            const bigBase = pickFirst((template) =>
-                Number(template.diameter_cm) === 40 && [2, 3].includes(Number(template.flavor_count))
-            );
-
-            return [
-                mediaBase ? {
-                    ...mediaBase,
-                    name: 'Media',
-                    slice_count: 4,
-                    diameter_cm: 25,
-                    flavor_count: 2,
-                    _key: `media-${mediaBase.id}`,
-                } : null,
-                grandeBase ? {
-                    ...grandeBase,
-                    name: 'Grande',
-                    slice_count: 4,
-                    diameter_cm: 30,
-                    flavor_count: 2,
-                    _key: `grande-${grandeBase.id}`,
-                } : null,
-                bigBase ? {
-                    ...bigBase,
-                    name: 'Big',
-                    slice_count: 4,
-                    diameter_cm: 40,
-                    flavor_count: 2,
-                    _key: `big-2-${bigBase.id}`,
-                } : null,
-                bigBase ? {
-                    ...bigBase,
-                    name: 'Big',
-                    slice_count: 4,
-                    diameter_cm: 40,
-                    flavor_count: 3,
-                    _key: `big-3-${bigBase.id}`,
-                } : null,
-            ].filter(Boolean);
+            return [...this.templates]
+                .filter((template) => Number(template.flavor_count) > 1 && Number(template.slice_count) > 0)
+                .map((template) => ({
+                    ...template,
+                    _key: `tmpl-${template.id}`,
+                }));
         },
 
         init() {

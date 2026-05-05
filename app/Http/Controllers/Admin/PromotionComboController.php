@@ -154,6 +154,12 @@ class PromotionComboController extends Controller
                 continue;
             }
 
+            if ($product->combo_product_price === null) {
+                throw ValidationException::withMessages([
+                    'product_ids' => 'Todos os produtos do combo precisam ter preço ativo cadastrado em product_price.',
+                ]);
+            }
+
             $qty = max(1, (int) ($data['product_qtys'][$productId] ?? 1));
 
             $combo->items()->create([
@@ -167,9 +173,7 @@ class PromotionComboController extends Controller
                 'sort_order'         => $sortOrder,
             ]);
 
-            $productReferencePrice = $product->combo_product_price !== null
-                ? (float) $product->combo_product_price
-                : (float) $product->price;
+            $productReferencePrice = (float) $product->combo_product_price;
 
             $comparePrice += $productReferencePrice * $qty;
             $sortOrder    += 10;
@@ -217,6 +221,9 @@ class PromotionComboController extends Controller
         $products = Product::query()
             ->tenant($organizationId, $unitId)
             ->where('active', true)
+            ->whereHas('sizes', static function ($query) use ($organizationId, $unitId): void {
+                $query->tenant($organizationId, $unitId)->where('active', true);
+            })
             ->withMin(['sizes as combo_product_price' => static function ($query) use ($organizationId, $unitId): void {
                 $query->tenant($organizationId, $unitId)->where('active', true);
             }], 'price')

@@ -269,7 +269,7 @@ class CartController extends Controller
             return 0.0;
         }
 
-        $fallback = max(0, (float) $item->product->price);
+        $fallback = 0.0;
         $fallbackSize = $item->product->sizes
             ->filter(static fn($size): bool => (float) $size->price > 0)
             ->sortBy(static fn($size): float => (float) $size->price)
