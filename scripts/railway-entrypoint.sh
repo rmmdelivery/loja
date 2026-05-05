@@ -3,6 +3,18 @@ set -eu
 
 APP_ROLE="${APP_ROLE:-web}"
 
+normalize_bool() {
+  printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]' | tr -d ' \t\r\n'
+}
+
+is_truthy() {
+  value="$(normalize_bool "${1:-}")"
+  case "$value" in
+    1|true|yes|on) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
 if php -m | grep -qi '^gd$'; then
   echo "[railway] GD extension: OK"
 else
@@ -52,20 +64,28 @@ if [ "$APP_ROLE" = "scheduler" ]; then
 fi
 
 echo "[railway] Iniciando aplicação web..."
+echo "[railway] APP_ROLE=${APP_ROLE}"
+echo "[railway] RUN_MIGRATIONS=${RUN_MIGRATIONS:-<unset>}"
+echo "[railway] RUN_SEEDERS_ON_DEPLOY=${RUN_SEEDERS_ON_DEPLOY:-<unset>}"
+echo "[railway] DEPLOY_SEEDER_CLASS=${DEPLOY_SEEDER_CLASS:-<unset>}"
 php artisan config:clear
 php artisan cache:clear
 php artisan route:clear
 php artisan view:clear
 
-if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
+if is_truthy "${RUN_MIGRATIONS:-true}"; then
   echo "[railway] Rodando migrations..."
   php artisan migrate --force
+else
+  echo "[railway] Migrations desativadas por RUN_MIGRATIONS=${RUN_MIGRATIONS:-<unset>}"
 fi
 
-if [ "${RUN_SEEDERS_ON_DEPLOY:-false}" = "true" ]; then
+if is_truthy "${RUN_SEEDERS_ON_DEPLOY:-false}"; then
   SEED_CLASS="${DEPLOY_SEEDER_CLASS:-Database\\Seeders\\DatabaseSeeder}"
   echo "[railway] Rodando seeder do deploy: ${SEED_CLASS}"
   php artisan db:seed --class="$SEED_CLASS" --force
+else
+  echo "[railway] Seed desativado por RUN_SEEDERS_ON_DEPLOY=${RUN_SEEDERS_ON_DEPLOY:-<unset>}"
 fi
 
 PORT="${PORT:-8080}"
