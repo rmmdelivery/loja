@@ -102,13 +102,7 @@
                                         ];
                                     })
                                     ->filter(static function (array $row): bool {
-                                        $isPizzaTemplate = $row['slice_count'] !== ''
-                                            && $row['flavors_allowed'] !== '';
-
-                                        $isNonPizzaTemplate = $row['slice_count'] === ''
-                                            && $row['flavors_allowed'] === '';
-
-                                        return $row['name'] !== '' && ($isPizzaTemplate || $isNonPizzaTemplate);
+                                        return $row['name'] !== '';
                                     })
                                     ->values()
                                     ->all();
