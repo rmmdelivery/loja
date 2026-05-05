@@ -17,7 +17,8 @@ use Illuminate\Support\Str;
 class AdminProductService
 {
     public function __construct(
-        private readonly ImageUploadService $imageUploadService
+        private readonly ImageUploadService $imageUploadService,
+        private readonly SkuGeneratorService $skuGeneratorService,
     ) {}
 
     /**
@@ -72,6 +73,7 @@ class AdminProductService
         $data['organization_id'] = $organizationId;
         $data['unit_id'] = $unitId;
         $data['image_url'] = $this->normalizeImageUrl($data['image_url'] ?? null);
+        $data['sku'] = $this->skuGeneratorService->generateNextSku($organizationId, $unitId);
         $stagedImagePath = null;
 
         $this->applyImageSelection($data, $image, null, $organizationId, $unitId, (string) $data['name']);
@@ -121,7 +123,8 @@ class AdminProductService
             throw new DomainException('Produto fora da unidade atual.');
         }
 
-        unset($data['organization_id'], $data['unit_id']);
+        // SKU não pode ser alterado
+        unset($data['organization_id'], $data['unit_id'], $data['sku']);
 
         if (array_key_exists('active', $data)) {
             $data['active'] = (bool) $data['active'];

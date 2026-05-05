@@ -12,6 +12,7 @@ use App\Models\Product;
 use App\Models\ProductAdditional;
 use App\Services\AdminProductService;
 use App\Services\CatalogSetupService;
+use App\Services\SkuGeneratorService;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -23,6 +24,7 @@ class ProductController extends Controller
     public function __construct(
         private readonly AdminProductService $adminProductService,
         private readonly CatalogSetupService $catalogSetupService,
+        private readonly SkuGeneratorService $skuGeneratorService,
     ) {}
 
     public function index(Request $request, TenantContext $tenantContext): View
@@ -428,6 +430,7 @@ class ProductController extends Controller
             'classes' => $classes,
             'storedAdditionals' => $storedAdditionals,
             'sizeTemplatesByClass' => $sizeTemplatesByClass,
+            'nextSku' => $this->skuGeneratorService->generateNextSku($organizationId, $unitId),
             'submissionReport' => session('adm.products.last_submission_report'),
             'successMessage' => session('adm.products.last_success_message'),
             'errorMessage' => session('adm.products.last_error_message'),
