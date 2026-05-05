@@ -28,7 +28,7 @@
     @guest
     <div class="absolute right-4 top-4 z-30 sm:right-6 sm:top-6">
         <a
-            href="{{ route('login') }}"
+            href="{{ url('/login') }}"
             class="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-white shadow-lg shadow-black/10 backdrop-blur-md transition hover:bg-white/20 sm:gap-2 sm:px-4 sm:py-2 sm:text-xs focus:outline-none focus:ring-2 focus:ring-white/60 focus:ring-offset-2 focus:ring-offset-red-900"
             aria-label="Entrar na conta"
         >

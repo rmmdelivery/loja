@@ -67,8 +67,8 @@
                         </div>
 
                         <div class="sm:col-span-2 lg:col-span-2 flex items-end justify-end">
-                            <button class="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 sm:w-auto">
-                                + Criar Usuários
+                            <button class="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 sm:w-auto">
+                                + Criar Usuário
                             </button>
                         </div>
                     </form>
@@ -180,15 +180,15 @@
             <div class="sm:hidden space-y-3">
                 @forelse ($users as $u)
                     <div class="rounded-lg border border-gray-200 bg-white p-3">
-                        <div class="flex items-start justify-between gap-3">
+                        {{-- Cabeçalho: nome + badge --}}
+                        <div class="flex items-center justify-between gap-2 min-w-0">
                             <div class="min-w-0">
                                 <div class="font-medium text-gray-900 truncate">{{ $u->name }}</div>
-                                <div class="text-xs text-gray-500 truncate">{{ $u->email }}</div>
-                                <div class="mt-0.5 text-[11px] text-gray-400">#{{ $u->id }}</div>
+                                <div class="text-[11px] text-gray-400 truncate">{{ $u->email }} · #{{ $u->id }}</div>
                             </div>
                             <span @class([
-                                'shrink-0 text-xs rounded-full px-2 py-1',
-                                'bg-gray-100 text-gray-700' => $u->role === 'cliente',
+                                'shrink-0 text-[11px] rounded-full px-2 py-0.5 font-medium',
+                                'bg-gray-100 text-gray-600' => $u->role === 'cliente',
                                 'bg-amber-50 text-amber-700' => $u->role === 'adm',
                                 'bg-indigo-50 text-indigo-700' => $u->role === 'gerente',
                                 'bg-cyan-50 text-cyan-700' => $u->role === 'producao',
@@ -198,37 +198,40 @@
                         </div>
 
                         @if (! $u->is_owner)
-                            <form method="POST" action="{{ route('gerente.usuarios.update', $u) }}" class="mt-3 form-mobile">
-                                @csrf @method('PATCH')
-
-                                <select
-                                    name="role"
-                                    class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
-                                >
-                                    <option value="cliente" @selected($u->role === 'cliente') @if(auth()->id() === $u->id) disabled @endif>Inativo</option>
-                                    <option value="adm" @selected($u->role === 'adm') @if(auth()->id() === $u->id) disabled @endif>Administrador</option>
-                                    <option value="gerente" @selected($u->role === 'gerente')>Gerente</option>
-                                    <option value="producao" @selected($u->role === 'producao') @if(auth()->id() === $u->id) disabled @endif>Produção</option>
-                                </select>
-
-                                <div class="form-actions">
-                                    <button class="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
-                                        💾 Salvar
+                            {{-- Ações em linha única --}}
+                            <div class="mt-2 flex items-center gap-1.5">
+                                <form method="POST" action="{{ route('gerente.usuarios.update', $u) }}" class="flex items-center gap-1.5 flex-1 min-w-0">
+                                    @csrf @method('PATCH')
+                                    <select
+                                        name="role"
+                                        class="flex-1 min-w-0 rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm py-1.5"
+                                    >
+                                        <option value="cliente" @selected($u->role === 'cliente') @if(auth()->id() === $u->id) disabled @endif>Inativo</option>
+                                        <option value="adm" @selected($u->role === 'adm') @if(auth()->id() === $u->id) disabled @endif>Administrador</option>
+                                        <option value="gerente" @selected($u->role === 'gerente')>Gerente</option>
+                                        <option value="producao" @selected($u->role === 'producao') @if(auth()->id() === $u->id) disabled @endif>Produção</option>
+                                    </select>
+                                    <button type="submit" title="Salvar papel"
+                                        class="shrink-0 inline-flex items-center justify-center rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                        Salvar
                                     </button>
-                                </div>
-                            </form>
-                        @else
-                            <p class="mt-3 text-xs text-amber-700">bloqueado para edição nesta tela.</p>
-                        @endif
+                                </form>
 
-                        @if(! $u->is_owner && (auth()->id() !== $u->id || auth()->user()?->role === 'desenvolvedor'))
-                            <form method="POST" action="{{ route('gerente.usuarios.destroy', $u) }}" class="mt-2" onsubmit="return confirm('Deseja realmente excluir este usuário?');">
-                                @csrf
-                                @method('DELETE')
-                                <button class="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-rose-600 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-700">
-                                    🗑 Excluir
-                                </button>
-                            </form>
+                                @if(auth()->id() !== $u->id || auth()->user()?->role === 'desenvolvedor')
+                                    <form method="POST" action="{{ route('gerente.usuarios.destroy', $u) }}" onsubmit="return confirm('Deseja realmente excluir este usuário?');">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" title="Excluir usuário"
+                                            class="shrink-0 inline-flex items-center justify-center rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-rose-600 hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-400">
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4" aria-hidden="true">
+                                                <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM8.28 7.22a.75.75 0 0 0-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 1 0 1.06 1.06L10 11.06l1.72 1.72a.75.75 0 1 0 1.06-1.06L11.06 10l1.72-1.72a.75.75 0 0 0-1.06-1.06L10 8.94 8.28 7.22Z" clip-rule="evenodd" />
+                                            </svg>
+                                            <span class="sr-only">Excluir</span>
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
+                        @else
+                            <p class="mt-2 text-xs text-amber-700">bloqueado para edição nesta tela.</p>
                         @endif
                     </div>
                 @empty
@@ -249,67 +252,70 @@
                         <table class="min-w-full divide-y divide-gray-200 text-sm">
                             <thead class="bg-gray-50">
                                 <tr>
-                                    <th class="px-4 py-3 text-left font-medium text-gray-600 uppercase">Nome</th>
-                                    <th class="px-4 py-3 text-left font-medium text-gray-600 uppercase">E-mail</th>
-                                    <th class="px-4 py-3 text-left font-medium text-gray-600 uppercase">Papel</th>
-                                    <th class="px-4 py-3"></th>
+                                    <th class="px-4 py-3 text-left font-medium text-gray-600 uppercase tracking-wide">Nome</th>
+                                    <th class="px-4 py-3 text-left font-medium text-gray-600 uppercase tracking-wide">E-mail</th>
+                                    <th class="px-4 py-3 text-left font-medium text-gray-600 uppercase tracking-wide">Papel</th>
+                                    <th class="px-4 py-3 text-left font-medium text-gray-600 uppercase tracking-wide">Ações</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-200 bg-white">
                                 @forelse ($users as $u)
-                                    <tr class="align-top">
+                                    <tr class="align-middle">
                                         <td class="px-4 py-3">
-                                            <div class="font-medium text-gray-900 truncate max-w-[260px]">{{ $u->name }}</div>
-                                            <div class="text-xs text-gray-500">#{{ $u->id }}</div>
+                                            <div class="font-medium text-gray-900 truncate max-w-[220px]">{{ $u->name }}</div>
+                                            <div class="text-xs text-gray-400">#{{ $u->id }}</div>
                                         </td>
 
-                                        <td class="px-4 py-3 text-gray-700 max-w-[280px] truncate">{{ $u->email }}</td>
+                                        <td class="px-4 py-3 text-gray-600 max-w-[240px] truncate">{{ $u->email }}</td>
 
-                                        <td class="px-4 py-3">
-                                            @if (! $u->is_owner)
-                                                <form method="POST" action="{{ route('gerente.usuarios.update', $u) }}" class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                                                    @csrf
-                                                    @method('PATCH')
-
-                                                    <select
-                                                        name="role"
-                                                        class="rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
-                                                    >
-                                                        <option value="cliente" @selected($u->role === 'cliente') @if(auth()->id() === $u->id) disabled @endif>Inativo</option>
-                                                        <option value="adm" @selected($u->role === 'adm') @if(auth()->id() === $u->id) disabled @endif>Administrador</option>
-                                                        <option value="gerente" @selected($u->role === 'gerente')>Gerente</option>
-                                                        <option value="producao" @selected($u->role === 'producao') @if(auth()->id() === $u->id) disabled @endif>Produção</option>
-                                                    </select>
-
-                                                    <button class="inline-flex min-h-11 items-center justify-center rounded-md bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700">
-                                                        💾 Salvar
-                                                    </button>
-                                                </form>
-                                            @else
-                                                <p class="text-xs text-amber-700">bloqueado para edição.</p>
-                                            @endif
-
-                                            @if(! $u->is_owner && (auth()->id() !== $u->id || auth()->user()?->role === 'desenvolvedor'))
-                                                <form method="POST" action="{{ route('gerente.usuarios.destroy', $u) }}" class="mt-2 sm:mt-0" onsubmit="return confirm('Deseja realmente excluir este usuário?');">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button class="inline-flex min-h-11 items-center justify-center rounded-md bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-700">
-                                                        🗑 Excluir
-                                                    </button>
-                                                </form>
-                                            @endif
-                                        </td>
-
-                                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                                        <td class="px-4 py-3 whitespace-nowrap">
                                             <span @class([
-                                                'text-xs rounded-full px-2 py-1',
-                                                'bg-gray-100 text-gray-700' => $u->role === 'cliente',
+                                                'text-xs rounded-full px-2 py-1 font-medium',
+                                                'bg-gray-100 text-gray-600' => $u->role === 'cliente',
                                                 'bg-amber-50 text-amber-700' => $u->role === 'adm',
                                                 'bg-indigo-50 text-indigo-700' => $u->role === 'gerente',
                                                 'bg-cyan-50 text-cyan-700' => $u->role === 'producao',
                                             ])>
                                                 {{ $u->is_owner ? 'Gerente' : ($u->role === 'adm' ? 'Administrador' : ($u->role === 'gerente' ? 'Gerente' : ($u->role === 'producao' ? 'Produção' : 'Inativo'))) }}
                                             </span>
+                                        </td>
+
+                                        <td class="px-4 py-3 whitespace-nowrap">
+                                            @if (! $u->is_owner)
+                                                <div class="flex items-center gap-1.5">
+                                                    <form method="POST" action="{{ route('gerente.usuarios.update', $u) }}" class="flex items-center gap-1.5">
+                                                        @csrf @method('PATCH')
+                                                        <select
+                                                            name="role"
+                                                            class="rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm py-1.5"
+                                                        >
+                                                            <option value="cliente" @selected($u->role === 'cliente') @if(auth()->id() === $u->id) disabled @endif>Inativo</option>
+                                                            <option value="adm" @selected($u->role === 'adm') @if(auth()->id() === $u->id) disabled @endif>Administrador</option>
+                                                            <option value="gerente" @selected($u->role === 'gerente')>Gerente</option>
+                                                            <option value="producao" @selected($u->role === 'producao') @if(auth()->id() === $u->id) disabled @endif>Produção</option>
+                                                        </select>
+                                                        <button type="submit" title="Salvar papel"
+                                                            class="inline-flex items-center justify-center rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                                            Salvar
+                                                        </button>
+                                                    </form>
+
+                                                    @if(auth()->id() !== $u->id || auth()->user()?->role === 'desenvolvedor')
+                                                        <form method="POST" action="{{ route('gerente.usuarios.destroy', $u) }}" onsubmit="return confirm('Deseja realmente excluir este usuário?');">
+                                                            @csrf @method('DELETE')
+                                                            <button type="submit" title="Excluir usuário"
+                                                                class="inline-flex items-center justify-center rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-rose-600 hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-400">
+                                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4" aria-hidden="true">
+                                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM8.28 7.22a.75.75 0 0 0-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 1 0 1.06 1.06L10 11.06l1.72 1.72a.75.75 0 1 0 1.06-1.06L11.06 10l1.72-1.72a.75.75 0 0 0-1.06-1.06L10 8.94 8.28 7.22Z" clip-rule="evenodd" />
+                                                                </svg>
+                                                                <span class="sr-only">Excluir</span>
+                                                            </button>
+                                                        </form>
+                                                    @endif
+                                                </div>
+                                            @else
+                                                <span class="text-xs text-amber-700">bloqueado para edição.</span>
+                                            @endif
                                         </td>
                                     </tr>
                                 @empty
