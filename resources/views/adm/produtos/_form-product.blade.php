@@ -113,16 +113,6 @@
                                 <div>
                                     <p class="text-sm font-medium text-amber-900">Valores</p>
                                 </div>
-                                <span
-                                    role="button"
-                                    tabindex="0"
-                                    class="text-xs font-semibold text-amber-900 underline underline-offset-2 cursor-pointer hover:text-amber-800"
-                                    @click="document.location.href = '/adm/produtos/tamanhos-pizza'"
-                                    @keydown.enter.prevent="document.location.href = '/adm/produtos/tamanhos-pizza'"
-                                    @keydown.space.prevent="document.location.href = '/adm/produtos/tamanhos-pizza'"
-                                >
-                                    Editar
-                                </span>
                             </div>
 
                             <x-input-error :messages="$errors->get('sizes')" class="mt-2" />
@@ -130,7 +120,11 @@
                             <ol class="mt-3 grid grid-cols-1 gap-1.5 text-sm text-gray-700 md:grid-cols-2 xl:grid-cols-3">
                                 <template x-if="pizzaSizes.length === 0">
                                     <li class="rounded-md border border-dashed border-amber-200 px-3 py-2 text-amber-800 md:col-span-2 xl:col-span-3">
-                                        <a href="/adm/produtos/tamanhos-pizza" class="font-semibold hover:underline">Cadastre tamanhos para começar</a>
+                                        <a
+                                            href="/adm/produtos/tamanhos-pizza"
+                                            x-bind:href="catalogClassId ? `/adm/produtos/tamanhos-pizza?class_id=${catalogClassId}` : '/adm/produtos/tamanhos-pizza'"
+                                            class="font-semibold hover:underline"
+                                        >Cadastre tamanhos para começar</a>
                                     </li>
                                 </template>
 
@@ -163,9 +157,9 @@
                                     role="button"
                                     tabindex="0"
                                     class="inline-flex cursor-pointer items-center text-xs font-semibold text-amber-900 underline underline-offset-2 hover:text-amber-800"
-                                    @click="document.location.href = '/adm/produtos/tamanhos-pizza'"
-                                    @keydown.enter.prevent="document.location.href = '/adm/produtos/tamanhos-pizza'"
-                                    @keydown.space.prevent="document.location.href = '/adm/produtos/tamanhos-pizza'"
+                                    @click="document.location.href = catalogClassId ? `/adm/produtos/tamanhos-pizza?class_id=${catalogClassId}` : '/adm/produtos/tamanhos-pizza'"
+                                    @keydown.enter.prevent="document.location.href = catalogClassId ? `/adm/produtos/tamanhos-pizza?class_id=${catalogClassId}` : '/adm/produtos/tamanhos-pizza'"
+                                    @keydown.space.prevent="document.location.href = catalogClassId ? `/adm/produtos/tamanhos-pizza?class_id=${catalogClassId}` : '/adm/produtos/tamanhos-pizza'"
                                 >
                                     Editar
                                 </span>
