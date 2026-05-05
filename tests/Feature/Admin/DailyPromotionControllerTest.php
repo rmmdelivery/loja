@@ -33,7 +33,7 @@ function createDailyPromotionTenant(string $slug = 'pizza-center'): array
     return [$organization, $unit, $user];
 }
 
-it('uses product base price as reference when no product_price rows exist', function () {
+it('rejects daily promotion when product has no active product_price rows', function () {
     /** @var \Tests\TestCase $this */
     [$organization, $unit, $user] = createDailyPromotionTenant('pizza-center');
     /** @var User $user */
@@ -44,7 +44,6 @@ it('uses product base price as reference when no product_price rows exist', func
         'name' => 'Pizza Calabresa',
         'slug' => 'pizza-calabresa',
         'description' => 'Pizza grande',
-        'price' => 42.50,
         'cost_price' => 15.00,
         'active' => true,
     ]);
@@ -68,15 +67,7 @@ it('uses product base price as reference when no product_price rows exist', func
         'beverage_id' => (string) $beverage->id,
     ]);
 
-    $response->assertRedirect()->assertSessionHas('success');
-
-    $promotion = DailyPromotion::query()->firstOrFail();
-
-    // Sem registros em product_price: usa product.price (42.50) + beverage.price (8.40) = 50.90
-    expect((float) $promotion->combo_price)->toBe(39.90)
-        ->and((float) $promotion->combo_compare_price)->toBe(50.90)
-        ->and($promotion->products()->pluck('products.id')->all())->toBe([$product->id])
-        ->and($promotion->beverages()->pluck('beverages.id')->all())->toBe([$beverage->id]);
+    $response->assertSessionHasErrors('product_id');
 });
 
 it('uses the highest product_price row as reference price', function () {
@@ -89,7 +80,6 @@ it('uses the highest product_price row as reference price', function () {
         'unit_id' => $unit->id,
         'name' => 'Pizza Frango',
         'slug' => 'pizza-frango',
-        'price' => 42.50,
         'cost_price' => 15.00,
         'active' => true,
     ]);
@@ -134,7 +124,6 @@ it('ignores inactive product_price rows when calculating reference price', funct
         'unit_id' => $unit->id,
         'name' => 'Pizza Mussarela',
         'slug' => 'pizza-mussarela',
-        'price' => 40.00,
         'cost_price' => 14.00,
         'active' => true,
     ]);
@@ -179,7 +168,6 @@ it('uses the selected product_price slug as exact reference price', function () 
         'unit_id' => $unit->id,
         'name' => 'Pizza Portuguesa',
         'slug' => 'pizza-portuguesa',
-        'price' => 45.00,
         'cost_price' => 15.00,
         'active' => true,
     ]);

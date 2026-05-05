@@ -2,6 +2,7 @@
 
 use App\Models\Organization;
 use App\Models\Product;
+use App\Models\ProductSize;
 use App\Models\Unit;
 use function Pest\Laravel\get;
 
@@ -20,15 +21,23 @@ it('does not leak tenant catalog on the apex domain', function () {
         'active' => true,
     ]);
 
-    Product::create([
+    $product = Product::create([
         'organization_id' => $organization->id,
         'unit_id' => $unit->id,
         'name' => 'Pizza Segura',
         'slug' => 'pizza-segura',
         'description' => 'Produto do tenant RO',
-        'price' => 59.90,
         'cost_price' => 20,
         'stock' => 10,
+        'active' => true,
+    ]);
+
+    ProductSize::create([
+        'product_id' => $product->id,
+        'name' => 'Media',
+        'slug' => 'media',
+        'price' => 59.90,
+        'sort_order' => 1,
         'active' => true,
     ]);
 
