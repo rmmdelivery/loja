@@ -53,10 +53,12 @@
                             type="text"
                             class="mt-0.5 block w-full"
                             maxlength="100"
-                            placeholder="Ex.: 12584"
                             autocomplete="off"
-                            :value="old('sku', request('sku'))"
+                            :value="old('sku', request('sku') ?? ($nextSku ?? ''))"
+                            readonly
+                            disabled
                         />
+                        <p class="mt-1 text-xs text-gray-500">Gerado automaticamente</p>
                         <x-input-error :messages="$errors->get('sku')" class="mt-2" />
                     </div>
 

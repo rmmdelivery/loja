@@ -197,7 +197,7 @@
 
                                     {{-- SKU --}}
                                     <div>
-                                        <x-input-label for="edit_product_sku" value="SKU (opcional)" />
+                                        <x-input-label for="edit_product_sku" value="SKU" />
                                         <x-text-input
                                             id="edit_product_sku"
                                             name="sku"
@@ -206,9 +206,11 @@
                                             type="text"
                                             class="mt-1 block w-full"
                                             maxlength="100"
-                                            placeholder="Ex.: 1256"
                                             autocomplete="off"
+                                            readonly
+                                            disabled
                                         />
+                                        <p class="mt-1 text-xs text-gray-500">Não pode ser alterado</p>
                                         <x-input-error :messages="$errors->get('sku')" class="mt-2" />
                                     </div>
 
