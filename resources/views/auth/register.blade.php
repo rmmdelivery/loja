@@ -85,7 +85,7 @@
                         <input
                             id="register-slug-input"
                             type="text"
-                            value="{{ old('organization_slug') }}"
+                            value=""
                             class="w-full min-w-0 flex-1 rounded-l-md border-gray-300 shadow-sm text-sm text-gray-900 focus:border-indigo-500 focus:ring-indigo-500"
                             required
                             autocorrect="off"
@@ -95,7 +95,7 @@
                         <span class="inline-flex items-center rounded-r-md border border-l-0 border-gray-300 bg-gray-100 px-3 text-xs text-gray-700 select-none">.ebdsystems.com</span>
                     </div>
                     <p class="text-xs text-gray-500 mt-1">
-                        <span id="register-slug-preview" class="text-gray-900 font-semibold">{{ old('organization_slug') }}</span><span class="text-gray-700">.ebdsystems.com</span>
+                        <span id="register-slug-preview" class="text-gray-900 font-semibold"></span><span class="text-gray-700">.ebdsystems.com</span>
                     </p>
                     <p id="register-slug-feedback" class="mt-1 text-xs text-red-600"></p>
                 </div>
@@ -151,16 +151,6 @@
                 .replace(/^-|-$/g, '')
                 .slice(0, 50);
 
-            const suggestSlug = () => {
-                const byName = normalizeSlug(nameInput ? nameInput.value : '');
-                if (byName !== '') return byName;
-
-                const byEmail = normalizeSlug((emailInput && emailInput.value.includes('@')) ? emailInput.value.split('@')[0] : '');
-                if (byEmail !== '') return byEmail;
-
-                return 'minha-loja';
-            };
-
             const syncPreview = () => {
                 const normalized = normalizeSlug(slugInput.value);
                 slugInput.value = normalized;
@@ -177,8 +167,7 @@
             };
 
             openBtn.addEventListener('click', () => {
-                const base = normalizeSlug(slugHidden.value) || suggestSlug();
-                slugInput.value = base;
+                slugInput.value = '';
                 syncPreview();
                 modal.classList.remove('hidden');
                 slugInput.focus();
