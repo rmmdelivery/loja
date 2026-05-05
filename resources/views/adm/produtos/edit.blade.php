@@ -89,8 +89,8 @@
                     @csrf
                     @method('PUT')
 
-                    <section class="rounded-md border border-gray-200 bg-white shadow-sm max-h-[calc(100vh-180px)] flex flex-col">
-                        <div class="px-3 py-3 sm:px-4 sm:py-4 overflow-y-auto flex-1">
+                    <section class="rounded-md border border-gray-200 bg-white shadow-sm flex flex-col xl:max-h-[calc(100vh-180px)]">
+                        <div class="px-3 py-3 sm:px-4 sm:py-4 flex-1 xl:overflow-y-auto">
                             <div class="grid min-w-0 grid-cols-1 gap-1.5 sm:gap-2 xl:grid-cols-2">
                                 <div class="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-2 xl:col-span-1">
                                     <div>
