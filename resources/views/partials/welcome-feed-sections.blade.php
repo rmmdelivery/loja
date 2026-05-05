@@ -122,8 +122,8 @@
                                 <span
                                     class="text-base font-extrabold text-gray-900"
                                     data-price-display
-                                    data-default-price-label="A partir de R$ {{ number_format($item['default_display_price'], 2, ',', '.') }}">
-                                    A partir de R$ {{ number_format($item['default_display_price'], 2, ',', '.') }}
+                                    data-default-price-label="{{ $item['has_multiple_prices'] ? 'A partir de ' : '' }}R$ {{ number_format($item['default_display_price'], 2, ',', '.') }}">
+                                    {{ $item['has_multiple_prices'] ? 'A partir de ' : '' }}R$ {{ number_format($item['default_display_price'], 2, ',', '.') }}
                                 </span>
 
                                 <button type="button" data-add-to-cart

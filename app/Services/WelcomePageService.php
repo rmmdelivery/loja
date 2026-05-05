@@ -509,6 +509,7 @@ class WelcomePageService
             'cover_srcset' => $product->cover_srcset,
             'size_options' => $sizeOptions,
             'default_display_price' => $defaultDisplayPrice,
+            'has_multiple_prices' => count($sizeOptions) > 1,
             'is_visible_on_welcome' => $defaultDisplayPrice > 0,
             'additionals' => $productAdditionalsByClass[(string) $product->catalog_class_id][(string) ($product->catalog_subclass_id ?? 0)]
                 ?? $productAdditionalsByClass[(string) $product->catalog_class_id]['0']
