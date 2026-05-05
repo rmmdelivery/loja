@@ -67,7 +67,6 @@ class AdminProductService
         array $extraCatalogSubclassIds = []
     ): Product {
         $data['active'] = (bool) ($data['active'] ?? false);
-        $data['price'] = $this->normalizeMoney($data['price'] ?? 0);
         $data['cost_price'] = $this->normalizeMoney($data['cost_price'] ?? 0);
         $data['slug'] = Str::slug((string) $data['name']) . '-' . Str::random(5);
         $data['organization_id'] = $organizationId;
@@ -126,10 +125,6 @@ class AdminProductService
 
         if (array_key_exists('active', $data)) {
             $data['active'] = (bool) $data['active'];
-        }
-
-        if (array_key_exists('price', $data)) {
-            $data['price'] = $this->normalizeMoney($data['price']);
         }
 
         if (array_key_exists('cost_price', $data)) {

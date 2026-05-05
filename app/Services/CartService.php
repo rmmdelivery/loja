@@ -61,7 +61,9 @@ class CartService
             'key' => $lineKey,
             'id' => $item->id,
             'name' => $item->name,
-            'price' => (float) $item->price,
+            'price' => $item instanceof Product
+                ? (float) $item->display_price
+                : (float) $item->price,
             'image' => $item->cover_url,
             'qty' => 0,
             'type' => $lineType,

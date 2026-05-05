@@ -20,7 +20,7 @@ final class PizzaBuilderService
      * Retorna templates ativos e sabores disponíveis (classe pizza) para o tenant.
      *
      * @return array{
-     *   templates: array<int, array{id:int,name:string,flavor_count:int,slice_count:int,diameter_cm:float}>,
+     *   templates: array<int, array{id:int,name:string,flavor_count:int,slice_count:int}>,
      *   products: array<int, array{id:int,name:string,image:?string,basePrice:float,pricesByFlavors:array<int,float>}>,
      *   pizzaClassId: ?int,
      *   additionals: array<int, array{id:int,name:string,price:float}>,
@@ -48,15 +48,14 @@ final class PizzaBuilderService
             ->where('active', true)
             ->orderBy('sort_order')
             ->orderBy('id')
-            ->get(['id', 'name', 'flavors_allowed', 'slice_count', 'diameter_cm', 'catalog_class_id'])
+            ->get(['id', 'name', 'flavors_allowed', 'slice_count', 'catalog_class_id'])
             ->map(fn($t): array => [
                 'id'              => (int) $t->id,
                 'name'            => $t->name,
-                'flavor_count'    => $this->resolveFlavorCount($t->name),
+                'flavor_count'    => (int) $t->flavors_allowed,
                 'slice_count'     => (int) $t->slice_count,
-                'diameter_cm'     => (float) $t->diameter_cm,
             ])
-            ->filter(fn(array $t): bool => in_array((int) $t['flavor_count'], [2, 3], true))
+            ->filter(fn(array $t): bool => (int) $t['flavor_count'] > 1 && (int) $t['slice_count'] > 0)
             ->values()
             ->all();
 
@@ -113,7 +112,7 @@ final class PizzaBuilderService
                     'id'                       => (int) $product->id,
                     'name'                     => $product->name,
                     'image'                    => $product->cover_url,
-                    'basePrice'                => (float) $product->price,
+                    'basePrice'                => (float) ($pricesByFlavors !== [] ? min($pricesByFlavors) : 0),
                     'pricesByFlavors'          => $pricesByFlavors,
                     'catalog_subclass_id'      => $product->catalog_subclass_id !== null ? (int) $product->catalog_subclass_id : null,
                     'catalog_subclass_name'    => $product->catalogSubclass?->name ?? null,
@@ -158,7 +157,7 @@ final class PizzaBuilderService
      *
      * Regra de preço: cada sabor contribui com (seu_preco / flavors_allowed).
      * O preço do sabor vem de ProductSize com flavors_allowed igual ao template;
-     * se não houver registro correspondente, usa product.price como fallback.
+     * se não houver registro correspondente, usa o menor preço ativo cadastrado em product_price.
      *
      * @param array{
      *   template_id: int,
@@ -183,12 +182,16 @@ final class PizzaBuilderService
             ? (int) $validated['selected_flavor_count']
             : null;
 
-        $flavorsAllowed  = $requestedFlavorCount ?? $this->resolveFlavorCount($template->name);
+        $flavorsAllowed  = (int) ($template->flavors_allowed ?? 0);
         $selectedIds     = array_map('intval', (array) ($validated['selected_product_ids'] ?? []));
         $additionalIdRaw = trim((string) ($validated['selected_additional_id'] ?? 'none'));
 
-        if (! in_array($flavorsAllowed, [2, 3], true)) {
-            throw new \DomainException('Este tamanho suporta somente 2 ou 3 sabores.');
+        if ($flavorsAllowed < 1) {
+            throw new \DomainException('Este tamanho não possui configuração válida de sabores.');
+        }
+
+        if ($requestedFlavorCount !== null && $requestedFlavorCount !== $flavorsAllowed) {
+            throw new \DomainException('A configuração de sabores deste tamanho está inconsistente.');
         }
 
         $this->domain->validateSlotCount($flavorsAllowed, $selectedIds);
@@ -214,7 +217,14 @@ final class PizzaBuilderService
 
             // Busca ProductSize com flavors_allowed = flavors do template (preço cheio daquele tamanho)
             $matchedSize = $product->sizes->firstWhere('flavors_allowed', $flavorsAllowed);
-            $fullPrice   = $matchedSize ? (float) $matchedSize->price : (float) $product->price;
+            $fallbackSize = $product->sizes
+                ->filter(static fn($size): bool => (float) $size->price > 0)
+                ->sortBy(static fn($size): float => (float) $size->price)
+                ->first();
+
+            $fullPrice = $matchedSize
+                ? (float) $matchedSize->price
+                : (float) ($fallbackSize?->price ?? 0);
 
             // A fração é calculada pelo Domain: fullPrice / flavors_allowed
             $slotPrices[]  = $fullPrice / $flavorsAllowed;
@@ -260,28 +270,5 @@ final class PizzaBuilderService
             'cart'    => $cart,
             'lineKey' => $lineKey,
         ];
-    }
-
-    private function resolveFlavorCount(string $templateName): int
-    {
-        $normalized = mb_strtolower(trim($templateName));
-
-        if (str_contains($normalized, 'meio a meio') || str_contains($normalized, '1/2')) {
-            return 2;
-        }
-
-        if (
-            str_contains($normalized, '3 sabores')
-            || str_contains($normalized, 'tres sabores')
-            || str_contains($normalized, '3 sabor')
-            || str_contains($normalized, '1/3')
-            || str_contains($normalized, 'terco')
-            || str_contains($normalized, 'terço')
-        ) {
-            return 3;
-        }
-
-        // Regra fixa padrão: quando não houver marcador no nome, assume meio a meio.
-        return 2;
     }
 }

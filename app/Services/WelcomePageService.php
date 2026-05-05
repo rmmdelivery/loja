@@ -139,11 +139,7 @@ class WelcomePageService
     private function buildTenantPayload(int $organizationId, int $unitId): array
     {
         $hasVisibleProductPrice = static function (Product $product): bool {
-            if ($product->sizes->isNotEmpty()) {
-                return $product->sizes->contains(static fn($size): bool => (float) $size->price > 0);
-            }
-
-            return (float) $product->price > 0;
+            return $product->sizes->contains(static fn($size): bool => (float) $size->price > 0);
         };
 
         $products = Product::query()
@@ -400,7 +396,7 @@ class WelcomePageService
                 if ($item->item_type === 'product' && $item->product) {
                     $productName = (string) $item->product->name;
                     $sizeLabel = '';
-                    $extraUnitPrice = (float) $item->product->price;
+                    $extraUnitPrice = 0.0;
                     $fallbackSize = $item->product->sizes
                         ->filter(static fn($size): bool => (float) $size->price > 0)
                         ->sortBy(static fn($size): float => (float) $size->price)
@@ -500,13 +496,13 @@ class WelcomePageService
 
         $defaultDisplayPrice = count($sizeOptions) > 0
             ? (float) collect($sizeOptions)->min('price')
-            : (float) $product->price;
+            : 0.0;
 
         return [
             'id' => (int) $product->id,
             'name' => $product->name,
             'description' => $product->description,
-            'price' => (float) $product->price,
+            'price' => $defaultDisplayPrice,
             'catalog_class_id' => $product->catalog_class_id !== null ? (int) $product->catalog_class_id : null,
             'catalog_subclass_id' => $product->catalog_subclass_id !== null ? (int) $product->catalog_subclass_id : null,
             'cover_url' => $product->cover_url,

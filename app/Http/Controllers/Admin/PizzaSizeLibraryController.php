@@ -14,37 +14,15 @@ use Illuminate\View\View;
 
 class PizzaSizeLibraryController extends Controller
 {
+    /**
+     * Chave: sort_order (identificador estável). Nome é livre para edição.
+     */
     private const PIZZA_SIZE_RULES = [
-        'Broto' => [
-            'sort_order' => 10,
-            'slice_count' => 1,
-            'diameter_cm' => 12.00,
-            'flavors_allowed' => 1,
-        ],
-        'Pequena' => [
-            'sort_order' => 20,
-            'slice_count' => 1,
-            'diameter_cm' => 20.00,
-            'flavors_allowed' => 1,
-        ],
-        'Media' => [
-            'sort_order' => 30,
-            'slice_count' => 4,
-            'diameter_cm' => 25.00,
-            'flavors_allowed' => 2,
-        ],
-        'Grande' => [
-            'sort_order' => 40,
-            'slice_count' => 4,
-            'diameter_cm' => 30.00,
-            'flavors_allowed' => 2,
-        ],
-        'Big' => [
-            'sort_order' => 50,
-            'slice_count' => 4,
-            'diameter_cm' => 40.00,
-            'flavors_allowed' => 3,
-        ],
+        10 => ['default_name' => 'Broto',   'slice_count' => 4,  'flavors_allowed' => 1],
+        20 => ['default_name' => 'Pequena', 'slice_count' => 6,  'flavors_allowed' => 2],
+        30 => ['default_name' => 'Media',   'slice_count' => 8,  'flavors_allowed' => 2],
+        40 => ['default_name' => 'Grande',  'slice_count' => 8,  'flavors_allowed' => 2],
+        50 => ['default_name' => 'Big',     'slice_count' => 12, 'flavors_allowed' => 4],
     ];
 
     public function index(TenantContext $tenantContext): View
@@ -85,25 +63,27 @@ class PizzaSizeLibraryController extends Controller
                 ->where('organization_id', $organizationId)
                 ->where('unit_id', $unitId)
                 ->where('catalog_class_id', $selectedClassId)
-                ->where('active', true)
                 ->orderBy('sort_order')
                 ->orderBy('id')
                 ->get();
 
             $sizes = $sizes
-                ->filter(fn(PizzaSizeTemplate $size): bool => array_key_exists(trim((string) $size->name), self::PIZZA_SIZE_RULES))
-                ->sortBy(fn(PizzaSizeTemplate $size): int => self::PIZZA_SIZE_RULES[trim((string) $size->name)]['sort_order']);
+                ->filter(fn(PizzaSizeTemplate $size): bool => array_key_exists((int) $size->sort_order, self::PIZZA_SIZE_RULES))
+                ->sortBy([
+                    fn(PizzaSizeTemplate $a, PizzaSizeTemplate $b): int => (int) $b->active <=> (int) $a->active,
+                    fn(PizzaSizeTemplate $a, PizzaSizeTemplate $b): int => (int) $a->sort_order <=> (int) $b->sort_order,
+                ]);
         }
 
         $sizes = $sizes
             ->map(static function (PizzaSizeTemplate $size): array {
                 return [
-                    'id' => (int) $size->id,
-                    'name' => trim((string) $size->name),
-                    'type' => (string) ($size->type ?? ''),
-                    'slice_count' => $size->slice_count === null ? '' : (string) $size->slice_count,
-                    'diameter_cm' => $size->diameter_cm === null ? '' : number_format((float) $size->diameter_cm, 2, '.', ''),
+                    'id'             => (int) $size->id,
+                    'name'           => trim((string) $size->name),
+                    'sort_order'     => (int) $size->sort_order,
+                    'slice_count'    => $size->slice_count === null ? '' : (string) $size->slice_count,
                     'flavors_allowed' => $size->flavors_allowed === null ? '' : (string) $size->flavors_allowed,
+                    'active'         => (bool) $size->active,
                 ];
             })
             ->values();
@@ -157,10 +137,7 @@ class PizzaSizeLibraryController extends Controller
 
         if ($isPizzaClass) {
             $rules['slice_count']     = ['required', 'integer', 'min:1', 'max:99'];
-            $rules['diameter_cm']     = ['required', 'numeric', 'min:1', 'max:999.99'];
             $rules['flavors_allowed'] = ['required', 'integer', 'min:1', 'max:10'];
-        } else {
-            $rules['type'] = ['required', 'string', Rule::in(['peso', 'quantidade'])];
         }
 
         $payload = $request->validate($rules);
@@ -177,10 +154,7 @@ class PizzaSizeLibraryController extends Controller
         if ($isPizzaClass) {
             $duplicateQuery
                 ->where('slice_count', (int) $payload['slice_count'])
-                ->where('diameter_cm', (float) $payload['diameter_cm'])
                 ->where('flavors_allowed', (int) $payload['flavors_allowed']);
-        } else {
-            $duplicateQuery->where('type', $payload['type']);
         }
 
         if ($duplicateQuery->exists()) {
@@ -206,10 +180,7 @@ class PizzaSizeLibraryController extends Controller
 
         if ($isPizzaClass) {
             $newTemplate['slice_count']     = (int) $payload['slice_count'];
-            $newTemplate['diameter_cm']     = (float) $payload['diameter_cm'];
             $newTemplate['flavors_allowed'] = (int) $payload['flavors_allowed'];
-        } else {
-            $newTemplate['type'] = $payload['type'];
         }
 
         PizzaSizeTemplate::query()->create($newTemplate);
@@ -243,31 +214,88 @@ class PizzaSizeLibraryController extends Controller
             abort(404);
         }
 
-        $sizeName = trim((string) $pizzaSizeTemplate->name);
+        $sortOrder = (int) $pizzaSizeTemplate->sort_order;
 
-        if (! array_key_exists($sizeName, self::PIZZA_SIZE_RULES)) {
+        if (! array_key_exists($sortOrder, self::PIZZA_SIZE_RULES)) {
             throw ValidationException::withMessages([
                 'size' => 'Somente os tamanhos fixos de pizza podem ser editados nesta tela.',
             ]);
         }
 
         $payload = $request->validate([
-            'slice_count' => ['required', 'integer', 'min:1', 'max:99'],
-            'diameter_cm' => ['required', 'numeric', 'min:1', 'max:999.99'],
-            'flavors_allowed' => ['required', 'integer', 'min:1', 'max:10'],
+            'use_class' => ['required', 'boolean'],
+            'slice_count' => ['required_if:use_class,1', 'nullable', 'integer', 'min:1', 'max:99'],
+            'flavors_allowed' => ['required_if:use_class,1', 'nullable', 'integer', 'min:1', 'max:10'],
         ]);
 
-        $pizzaSizeTemplate->forceFill([
-            'slice_count' => (int) $payload['slice_count'],
-            'diameter_cm' => (float) $payload['diameter_cm'],
-            'flavors_allowed' => (int) $payload['flavors_allowed'],
-            'sort_order' => self::PIZZA_SIZE_RULES[$sizeName]['sort_order'],
-            'active' => true,
-        ])->save();
+        $useClass = (bool) $payload['use_class'];
+
+        $updates = [
+            'active' => $useClass,
+        ];
+
+        if ($useClass) {
+            $updates['slice_count'] = (int) $payload['slice_count'];
+            $updates['flavors_allowed'] = (int) $payload['flavors_allowed'];
+        }
+
+        $pizzaSizeTemplate->forceFill($updates)->save();
 
         return redirect()
             ->route('adm.produtos.pizza-sizes.index', ['class_id' => $pizzaSizeTemplate->catalog_class_id])
-            ->with('success', 'Tamanho de pizza atualizado com sucesso.');
+            ->with('success', 'Uso do tamanho de pizza atualizado com sucesso.');
+    }
+
+    public function batchUpdate(Request $request, TenantContext $tenantContext): \Illuminate\Http\JsonResponse
+    {
+        $organizationId = $tenantContext->organizationId();
+        $unitId = $tenantContext->unitId();
+
+        $payload = $request->validate([
+            'catalog_class_id' => ['required', 'integer'],
+            'sizes'            => ['required', 'array'],
+            'sizes.*.id'              => ['required', 'integer'],
+            'sizes.*.use_class'       => ['required', 'boolean'],
+            'sizes.*.name'            => ['required', 'string', 'max:25'],
+            'sizes.*.slice_count'     => ['required', 'integer', 'min:1', 'max:99'],
+            'sizes.*.flavors_allowed' => ['required', 'integer', 'min:1', 'max:10'],
+        ]);
+
+        $classId = (int) $payload['catalog_class_id'];
+
+        foreach ($payload['sizes'] as $sizeData) {
+            /** @var PizzaSizeTemplate|null $template */
+            $template = PizzaSizeTemplate::query()
+                ->where('id', (int) $sizeData['id'])
+                ->where('organization_id', $organizationId)
+                ->where('unit_id', $unitId)
+                ->where('catalog_class_id', $classId)
+                ->first();
+
+            if ($template === null) {
+                continue;
+            }
+
+            $sortOrder = (int) $template->sort_order;
+
+            if (! array_key_exists($sortOrder, self::PIZZA_SIZE_RULES)) {
+                continue;
+            }
+
+            $useClass = (bool) $sizeData['use_class'];
+            $newName  = trim((string) $sizeData['name']);
+
+            $updates = [
+                'name'            => $newName !== '' ? $newName : self::PIZZA_SIZE_RULES[$sortOrder]['default_name'],
+                'active'          => $useClass,
+                'slice_count'     => (int) $sizeData['slice_count'],
+                'flavors_allowed' => (int) $sizeData['flavors_allowed'],
+            ];
+
+            $template->forceFill($updates)->save();
+        }
+
+        return response()->json(['message' => 'Tamanhos de pizza atualizados com sucesso.']);
     }
 
     private function syncPizzaClassTemplates(int $organizationId, int $unitId, int $classId): void
@@ -278,38 +306,34 @@ class PizzaSizeLibraryController extends Controller
             ->where('catalog_class_id', $classId)
             ->get();
 
-        foreach (self::PIZZA_SIZE_RULES as $name => $rule) {
+        foreach (self::PIZZA_SIZE_RULES as $sortOrder => $rule) {
             /** @var PizzaSizeTemplate|null $template */
-            $template = $templates->first(static fn(PizzaSizeTemplate $item): bool => trim((string) $item->name) === $name);
+            $template = $templates->first(static fn(PizzaSizeTemplate $item): bool => (int) $item->sort_order === $sortOrder);
 
             if ($template === null) {
                 PizzaSizeTemplate::query()->create([
                     'organization_id' => $organizationId,
-                    'unit_id' => $unitId,
+                    'unit_id'         => $unitId,
                     'catalog_class_id' => $classId,
-                    'name' => $name,
-                    'type' => null,
-                    'slice_count' => (int) $rule['slice_count'],
-                    'diameter_cm' => (float) $rule['diameter_cm'],
+                    'name'            => $rule['default_name'],
+                    'slice_count'     => (int) $rule['slice_count'],
                     'flavors_allowed' => (int) $rule['flavors_allowed'],
-                    'sort_order' => (int) $rule['sort_order'],
-                    'active' => true,
+                    'sort_order'      => $sortOrder,
+                    'active'          => true,
                 ]);
 
                 continue;
             }
 
-            $template->forceFill([
-                'sort_order' => (int) $rule['sort_order'],
-                'active' => true,
-            ])->save();
+            // Preserva nome customizado e active; só garante sort_order correto.
+            $template->forceFill(['sort_order' => $sortOrder])->save();
         }
 
         PizzaSizeTemplate::query()
             ->where('organization_id', $organizationId)
             ->where('unit_id', $unitId)
             ->where('catalog_class_id', $classId)
-            ->whereNotIn('name', array_keys(self::PIZZA_SIZE_RULES))
+            ->whereNotIn('sort_order', array_keys(self::PIZZA_SIZE_RULES))
             ->update(['active' => false]);
     }
 }
