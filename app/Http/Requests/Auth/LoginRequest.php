@@ -80,11 +80,11 @@ class LoginRequest extends FormRequest
                 ]);
             }
 
-            if (isset($tenantUser->active) && ! (bool) $tenantUser->active) {
+            if ($this->isInactiveUser($tenantUser)) {
                 RateLimiter::hit($this->throttleKey());
 
                 throw ValidationException::withMessages([
-                    'email' => 'Sua conta esta inativa. Use "Esqueci minha senha" para recuperar por email ou CPF.',
+                    'email' => 'Sua conta esta inativada. Use "Esqueci minha senha" para reativar e redefinir a senha.',
                 ]);
             }
 
@@ -122,11 +122,11 @@ class LoginRequest extends FormRequest
             ]);
         }
 
-        if (isset($user->active) && ! (bool) $user->active) {
+        if ($this->isInactiveUser($user)) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => 'Sua conta esta inativa. Use "Esqueci minha senha" para recuperar por email ou CPF.',
+                'email' => 'Sua conta esta inativada. Use "Esqueci minha senha" para reativar e redefinir a senha.',
             ]);
         }
 
@@ -329,6 +329,16 @@ class LoginRequest extends FormRequest
         RateLimiter::clear($this->throttleKey());
 
         return true;
+    }
+
+    private function isInactiveUser(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        return (isset($user->active) && ! (bool) $user->active)
+            || $user->deactivated_at !== null;
     }
 
     /**
