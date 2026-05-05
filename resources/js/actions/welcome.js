@@ -1548,17 +1548,21 @@ export function initWelcomePage() {
       return;
     }
 
+    const hasAdditionals = hasRealAdditionals(modalState.config);
+
     modalSizeOptions.innerHTML = modalState.config.sizes
       .map((option) => renderChoiceOption('welcome-product-size', option, String(option.id) === String(modalState.sizeId)))
       .join('');
 
-    modalAdditionalOptions.innerHTML = getModalAdditionalOptions()
-      .map((option) => renderChoiceOption('welcome-product-additional', option, String(option.id) === String(modalState.additionalId)))
-      .join('');
+    modalAdditionalOptions.innerHTML = hasAdditionals
+      ? getModalAdditionalOptions()
+        .map((option) => renderChoiceOption('welcome-product-additional', option, String(option.id) === String(modalState.additionalId)))
+        .join('')
+      : '';
 
     const additionalSection = modalRoot?.querySelector('[data-modal-additional-section]') || null;
     if (additionalSection) {
-      additionalSection.classList.toggle('hidden', false);
+      additionalSection.classList.toggle('hidden', !hasAdditionals);
     }
   }
 
