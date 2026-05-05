@@ -92,6 +92,13 @@ transition:all .2s ease;
 }
 .btn-secondary:hover{background:rgba(255,255,255,.2);}
 
+.btn-google{
+background:#fff;
+color:#0f172a;
+border:1px solid rgba(148,163,184,.6);
+box-shadow:0 10px 24px rgba(15,23,42,.18);
+}
+
 @media (min-width:640px){
 .btn-primary,.btn-secondary{
 padding:1rem 1.9rem;
@@ -141,6 +148,15 @@ Criar cardápio grátis
 </a>
 @endif
 
+@if(Route::has('auth.google.redirect'))
+<a
+href="{{ route('auth.google.redirect') }}"
+class="hidden sm:inline-flex rounded-xl px-4 py-3 text-sm font-black hover:scale-105 transition btn-google"
+>
+Google
+</a>
+@endif
+
 </div>
 </div>
 </header>
@@ -163,7 +179,7 @@ Pare de perder até 30% em cada pedido no iFood
 <span class="block mt-3 text-green-300 text-lg sm:text-xl lg:text-2xl font-semibold leading-tight">Receba pedidos direto no seu sistema com Pix automático e confirmação instantânea — sem depender de aplicativo</span>
 </h1>
 
-<div class="mt-8 flex justify-center">
+<div class="mt-8 flex flex-wrap justify-center gap-3">
 @if(Route::has('register'))
 <a
 href="{{ route('register') }}"
@@ -173,7 +189,17 @@ style="background:#DC2626;"
 Quero ficar com meu lucro
 </a>
 @endif
+
+@if(Route::has('auth.google.redirect'))
+<a
+href="{{ route('auth.google.redirect') }}"
+class="btn-primary btn-google"
+>
+Criar conta com Google
+</a>
+@endif
 </div>
+<p class="mt-2 text-xs text-center" style="color:#94a3b8;">Leva menos de 1 minuto</p>
 
 <p class="mt-4 text-sm text-red-300 font-semibold text-center">
 R$30.000/mês = até R$2.700 saindo do seu caixa todo mês
@@ -318,6 +344,7 @@ Você já viu o quanto está perdendo.
 Agora é só decidir se continua pagando ou começa a ficar com esse dinheiro.
 </p>
 
+<div class="flex flex-wrap justify-center gap-3">
 <a
 href="{{ route('register') }}"
 class="btn-primary shadow-xl text-white"
@@ -325,7 +352,17 @@ style="background:#DC2626;"
 >
 Quero ficar com meu lucro
 </a>
-<p class="mt-3 text-xs text-slate-500">leva menos de 5 minutos · sem cartão</p>
+
+@if(Route::has('auth.google.redirect'))
+<a
+href="{{ route('auth.google.redirect') }}"
+class="btn-primary btn-google"
+>
+Criar conta com Google
+</a>
+@endif
+</div>
+<p class="mt-3 text-xs text-slate-500">Leva menos de 1 minuto · sem cartão</p>
 </div>
 @endif
 
@@ -935,14 +972,25 @@ Seu próximo pedido já pode cair direto no seu sistema.
 </p>
 
 @if(Route::has('register'))
+<div class="mt-8 flex flex-wrap justify-center gap-3">
 <a
 href="{{ route('register') }}"
-class="btn-primary mt-8 shadow-2xl"
+class="btn-primary shadow-2xl"
 style="background:#DC2626;"
 >
 Quero ficar com meu lucro
 </a>
-<p class="mt-4 text-sm text-slate-400">30 dias grátis · sem cartão · cancele quando quiser</p>
+
+@if(Route::has('auth.google.redirect'))
+<a
+href="{{ route('auth.google.redirect') }}"
+class="btn-primary btn-google"
+>
+Criar conta com Google
+</a>
+@endif
+</div>
+<p class="mt-4 text-sm text-slate-400">Leva menos de 1 minuto · sem cartão</p>
 @endif
 
 </div>

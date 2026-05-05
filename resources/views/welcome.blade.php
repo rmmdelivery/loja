@@ -145,6 +145,13 @@ input[type=range]::-webkit-slider-thumb{
 }
 .btn-primary:hover{transform:scale(1.04);}
 
+.btn-google{
+    background:#ffffff;
+    color:#0f172a;
+    border:1px solid rgba(148,163,184,.6);
+    box-shadow:0 10px 24px rgba(15,23,42,.18);
+}
+
 .calc-surface{
     background:#172033;
     border:1px solid #2c3a52;
@@ -235,7 +242,7 @@ Pare de perder até 30% em cada pedido no iFood
 Sem comissão abusiva. Mais lucro em cada pedido.
 </p>
 
-<div class="mt-8 flex justify-center">
+<div class="mt-8 flex flex-wrap justify-center gap-3">
 @if(Route::has('register'))
 <a
 href="{{ route('register') }}"
@@ -245,7 +252,17 @@ style="background:#DC2626; color:#fff;"
 Quero ficar com meu lucro
 </a>
 @endif
+
+@if(Route::has('auth.google.redirect'))
+<a
+href="{{ route('auth.google.redirect') }}"
+class="btn-primary btn-google"
+>
+Criar conta com Google
+</a>
+@endif
 </div>
+<p style="margin-top:8px; font-size:11px; text-align:center; color:#94a3b8;">Leva menos de 1 minuto</p>
 
 <p class="mt-4 text-sm text-red-300 font-semibold text-center">
 R$30.000/mês = até R$2.700 saindo do seu caixa todo mês
@@ -356,10 +373,18 @@ value="30000"
 
 <div style="margin-top:12px; text-align:center;">
 
+<div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px;">
 <a id="ctaCalc" href="{{ route('register') }}" class="btn-primary" style="background:#DC2626; color:#fff;">
 Recuperar R$6.000/mês agora
 </a>
-<p style="margin-top:8px; font-size:11px; color:#94a3b8;">leva menos de 5 minutos · sem cartão</p>
+
+@if(Route::has('auth.google.redirect'))
+<a href="{{ route('auth.google.redirect') }}" class="btn-primary btn-google">
+Criar conta com Google
+</a>
+@endif
+</div>
+<p style="margin-top:8px; font-size:11px; color:#94a3b8;">Leva menos de 1 minuto · sem cartão</p>
 
 </div>
 
@@ -521,11 +546,18 @@ Você já viu o problema.
 Ignorar isso é continuar perdendo todos os dias.
 </p>
 
+<div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px;">
 <a href="{{ route('register') }}" class="cta" style="margin-top:0;">
 Criar meu sistema e começar a lucrar mais
 </a>
 
-<p class="small">30 dias grátis · sem cartão</p>
+@if(Route::has('auth.google.redirect'))
+<a href="{{ route('auth.google.redirect') }}" class="btn-primary btn-google">
+Criar conta com Google
+</a>
+@endif
+</div>
+<p class="small" style="margin-top:8px;">Leva menos de 1 minuto · sem cartão</p>
 </section>
 
 <script>
