@@ -16,6 +16,15 @@ else
 fi
 
 if [ "$APP_ROLE" = "worker" ]; then
+  echo "[railway] Limpando caches (worker)..."
+  php artisan config:clear
+  php artisan cache:clear
+  php artisan route:clear
+  php artisan view:clear
+
+  echo "[railway] Sinalizando restart de fila para matar workers antigos..."
+  php artisan queue:restart
+
   echo "[railway] Iniciando worker de fila..."
   QUEUE_NAME="${QUEUE_NAME:-payments,default}"
   QUEUE_SLEEP="${QUEUE_SLEEP:-1}"
@@ -32,6 +41,12 @@ if [ "$APP_ROLE" = "worker" ]; then
 fi
 
 if [ "$APP_ROLE" = "scheduler" ]; then
+  echo "[railway] Limpando caches (scheduler)..."
+  php artisan config:clear
+  php artisan cache:clear
+  php artisan route:clear
+  php artisan view:clear
+
   echo "[railway] Iniciando scheduler..."
   exec php artisan schedule:work
 fi
