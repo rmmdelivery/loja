@@ -23,26 +23,34 @@
             @csrf
 
             <div>
-                <x-input-label for="email" :value="'Email'" />
-                <x-text-input id="email" type="email" name="email" class="w-full" :value="old('email')" required />
-                <x-input-error :messages="$errors->get('email')" class="mt-2" />
-            </div>
-
-            <div>
                 <x-input-label for="name" :value="'Nome'" />
                 <x-text-input id="name" type="text" name="name" class="w-full" :value="old('name')" required />
                 <x-input-error :messages="$errors->get('name')" class="mt-2" />
             </div>
 
             <div>
-                <x-input-label for="password" :value="'Senha'" />
-                <x-text-input id="password" type="password" name="password" class="w-full" required />
-                <x-input-error :messages="$errors->get('password')" class="mt-2" />
+                <x-input-label for="email" :value="'Email'" />
+                <x-text-input id="email" type="email" name="email" class="w-full" :value="old('email')" required />
+                <x-input-error :messages="$errors->get('email')" class="mt-2" />
             </div>
 
             <div>
-                <x-input-label for="password_confirmation" :value="'Confirmar senha'" />
-                <x-text-input id="password_confirmation" type="password" name="password_confirmation" class="w-full" required />
+                <x-input-label for="password" :value="'Senha'" />
+                <div class="relative">
+                    <x-text-input id="password" type="password" name="password" class="w-full pr-10" required />
+                    <button type="button" id="toggle-password"
+                        class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600"
+                        aria-label="Mostrar senha">
+                        <svg id="eye-icon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                        <svg id="eye-off-icon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.477 0-8.268-2.943-9.542-7a9.956 9.956 0 012.293-3.95M6.938 6.938A9.956 9.956 0 0112 5c4.477 0 8.268 2.943 9.542 7a9.956 9.956 0 01-1.457 2.598M6.938 6.938L3 3m3.938 3.938l10.124 10.124M17.062 17.062L21 21" />
+                        </svg>
+                    </button>
+                </div>
+                <x-input-error :messages="$errors->get('password')" class="mt-2" />
             </div>
 
             <input type="hidden" id="organization_slug" name="organization_slug" value="{{ old('organization_slug') }}">
@@ -105,6 +113,20 @@
 
     <script>
         (function () {
+            // Toggle ver/ocultar senha
+            const toggleBtn = document.getElementById('toggle-password');
+            const pwdInput = document.getElementById('password');
+            const eyeIcon = document.getElementById('eye-icon');
+            const eyeOffIcon = document.getElementById('eye-off-icon');
+            if (toggleBtn && pwdInput) {
+                toggleBtn.addEventListener('click', () => {
+                    const isPassword = pwdInput.type === 'password';
+                    pwdInput.type = isPassword ? 'text' : 'password';
+                    eyeIcon.classList.toggle('hidden', isPassword);
+                    eyeOffIcon.classList.toggle('hidden', !isPassword);
+                });
+            }
+
             const form = document.getElementById('register-form');
             const openBtn = document.getElementById('open-register-slug-modal');
             const modal = document.getElementById('register-slug-modal');

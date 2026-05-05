@@ -30,10 +30,10 @@ class GoogleAuthController extends Controller
                 ->with('status', 'Login com Google indisponivel no momento. Continue com email e senha.');
         }
 
-        // Preservar intent: 'login' bloqueia criação de conta no callback
+        // Preservar intent: 'login' bloqueia criação de conta; 'register' bloqueia login de conta existente
         $intent = (string) $request->query('intent', '');
-        if ($intent === 'login') {
-            session(['google_oauth_intent' => 'login']);
+        if (in_array($intent, ['login', 'register'], true)) {
+            session(['google_oauth_intent' => $intent]);
         } else {
             session()->forget('google_oauth_intent');
         }
@@ -83,10 +83,20 @@ class GoogleAuthController extends Controller
                 ->with('status', 'Google nao retornou dados validos. Continue com cadastro manual.');
         }
 
+        $intent = (string) session()->get('google_oauth_intent', '');
+
         $mappedAccount = GoogleAccount::query()->where('google_id', $googleId)->first();
         if ($mappedAccount !== null) {
             $user = $mappedAccount->user;
             if ($user !== null) {
+                if ($intent === 'register') {
+                    session()->forget(['google_oauth_intent', 'google_oauth_tenant']);
+
+                    return redirect()
+                        ->route('login')
+                        ->with('status', 'Esta conta Google já está cadastrada. Faça login para continuar.');
+                }
+
                 Auth::login($user, true);
                 $request->session()->regenerate();
 
@@ -95,8 +105,18 @@ class GoogleAuthController extends Controller
         }
 
         $user = User::query()->where('email', $email)->first();
+
+        if ($user !== null && $intent === 'register') {
+            // Email já cadastrado — redirecionar para login
+            session()->forget(['google_oauth_intent', 'google_oauth_tenant']);
+
+            return redirect()
+                ->route('login')
+                ->with('status', 'Este email já está cadastrado. Faça login para continuar.');
+        }
+
         if ($user === null) {
-            $intent = (string) session()->pull('google_oauth_intent', '');
+            session()->forget('google_oauth_intent');
 
             if ($intent === 'login') {
                 session()->forget('google_oauth_tenant');
