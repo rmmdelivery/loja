@@ -279,6 +279,10 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
         // Em vez de uma view própria, reaproveita o dashboard central
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
+        // Onboarding de slug (acessível a qualquer role gerencial, inclusive logo após registro)
+        Route::get('/onboarding-slug',  [ManagerUnitController::class, 'onboardingSlug'])->name('onboarding-slug');
+        Route::post('/onboarding-slug', [ManagerUnitController::class, 'storeOnboardingSlug'])->name('onboarding-slug.store');
+
         // Gestão de usuários (gerente e desenvolvedor)
         Route::middleware(['role:gerente|desenvolvedor'])->group(function () {
             Route::get('/usuarios',          [ManagerUserController::class, 'index'])->name('usuarios.index');

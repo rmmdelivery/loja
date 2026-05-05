@@ -15,6 +15,70 @@ class UnitController extends Controller
 {
     public function __construct(private readonly ManagerUnitService $managerUnitService) {}
 
+    public function onboardingSlug(Request $request)
+    {
+        $user = $request->user();
+        $hqUnit = Unit::query()
+            ->where('organization_id', $user->organization_id)
+            ->where('is_headquarters', true)
+            ->first();
+
+        if (! $hqUnit) {
+            return redirect()->route('dashboard');
+        }
+
+        return view('gerente.onboarding-slug', ['hqUnit' => $hqUnit]);
+    }
+
+    public function storeOnboardingSlug(Request $request)
+    {
+        $request->validate([
+            'unit_slug' => ['required', 'string', 'max:100', 'regex:/^[a-z0-9-]+$/'],
+        ], [
+            'unit_slug.regex' => 'Use apenas letras minúsculas, números e hífens.',
+        ]);
+
+        $user = $request->user();
+        $hqUnit = Unit::query()
+            ->where('organization_id', $user->organization_id)
+            ->where('is_headquarters', true)
+            ->firstOrFail();
+
+        $oldSlug = $hqUnit->slug;
+        $newSlug = (string) \Illuminate\Support\Str::slug((string) $request->input('unit_slug'), '');
+
+        if ($newSlug === $oldSlug) {
+            return redirect()->route('dashboard');
+        }
+
+        $this->managerUnitService->updateBranch($user, $hqUnit, [
+            'unit_slug' => $newSlug,
+            'unit_name' => null,
+        ]);
+
+        // Slug mudou → novo subdomínio → auto-login para preservar sessão
+        $isProduction = app()->environment('production');
+        $baseDomain = $isProduction
+            ? (string) config('tenancy.domains.production', 'ebdsystems.com')
+            : (string) config('tenancy.domains.development', 'ebdsystems.lvh.me');
+        $scheme = $isProduction
+            ? (string) config('tenancy.schemes.production', 'https')
+            : (string) config('tenancy.schemes.development', 'http');
+        $port = $isProduction
+            ? config('tenancy.ports.production')
+            : config('tenancy.ports.development');
+        $portSuffix = ! empty($port) ? ":{$port}" : '';
+
+        $signedPath = URL::temporarySignedRoute(
+            'auth.tenant.auto-login',
+            now()->addMinutes(5),
+            ['user' => $user->id, 'target' => '/dashboard'],
+            absolute: false
+        );
+
+        return redirect()->away("{$scheme}://{$newSlug}.{$baseDomain}{$portSuffix}{$signedPath}");
+    }
+
     public function index(Request $request)
     {
         $units = $this->managerUnitService->listBranches($request->user());

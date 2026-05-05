@@ -150,7 +150,7 @@ class GoogleAuthController extends Controller
             ]
         );
 
-        $target = ($isNewOrg ?? false) ? '/dashboard' : '/gerente/filiais';
+        $target = ($isNewOrg ?? false) ? '/gerente/onboarding-slug' : '/gerente/filiais';
         return redirect()->away($this->buildTenantAutoLoginUrl($user, $target));
     }
 
