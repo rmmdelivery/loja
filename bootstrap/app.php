@@ -20,6 +20,10 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\ShowInactiveTenantNotice::class,
         ]);
 
+        $middleware->web(append: [
+            \App\Http\Middleware\EnforceSessionInactivity::class,
+        ]);
+
         $middleware->alias([
             'role'              => \App\Http\Middleware\RoleMiddleware::class,
             'address.required'  => \App\Http\Middleware\EnsureAddressExists::class,

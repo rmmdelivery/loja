@@ -22,12 +22,20 @@ class GoogleAuthController extends Controller
         private readonly UserRegistrationService $userRegistrationService,
     ) {}
 
-    public function redirect(): RedirectResponse
+    public function redirect(Request $request): RedirectResponse
     {
         if (! $this->isGoogleOauthReady()) {
             return redirect()
                 ->route('register')
                 ->with('status', 'Login com Google indisponivel no momento. Continue com email e senha.');
+        }
+
+        // Preservar intent: 'login' bloqueia criação de conta no callback
+        $intent = (string) $request->query('intent', '');
+        if ($intent === 'login') {
+            session(['google_oauth_intent' => 'login']);
+        } else {
+            session()->forget('google_oauth_intent');
         }
 
         // Preservar o contexto do tenant para restaurar após o callback
@@ -88,6 +96,16 @@ class GoogleAuthController extends Controller
 
         $user = User::query()->where('email', $email)->first();
         if ($user === null) {
+            $intent = (string) session()->pull('google_oauth_intent', '');
+
+            if ($intent === 'login') {
+                session()->forget('google_oauth_tenant');
+
+                return redirect()
+                    ->route('login')
+                    ->with('status', 'Nenhuma conta encontrada para este Google. Cadastre-se primeiro.');
+            }
+
             $tenantData = session()->pull('google_oauth_tenant');
             $orgId   = (int) ($tenantData['organization_id'] ?? 0);
             $unitId  = (int) ($tenantData['unit_id'] ?? 0);
@@ -115,6 +133,7 @@ class GoogleAuthController extends Controller
             }
         } else {
             session()->forget('google_oauth_tenant');
+            session()->forget('google_oauth_intent');
         }
 
         GoogleAccount::query()->updateOrCreate(

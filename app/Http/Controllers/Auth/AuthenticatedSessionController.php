@@ -28,16 +28,19 @@ class AuthenticatedSessionController extends Controller
     {
         $request->authenticate();
         $request->session()->regenerate();
+        $skipDashboardReturn = (bool) $request->session()->pull('session_expired_skip_dashboard', false);
 
         $user = $request->user();
 
         // Proteção multi-tenant: nunca reaproveitar host antigo e sempre
         // redirecionar para o tenant canônico atual do usuário quando necessário.
         if ($user && ($user->hasRole('gerente') || $user->hasRole('adm') || $user->hasRole('producao') || $user->hasRole('desenvolvedor'))) {
-            return redirect($this->resolveTenantAwareRedirect($request, route('dashboard', absolute: false)));
+            $defaultRedirect = $skipDashboardReturn ? '/' : route('dashboard', absolute: false);
+
+            return redirect($this->resolveTenantAwareRedirect($request, $defaultRedirect, $skipDashboardReturn));
         }
 
-        return redirect($this->resolveTenantAwareRedirect($request, '/'));
+        return redirect($this->resolveTenantAwareRedirect($request, '/', $skipDashboardReturn));
     }
 
     public function tenantAutoLogin(Request $request): RedirectResponse
@@ -114,10 +117,23 @@ class AuthenticatedSessionController extends Controller
             return null;
         }
 
-        return 'http://' . strtolower($unitSlug) . '.ebdsystems.com';
+        $isProduction = app()->environment('production');
+        $baseDomain = $isProduction
+            ? (string) config('tenancy.domains.production', 'ebdsystems.com')
+            : (string) config('tenancy.domains.development', 'ebdsystems.lvh.me');
+        $scheme = $isProduction
+            ? (string) config('tenancy.schemes.production', 'https')
+            : (string) config('tenancy.schemes.development', 'http');
+        $port = $isProduction
+            ? config('tenancy.ports.production')
+            : config('tenancy.ports.development');
+        $portSuffix = ! empty($port) ? ":{$port}" : '';
+        $canonicalHost = strtolower("{$unitSlug}.{$baseDomain}");
+
+        return "{$scheme}://{$canonicalHost}{$portSuffix}/vitrine";
     }
 
-    private function resolveSafeIntendedUrl(Request $request, string $default): string
+    private function resolveSafeIntendedUrl(Request $request, string $default, bool $skipDashboardTarget = false): string
     {
         $intended = (string) $request->session()->pull('url.intended', '');
 
@@ -132,24 +148,28 @@ class AuthenticatedSessionController extends Controller
                 return $default;
             }
 
-            return $this->isSafeIntendedTarget($intended) ? $intended : $default;
+            return $this->isSafeIntendedTarget($intended, $skipDashboardTarget) ? $intended : $default;
         }
 
         $currentHost = strtolower((string) $request->getHost());
         $normalizedIntendedHost = strtolower(trim($intendedHost));
 
         if ($normalizedIntendedHost === $currentHost) {
-            return $this->isSafeIntendedTarget($intended) ? $intended : $default;
+            return $this->isSafeIntendedTarget($intended, $skipDashboardTarget) ? $intended : $default;
         }
 
         return $default;
     }
 
-    private function isSafeIntendedTarget(string $target): bool
+    private function isSafeIntendedTarget(string $target, bool $skipDashboardTarget = false): bool
     {
         $path = parse_url($target, PHP_URL_PATH);
 
         if (! is_string($path) || trim($path) === '' || ! str_starts_with($path, '/')) {
+            return false;
+        }
+
+        if ($skipDashboardTarget && $this->isDashboardPath($path)) {
             return false;
         }
 
@@ -168,9 +188,9 @@ class AuthenticatedSessionController extends Controller
         }
     }
 
-    private function resolveTenantAwareRedirect(Request $request, string $default): string
+    private function resolveTenantAwareRedirect(Request $request, string $default, bool $skipDashboardTarget = false): string
     {
-        $safeTarget = $this->resolveSafeIntendedUrl($request, $default);
+        $safeTarget = $this->resolveSafeIntendedUrl($request, $default, $skipDashboardTarget);
         $user = $request->user();
 
         if (! $user) {
@@ -232,6 +252,16 @@ class AuthenticatedSessionController extends Controller
         }
 
         return "{$scheme}://{$canonicalHost}{$portSuffix}{$path}";
+    }
+
+    private function isDashboardPath(string $path): bool
+    {
+        $normalizedPath = '/' . ltrim($path, '/');
+
+        return $normalizedPath === '/dashboard'
+            || str_starts_with($normalizedPath, '/dashboard/')
+            || $normalizedPath === '/adm'
+            || $normalizedPath === '/gerente';
     }
 
     private function isBaseDomainRequest(string $host): bool
