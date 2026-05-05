@@ -9,6 +9,7 @@ use App\Models\Organization;
 use App\Models\Unit;
 use App\Services\ManagerUnitService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 
 class UnitController extends Controller
 {
@@ -92,7 +93,18 @@ class UnitController extends Controller
                 ? config('tenancy.ports.production')
                 : config('tenancy.ports.development');
             $portSuffix = ! empty($port) ? ":{$port}" : '';
-            $newUrl = "{$scheme}://{$updatedUnit->slug}.{$baseDomain}{$portSuffix}/gerente/filiais";
+
+            $signedPath = URL::temporarySignedRoute(
+                'auth.tenant.auto-login',
+                now()->addMinutes(5),
+                [
+                    'user' => $request->user()->id,
+                    'target' => '/gerente/filiais',
+                ],
+                absolute: false
+            );
+
+            $newUrl = "{$scheme}://{$updatedUnit->slug}.{$baseDomain}{$portSuffix}{$signedPath}";
 
             return redirect()->away($newUrl)
                 ->with('status', 'Slug da Matriz atualizado com sucesso.');
