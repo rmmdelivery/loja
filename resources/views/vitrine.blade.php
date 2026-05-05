@@ -25,6 +25,23 @@
     <div class="pointer-events-none absolute -top-40 -right-40 h-[500px] w-[500px] rounded-full bg-orange-500/20 blur-3xl -z-10"></div>
     <div class="pointer-events-none absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-red-400/10 blur-2xl -z-10"></div>
 
+    @guest
+    <div class="absolute right-4 top-4 z-30 sm:right-6 sm:top-6">
+        <a
+            href="{{ route('login') }}"
+            class="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-white shadow-lg shadow-black/10 backdrop-blur-md transition hover:bg-white/20 sm:gap-2 sm:px-4 sm:py-2 sm:text-xs focus:outline-none focus:ring-2 focus:ring-white/60 focus:ring-offset-2 focus:ring-offset-red-900"
+            aria-label="Entrar na conta"
+        >
+            <svg class="h-3.5 w-3.5 sm:h-4 sm:w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" d="M3 4.75A2.75 2.75 0 015.75 2h4.5A2.75 2.75 0 0113 4.75V6a.75.75 0 01-1.5 0V4.75c0-.69-.56-1.25-1.25-1.25h-4.5c-.69 0-1.25.56-1.25 1.25v10.5c0 .69.56 1.25 1.25 1.25h4.5c.69 0 1.25-.56 1.25-1.25V14a.75.75 0 011.5 0v1.25A2.75 2.75 0 0110.25 18h-4.5A2.75 2.75 0 013 15.25V4.75z" clip-rule="evenodd" />
+                <path fill-rule="evenodd" d="M12.22 6.97a.75.75 0 011.06 0l2.5 2.5a.75.75 0 010 1.06l-2.5 2.5a.75.75 0 11-1.06-1.06L13.44 10H8a.75.75 0 010-1.5h5.44l-1.22-1.22a.75.75 0 010-1.06z" clip-rule="evenodd" />
+            </svg>
+            <span class="sm:hidden">Login</span>
+            <span class="hidden sm:inline">Entrar</span>
+        </a>
+    </div>
+    @endguest
+
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 lg:py-9">
         <div class="mx-auto flex max-w-5xl flex-col gap-5 lg:grid lg:grid-cols-[minmax(32rem,40rem)_minmax(18rem,24rem)] lg:justify-center lg:items-center lg:gap-8 xl:grid-cols-[minmax(34rem,42rem)_minmax(19rem,25rem)] xl:gap-10">
             <div class="min-w-0 order-1 lg:w-full lg:max-w-[40rem] xl:max-w-[42rem]">
