@@ -135,7 +135,7 @@ class RegisteredUserController extends Controller
                 $tenantHost,
                 $portSuffix,
                 $user->id,
-                '/gerente/filiais'
+                '/gerente/filiais?setup=1'
             );
 
             return redirect()->away($tenantUrl)
@@ -152,7 +152,7 @@ class RegisteredUserController extends Controller
             $tenantHost,
             $portSuffix,
             $user->id,
-            '/gerente/filiais'
+            '/gerente/filiais?setup=1'
         );
 
         return redirect()->away($tenantUrl)

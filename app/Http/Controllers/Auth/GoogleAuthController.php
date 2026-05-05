@@ -110,6 +110,8 @@ class GoogleAuthController extends Controller
             $orgId   = (int) ($tenantData['organization_id'] ?? 0);
             $unitId  = (int) ($tenantData['unit_id'] ?? 0);
 
+            $isNewOrg = false;
+
             if ($orgId > 0 && $unitId > 0) {
                 // Registrar como cliente dentro do tenant existente
                 $user = $this->userRegistrationService->registerCustomer([
@@ -120,6 +122,7 @@ class GoogleAuthController extends Controller
                     'unit_id'         => $unitId,
                 ]);
             } else {
+                $isNewOrg = true;
                 $generatedSlug = $this->generateUniqueSlug($name, $email);
 
                 $user = $this->registrationService->register([
@@ -132,6 +135,7 @@ class GoogleAuthController extends Controller
                 ]);
             }
         } else {
+            $isNewOrg = false;
             session()->forget('google_oauth_tenant');
             session()->forget('google_oauth_intent');
         }
@@ -149,7 +153,8 @@ class GoogleAuthController extends Controller
         Auth::login($user, true);
         $request->session()->regenerate();
 
-        return redirect()->away($this->buildTenantAutoLoginUrl($user, '/gerente/filiais'));
+        $target = ($isNewOrg ?? false) ? '/gerente/filiais?setup=1' : '/gerente/filiais';
+        return redirect()->away($this->buildTenantAutoLoginUrl($user, $target));
     }
 
     private function buildTenantAutoLoginUrl(User $user, string $target): string
