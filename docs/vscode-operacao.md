@@ -181,6 +181,15 @@ Diretrizes praticas:
 3. no local, escolha uma APP_URL coerente com o dominio de desenvolvimento usado na sua tenancy
 4. na Railway, use APP_URL, MERCADO_PAGO_REDIRECT_URI e MERCADO_PAGO_WEBHOOK_URL com HTTPS publico real
 5. nunca replique APP_KEY preenchida ou tokens reais no .env.example
+6. se quiser popular o banco automaticamente em cada deploy por commit, use RUN_SEEDERS_ON_DEPLOY=true
+7. para escolher o seeder do deploy, use DEPLOY_SEEDER_CLASS=Database\\Seeders\\DatabaseSeeder ou outra classe idempotente
+
+Fluxo automatico no Railway:
+
+1. conecte o repositorio ao servico Railway com auto deploy por push habilitado
+2. o entrypoint web executa php artisan migrate --force quando RUN_MIGRATIONS=true
+3. o mesmo entrypoint executa php artisan db:seed --class="classe" --force quando RUN_SEEDERS_ON_DEPLOY=true
+4. deixe RUN_SEEDERS_ON_DEPLOY=false em producao real quando nao quiser repopular dados a cada deploy
 
 ## Observacoes
 

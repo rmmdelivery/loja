@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -14,10 +15,9 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // Em ambiente de testes: dados mínimos para os testes rodarem.
-        // Em local/dev: importa dados reais do backup.sql se o arquivo existir.
         if (app()->environment('testing')) {
             $this->seedTestingData();
-        } elseif ($this->backupFileExists()) {
+        } elseif ($this->shouldSeedFromBackup()) {
             $this->seedFromBackup();
         } else {
             $this->seedDemoData();
@@ -28,25 +28,28 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(OrganizationSeeder::class);
 
-        $user = User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
-
-        $org  = \App\Models\Organization::where('slug', 'loja')->first();
+        $org  = \App\Models\Organization::query()->where('name', 'Loja Principal')->first();
         $unit = $org?->headquarters();
 
         if ($org && $unit) {
-            $user->update([
-                'organization_id' => $org->id,
-                'unit_id'         => $unit->id,
-            ]);
+            User::query()->firstOrCreate(
+                ['email' => 'test@example.com'],
+                [
+                    'name' => 'Test User',
+                    'password' => Hash::make('password'),
+                    'role' => User::ROLE_DESENVOLVEDOR,
+                    'is_owner' => true,
+                    'organization_id' => $org->id,
+                    'unit_id' => $unit->id,
+                    'email_verified_at' => now(),
+                ]
+            );
         }
     }
 
     private function seedDemoData(): void
     {
-        $this->call(OrganizationSeeder::class);
+        $this->call(DemoDataSeeder::class);
     }
 
     private function seedFromBackup(): void
@@ -62,8 +65,9 @@ class DatabaseSeeder extends Seeder
         $this->command->line(Artisan::output());
     }
 
-    private function backupFileExists(): bool
+    private function shouldSeedFromBackup(): bool
     {
-        return file_exists(base_path('backup.sql'));
+        return filter_var(env('DB_SEED_FROM_BACKUP', false), FILTER_VALIDATE_BOOL)
+            && file_exists(base_path('backup.sql'));
     }
 }

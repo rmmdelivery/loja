@@ -62,6 +62,12 @@ if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
   php artisan migrate --force
 fi
 
+if [ "${RUN_SEEDERS_ON_DEPLOY:-false}" = "true" ]; then
+  SEED_CLASS="${DEPLOY_SEEDER_CLASS:-Database\\Seeders\\DatabaseSeeder}"
+  echo "[railway] Rodando seeder do deploy: ${SEED_CLASS}"
+  php artisan db:seed --class="$SEED_CLASS" --force
+fi
+
 PORT="${PORT:-8080}"
 echo "[railway] Subindo servidor na porta ${PORT}"
 exec php artisan serve --host=0.0.0.0 --port="$PORT"
