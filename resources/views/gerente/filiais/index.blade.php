@@ -310,12 +310,14 @@
                                 autocorrect="off"
                                 autocapitalize="none"
                                 spellcheck="false"
-                                oninput="this.value=this.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9-]/g,'')"
+                                oninput="this.value=this.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9-]/g,'');document.getElementById('setup-slug-preview').textContent=this.value"
                                 autofocus
                             >
                             <span class="inline-flex items-center rounded-r-md border border-l-0 border-gray-300 bg-gray-100 px-3 text-xs text-gray-700 select-none">.ebdsystems.com</span>
                         </div>
-                        <p class="mt-1 text-xs text-gray-500">Apenas letras minúsculas, números e hífens.</p>
+                        <p class="text-xs text-gray-500 mt-1">
+                            <span id="setup-slug-preview" class="text-gray-900 font-semibold">{{ $hqUnit->slug }}</span><span class="text-gray-700">.ebdsystems.com</span>
+                        </p>
                     </div>
 
                     <div class="flex items-center justify-between gap-3">

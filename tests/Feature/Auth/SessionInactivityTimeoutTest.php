@@ -3,6 +3,8 @@
 use App\Models\User;
 use function Pest\Laravel\get;
 
+uses(Tests\TestCase::class);
+
 it('expira sessao por inatividade e guarda retorno para pagina nao-dashboard', function () {
     config()->set('session.inactivity_timeout', 10);
 
