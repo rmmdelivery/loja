@@ -18,11 +18,11 @@
                 </div>
             @endif
 
-            {{-- Cadastro interno de usuário (nasce como administrador) --}}
+            {{-- Cadastro interno de usuário (nasce como inativo) --}}
             <div class="bg-white shadow-sm sm:rounded-lg mb-4">
                 <div class="p-4 sm:p-5">
                     <h3 class="text-base font-semibold text-gray-900">Cadastrar Usuário Interno</h3>
-                    <p class="mt-1 text-sm text-gray-500">Novo usuário será criado com papel Administrador no tenant atual.</p>
+                    <p class="mt-1 text-sm text-gray-500">Novo usuário será criado com status Inativo no tenant atual.</p>
                     <p class="mt-1 text-xs text-gray-500">Senha inicial sera o CPF informado. No primeiro login, o sistema exigira a troca da senha.</p>
 
                     <form method="POST" action="{{ route('gerente.usuarios.store') }}" class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5" id="internal-user-form">
@@ -148,7 +148,7 @@
                                 class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                             >
                                 <option value="">Todos</option>
-                                <option value="cliente" @selected($filters['role']==='cliente')>Cliente</option>
+                                <option value="cliente" @selected($filters['role']==='cliente')>Inativo</option>
                                 <option value="adm" @selected($filters['role']==='adm')>Administrador</option>
                                 <option value="gerente" @selected($filters['role']==='gerente')>Gerente</option>
                                 <option value="producao" @selected($filters['role']==='producao')>Produção</option>
@@ -166,7 +166,7 @@
                         <div class="col-span-full sm:hidden">
                             <div class="mt-1 flex flex-wrap gap-2">
                                 <a href="{{ route('gerente.usuarios.index') }}" class="text-xs rounded-full border px-3 py-1">Todos</a>
-                                <a href="{{ route('gerente.usuarios.index', ['role' => 'cliente']) }}" class="text-xs rounded-full border px-3 py-1">Clientes</a>
+                                <a href="{{ route('gerente.usuarios.index', ['role' => 'cliente']) }}" class="text-xs rounded-full border px-3 py-1">Inativos</a>
                                 <a href="{{ route('gerente.usuarios.index', ['role' => 'adm']) }}" class="text-xs rounded-full border px-3 py-1">Administradores</a>
                                 <a href="{{ route('gerente.usuarios.index', ['role' => 'gerente']) }}" class="text-xs rounded-full border px-3 py-1">Gerentes</a>
                                 <a href="{{ route('gerente.usuarios.index', ['role' => 'producao']) }}" class="text-xs rounded-full border px-3 py-1">Produção</a>
@@ -193,7 +193,7 @@
                                 'bg-indigo-50 text-indigo-700' => $u->role === 'gerente',
                                 'bg-cyan-50 text-cyan-700' => $u->role === 'producao',
                             ])>
-                                {{ $u->is_owner ? 'Gerente' : ($u->role === 'adm' ? 'Administrador' : ($u->role === 'gerente' ? 'Gerente' : ($u->role === 'producao' ? 'Produção' : 'Cliente'))) }}
+                                {{ $u->is_owner ? 'Gerente' : ($u->role === 'adm' ? 'Administrador' : ($u->role === 'gerente' ? 'Gerente' : ($u->role === 'producao' ? 'Produção' : 'Inativo'))) }}
                             </span>
                         </div>
 
@@ -205,7 +205,7 @@
                                     name="role"
                                     class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
                                 >
-                                    <option value="cliente" @selected($u->role === 'cliente') @if(auth()->id() === $u->id) disabled @endif>Cliente</option>
+                                    <option value="cliente" @selected($u->role === 'cliente') @if(auth()->id() === $u->id) disabled @endif>Inativo</option>
                                     <option value="adm" @selected($u->role === 'adm') @if(auth()->id() === $u->id) disabled @endif>Administrador</option>
                                     <option value="gerente" @selected($u->role === 'gerente')>Gerente</option>
                                     <option value="producao" @selected($u->role === 'producao') @if(auth()->id() === $u->id) disabled @endif>Produção</option>
@@ -275,7 +275,7 @@
                                                         name="role"
                                                         class="rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
                                                     >
-                                                        <option value="cliente" @selected($u->role === 'cliente') @if(auth()->id() === $u->id) disabled @endif>Cliente</option>
+                                                        <option value="cliente" @selected($u->role === 'cliente') @if(auth()->id() === $u->id) disabled @endif>Inativo</option>
                                                         <option value="adm" @selected($u->role === 'adm') @if(auth()->id() === $u->id) disabled @endif>Administrador</option>
                                                         <option value="gerente" @selected($u->role === 'gerente')>Gerente</option>
                                                         <option value="producao" @selected($u->role === 'producao') @if(auth()->id() === $u->id) disabled @endif>Produção</option>
@@ -308,7 +308,7 @@
                                                 'bg-indigo-50 text-indigo-700' => $u->role === 'gerente',
                                                 'bg-cyan-50 text-cyan-700' => $u->role === 'producao',
                                             ])>
-                                                {{ $u->is_owner ? 'Gerente' : ($u->role === 'adm' ? 'Administrador' : ($u->role === 'gerente' ? 'Gerente' : ($u->role === 'producao' ? 'Produção' : 'Cliente'))) }}
+                                                {{ $u->is_owner ? 'Gerente' : ($u->role === 'adm' ? 'Administrador' : ($u->role === 'gerente' ? 'Gerente' : ($u->role === 'producao' ? 'Produção' : 'Inativo'))) }}
                                             </span>
                                         </td>
                                     </tr>

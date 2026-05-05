@@ -63,7 +63,13 @@ class ManagerUserService
             }
         }
 
-        $target->update(['role' => $newRole]);
+        $isInactiveRole = $newRole === User::ROLE_CLIENTE;
+
+        $target->update([
+            'role' => $newRole,
+            'active' => ! $isInactiveRole,
+            'deactivated_at' => $isInactiveRole ? now() : null,
+        ]);
     }
 
     /**
@@ -84,14 +90,16 @@ class ManagerUserService
             'email' => $data['email'],
             'cpf_cnpj' => $cpfCnpj,
             'password' => Hash::make($rawPassword),
+            'active' => false,
+            'deactivated_at' => now(),
             'must_change_password' => true,
-            'role' => User::ROLE_ADM,
+            'role' => User::ROLE_CLIENTE,
             'is_owner' => false,
             'organization_id' => $organizationId,
             'unit_id' => $unitId,
         ]);
 
-        // Usuário interno deve acessar áreas protegidas imediatamente.
+        // Novo usuário interno nasce como cliente e pode autenticar imediatamente.
         $user->forceFill(['email_verified_at' => now()])->save();
 
         return $user;

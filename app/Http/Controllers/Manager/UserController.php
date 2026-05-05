@@ -43,11 +43,13 @@ class UserController extends Controller
 
     public function update(UpdateUserRoleRequest $request, User $user, TenantContext $tenantContext)
     {
+        $newRole = (string) $request->validated('role');
+
         try {
             $this->managerUserService->updateRole(
                 $request->user(),
                 $user,
-                (string) $request->validated('role'),
+                $newRole,
                 $tenantContext->organizationId(),
                 $tenantContext->unitId()
             );
@@ -60,10 +62,15 @@ class UserController extends Controller
         }
 
         if ($request->wantsJson()) {
-            return response()->json($user->fresh());
+            return response()->json([
+                'message' => $newRole === User::ROLE_CLIENTE
+                    ? 'Usuario inativado com sucesso.'
+                    : 'Papel atualizado com sucesso!',
+                'user' => $user->fresh(),
+            ]);
         }
 
-        return back()->with('status', 'Papel atualizado com sucesso!');
+        return back()->with('status', $newRole === User::ROLE_CLIENTE ? 'Usuario inativado com sucesso.' : 'Papel atualizado com sucesso!');
     }
 
     public function store(StoreInternalUserRequest $request, TenantContext $tenantContext)
@@ -76,10 +83,10 @@ class UserController extends Controller
         );
 
         if ($request->wantsJson()) {
-            return response()->json(['message' => 'Usuário interno criado com papel administrador.'], 201);
+            return response()->json(['message' => 'Usuario interno criado com status inativo.'], 201);
         }
 
-        return back()->with('status', 'Usuário interno criado com papel administrador.');
+        return back()->with('status', 'Usuario interno criado com status inativo.');
     }
 
     public function destroy(Request $request, User $user, TenantContext $tenantContext)

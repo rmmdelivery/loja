@@ -61,7 +61,7 @@ it('blocks removing last manager role', function () {
         ->toThrow(\DomainException::class, 'Deve existir pelo menos um gerente na unidade.');
 });
 
-it('creates internal user as admin in actor tenant', function () {
+it('creates internal user as client in actor tenant', function () {
     $service = app(ManagerUserService::class);
 
     $organization = Organization::create([
@@ -92,7 +92,9 @@ it('creates internal user as admin in actor tenant', function () {
         'password' => 'secret123',
     ], (int) $organization->id, (int) $unit->id);
 
-    expect($created->role)->toBe(User::ROLE_ADM)
+    expect($created->role)->toBe(User::ROLE_CLIENTE)
+        ->and($created->active)->toBeFalse()
+        ->and($created->deactivated_at)->not->toBeNull()
         ->and($created->organization_id)->toBe($organization->id)
         ->and($created->unit_id)->toBe($unit->id);
 });
