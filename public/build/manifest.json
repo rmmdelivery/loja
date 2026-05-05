@@ -6,7 +6,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-BLzjH3n_.css",
+    "file": "assets/app-BXKecGTE.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "names": [
@@ -14,7 +14,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-CT0Y6S7P.js",
+    "file": "assets/app-BNr0RYGz.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
