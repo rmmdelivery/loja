@@ -16,7 +16,7 @@
         </div>
     </x-slot>
 
-    <div class="pt-[5px] pb-4 overflow-x-hidden" data-product-edit-page>
+    <div class="pt-[5px] pb-24 overflow-x-hidden sm:pb-4" data-product-edit-page>
         <div class="mx-auto w-full max-w-6xl px-3 sm:px-4 lg:px-6 overflow-x-hidden">
 
             @if (session('success') || session('status'))
@@ -81,6 +81,7 @@
                 }"
             >
                 <form
+                    id="product-edit-form"
                     method="POST"
                     action="{{ route('adm.produtos.update', $product, false) }}"
                     enctype="multipart/form-data"
@@ -249,7 +250,7 @@
                         </div>
                     </section>
 
-                    <div class="border-t border-gray-200 px-3 py-2 bg-white sticky bottom-0 flex flex-col gap-2 xs:flex-row xs:items-center">
+                    <div class="hidden border-t border-gray-200 px-0 py-0 sm:flex sm:flex-col sm:gap-2 xs:flex-row xs:items-center">
                         <x-primary-button class="w-full justify-center px-2 py-1.5 text-xs xs:w-auto">Salvar alterações</x-primary-button>
                         <a href="{{ route('adm.produtos.index', absolute: false) }}" class="inline-flex w-full justify-center rounded-md border px-2 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 xs:w-auto">
                             Cancelar
@@ -257,6 +258,14 @@
                     </div>
                 </form>
             </div>
+        </div>
+    </div>
+
+    <div class="fixed bottom-0 left-0 right-0 z-50 sm:hidden">
+        <div class="mx-auto w-full max-w-6xl px-3 pb-3">
+            <x-primary-button form="product-edit-form" class="w-full justify-center rounded-xl bg-green-600 px-3 py-3 text-sm font-extrabold normal-case tracking-normal shadow-lg hover:bg-green-700 focus:bg-green-700 active:bg-green-800 sm:hidden">
+                Salvar alterações
+            </x-primary-button>
         </div>
     </div>
 </x-app-layout>

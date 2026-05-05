@@ -35,7 +35,7 @@
         </div>
     </x-slot>
 
-    <div class="pt-[5px] pb-4 overflow-x-hidden" data-product-create-page>
+    <div class="pt-[5px] pb-24 overflow-x-hidden sm:pb-4" data-product-create-page>
         <div class="mx-auto w-full max-w-6xl px-3 sm:px-4 lg:px-6 overflow-x-hidden">
 
             @if (($errorMessage ?? session('error')))
@@ -177,4 +177,14 @@
             </p>
         </div>
     </div>
+
+    @if ($selectedCreateCard !== 'extras')
+        <div class="fixed bottom-0 left-0 right-0 z-50 sm:hidden">
+            <div class="mx-auto w-full max-w-6xl px-3 pb-3">
+                <x-primary-button form="product-create-form" id="product-submit-btn-mobile" class="w-full justify-center rounded-xl bg-green-600 px-3 py-3 text-sm font-extrabold normal-case tracking-normal shadow-lg hover:bg-green-700 focus:bg-green-700 active:bg-green-800 sm:hidden">
+                    <span id="product-submit-label-mobile">Salvar produto</span>
+                </x-primary-button>
+            </div>
+        </div>
+    @endif
 </x-app-layout>

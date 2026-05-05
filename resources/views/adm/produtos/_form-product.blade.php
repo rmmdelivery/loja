@@ -242,7 +242,7 @@
         </div>
     </section>
 
-    <div class="border-t border-gray-200 px-3 py-2 bg-white sticky bottom-0 flex flex-col gap-2 xs:flex-row xs:items-center sm:static sm:border-t-0 sm:bg-transparent sm:px-0 sm:py-0">
+    <div class="hidden border-t border-gray-200 bg-transparent px-0 py-0 sm:flex sm:flex-col sm:gap-2 xs:flex-row xs:items-center">
         <x-primary-button id="product-submit-btn" class="w-full justify-center px-2 py-1.5 text-xs xs:w-auto">
             <span id="product-submit-label">Salvar produto</span>
             <span id="product-submit-spinner" class="hidden ml-2">
