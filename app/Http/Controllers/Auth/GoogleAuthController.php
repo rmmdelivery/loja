@@ -150,10 +150,7 @@ class GoogleAuthController extends Controller
             ]
         );
 
-        Auth::login($user, true);
-        $request->session()->regenerate();
-
-        $target = ($isNewOrg ?? false) ? '/gerente/filiais?setup=1' : '/gerente/filiais';
+        $target = ($isNewOrg ?? false) ? '/dashboard' : '/gerente/filiais';
         return redirect()->away($this->buildTenantAutoLoginUrl($user, $target));
     }
 

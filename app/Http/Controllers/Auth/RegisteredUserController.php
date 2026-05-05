@@ -114,9 +114,6 @@ class RegisteredUserController extends Controller
 
         event(new Registered($user));
 
-        Auth::login($user);
-        $request->session()->regenerate();
-
         // Redirecionar para o tenant no domínio correto por ambiente.
         $isProduction = app()->environment('production');
         $baseDomain = $isProduction
@@ -135,7 +132,7 @@ class RegisteredUserController extends Controller
                 $tenantHost,
                 $portSuffix,
                 $user->id,
-                '/gerente/filiais?setup=1'
+                '/dashboard'
             );
 
             return redirect()->away($tenantUrl)
@@ -152,7 +149,7 @@ class RegisteredUserController extends Controller
             $tenantHost,
             $portSuffix,
             $user->id,
-            '/gerente/filiais?setup=1'
+            '/dashboard'
         );
 
         return redirect()->away($tenantUrl)

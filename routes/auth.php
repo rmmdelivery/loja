@@ -12,11 +12,11 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('guest')->group(function () {
-    Route::get('auth/tenant-auto-login', [AuthenticatedSessionController::class, 'tenantAutoLogin'])
-        ->middleware('signed:relative')
-        ->name('auth.tenant.auto-login');
+Route::get('auth/tenant-auto-login', [AuthenticatedSessionController::class, 'tenantAutoLogin'])
+    ->middleware('signed:relative')
+    ->name('auth.tenant.auto-login');
 
+Route::middleware('guest')->group(function () {
     Route::get('auth/google/redirect', [GoogleAuthController::class, 'redirect'])
         ->middleware('tenant.context')
         ->name('auth.google.redirect');

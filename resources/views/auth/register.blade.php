@@ -19,7 +19,7 @@
             <hr class="flex-1">
         </div>
 
-        <form method="POST" action="{{ route('register') }}" class="space-y-4">
+        <form id="register-form" method="POST" action="{{ route('register') }}" class="space-y-4">
             @csrf
 
             <div>
@@ -45,7 +45,9 @@
                 <x-text-input id="password_confirmation" type="password" name="password_confirmation" class="w-full" required />
             </div>
 
-            <button class="w-full bg-red-600 text-white py-3 rounded-xl font-bold text-base">
+            <input type="hidden" id="organization_slug" name="organization_slug" value="{{ old('organization_slug') }}">
+
+            <button id="open-register-slug-modal" type="button" class="w-full bg-red-600 text-white py-3 rounded-xl font-bold text-base">
                 Criar conta
             </button>
         </form>
@@ -55,5 +57,128 @@
             <a href="{{ route('login') }}" class="font-semibold">Entrar</a>
         </p>
     </div>
+
+    <div id="register-slug-modal" class="hidden fixed inset-0 z-50 bg-black/50 px-4">
+        <div class="flex min-h-full items-center justify-center">
+            <div class="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl">
+                <div class="mb-1 flex items-center gap-2">
+                    <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-indigo-50">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-5 text-indigo-600" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M9.293 2.293a1 1 0 0 1 1.414 0l7 7A1 1 0 0 1 17 11h-1v6a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-6H3a1 1 0 0 1-.707-1.707l7-7Z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                    <h3 class="text-base font-semibold text-gray-900">Defina o endereço da sua loja</h3>
+                </div>
+                <p class="mb-4 text-sm text-gray-500">Este será seu link compartilhável para redes sociais e atendimento.</p>
+
+                <div class="mb-5">
+                    <label for="register-slug-input" class="block text-sm font-medium text-gray-700 mb-1">Link da loja</label>
+                    <div class="flex rounded-md shadow-sm">
+                        <input
+                            id="register-slug-input"
+                            type="text"
+                            value="{{ old('organization_slug') }}"
+                            class="w-full min-w-0 flex-1 rounded-l-md border-gray-300 shadow-sm text-sm text-gray-900 focus:border-indigo-500 focus:ring-indigo-500"
+                            required
+                            autocorrect="off"
+                            autocapitalize="none"
+                            spellcheck="false"
+                        >
+                        <span class="inline-flex items-center rounded-r-md border border-l-0 border-gray-300 bg-gray-100 px-3 text-xs text-gray-700 select-none">.ebdsystems.com</span>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1">
+                        <span id="register-slug-preview" class="text-gray-900 font-semibold">{{ old('organization_slug') }}</span><span class="text-gray-700">.ebdsystems.com</span>
+                    </p>
+                    <p id="register-slug-feedback" class="mt-1 text-xs text-red-600"></p>
+                </div>
+
+                <div class="flex items-center justify-end gap-3">
+                    <button
+                        id="submit-register-with-slug"
+                        type="button"
+                        class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    >Salvar endereço e continuar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const form = document.getElementById('register-form');
+            const openBtn = document.getElementById('open-register-slug-modal');
+            const modal = document.getElementById('register-slug-modal');
+            const slugInput = document.getElementById('register-slug-input');
+            const slugHidden = document.getElementById('organization_slug');
+            const slugPreview = document.getElementById('register-slug-preview');
+            const slugFeedback = document.getElementById('register-slug-feedback');
+            const submitBtn = document.getElementById('submit-register-with-slug');
+            const nameInput = document.getElementById('name');
+            const emailInput = document.getElementById('email');
+
+            if (!form || !openBtn || !modal || !slugInput || !slugHidden || !submitBtn) {
+                return;
+            }
+
+            const normalizeSlug = (value) => String(value || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .replace(/[^a-z0-9-]/g, '-')
+                .replace(/-+/g, '-')
+                .replace(/^-|-$/g, '')
+                .slice(0, 50);
+
+            const suggestSlug = () => {
+                const byName = normalizeSlug(nameInput ? nameInput.value : '');
+                if (byName !== '') return byName;
+
+                const byEmail = normalizeSlug((emailInput && emailInput.value.includes('@')) ? emailInput.value.split('@')[0] : '');
+                if (byEmail !== '') return byEmail;
+
+                return 'minha-loja';
+            };
+
+            const syncPreview = () => {
+                const normalized = normalizeSlug(slugInput.value);
+                slugInput.value = normalized;
+
+                if (slugPreview) {
+                    slugPreview.textContent = normalized;
+                }
+
+                if (slugFeedback) {
+                    slugFeedback.textContent = normalized === ''
+                        ? 'Informe um slug para continuar.'
+                        : '';
+                }
+            };
+
+            openBtn.addEventListener('click', () => {
+                const base = normalizeSlug(slugHidden.value) || suggestSlug();
+                slugInput.value = base;
+                syncPreview();
+                modal.classList.remove('hidden');
+                slugInput.focus();
+                slugInput.select();
+            });
+
+            slugInput.addEventListener('input', syncPreview);
+
+            submitBtn.addEventListener('click', () => {
+                const normalized = normalizeSlug(slugInput.value);
+                slugInput.value = normalized;
+                syncPreview();
+
+                if (normalized === '') {
+                    slugInput.focus();
+                    return;
+                }
+
+                slugHidden.value = normalized;
+                form.submit();
+            });
+        })();
+    </script>
 
 </x-guest-layout>
