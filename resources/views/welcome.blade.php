@@ -255,7 +255,7 @@ Quero ficar com meu lucro
 
 @if(Route::has('auth.google.redirect'))
 <a
-href="{{ route('auth.google.redirect') }}"
+href="{{ route('auth.google.redirect', ['intent' => 'register']) }}"
 class="btn-primary btn-google"
 >
 Criar conta com Google
@@ -379,7 +379,7 @@ Recuperar R$6.000/mês agora
 </a>
 
 @if(Route::has('auth.google.redirect'))
-<a href="{{ route('auth.google.redirect') }}" class="btn-primary btn-google">
+<a href="{{ route('auth.google.redirect', ['intent' => 'register']) }}" class="btn-primary btn-google">
 Criar conta com Google
 </a>
 @endif
@@ -552,7 +552,7 @@ Criar meu sistema e começar a lucrar mais
 </a>
 
 @if(Route::has('auth.google.redirect'))
-<a href="{{ route('auth.google.redirect') }}" class="btn-primary btn-google">
+<a href="{{ route('auth.google.redirect', ['intent' => 'register']) }}" class="btn-primary btn-google">
 Criar conta com Google
 </a>
 @endif

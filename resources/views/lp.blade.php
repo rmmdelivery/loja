@@ -150,7 +150,7 @@ Criar cardápio grátis
 
 @if(Route::has('auth.google.redirect'))
 <a
-href="{{ route('auth.google.redirect') }}"
+href="{{ route('auth.google.redirect', ['intent' => 'register']) }}"
 class="hidden sm:inline-flex rounded-xl px-4 py-3 text-sm font-black hover:scale-105 transition btn-google"
 >
 Google
@@ -192,7 +192,7 @@ Quero ficar com meu lucro
 
 @if(Route::has('auth.google.redirect'))
 <a
-href="{{ route('auth.google.redirect') }}"
+href="{{ route('auth.google.redirect', ['intent' => 'register']) }}"
 class="btn-primary btn-google"
 >
 Criar conta com Google
@@ -355,7 +355,7 @@ Quero ficar com meu lucro
 
 @if(Route::has('auth.google.redirect'))
 <a
-href="{{ route('auth.google.redirect') }}"
+href="{{ route('auth.google.redirect', ['intent' => 'register'], ['intent' => 'register']) }}"
 class="btn-primary btn-google"
 >
 Criar conta com Google
@@ -983,7 +983,7 @@ Quero ficar com meu lucro
 
 @if(Route::has('auth.google.redirect'))
 <a
-href="{{ route('auth.google.redirect') }}"
+href="{{ route('auth.google.redirect', ['intent' => 'register']) }}"
 class="btn-primary btn-google"
 >
 Criar conta com Google
