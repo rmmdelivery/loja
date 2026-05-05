@@ -3,14 +3,14 @@
     data-submission-form="additionals"
     method="POST"
     action="{{ route('adm.produtos.additionals.store', absolute: false) }}"
-    class="space-y-4"
+    class="space-y-5 overflow-x-hidden"
 >
     @csrf
 
     <section class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm sm:rounded-lg">
         <button
             type="button"
-            class="flex w-full items-start justify-between gap-4 px-4 py-4 text-left sm:px-5"
+            class="flex w-full items-start justify-between gap-4 px-4 py-5 text-left sm:px-5"
             @click="setActiveCard('extras')"
         >
             <div>
@@ -26,16 +26,16 @@
             </div>
         </button>
 
-        <div x-show="activeCard === 'extras'" x-transition.opacity.duration.150ms class="border-t border-gray-100 px-4 py-4 sm:px-5 sm:py-5">
-            <div class="space-y-4">
-                <div class="grid grid-cols-1 gap-3 xl:grid-cols-[220px_minmax(0,1fr)] xl:items-center">
-                    <div>
+        <div x-show="activeCard === 'extras'" x-transition.opacity.duration.150ms class="border-t border-gray-100 px-4 py-5 sm:px-5 sm:py-6">
+            <div class="space-y-5 min-w-0">
+                <div class="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[220px_minmax(0,1fr)] xl:items-center">
+                    <div class="min-w-0">
                         <x-input-label for="extra_category_select" value="Classe" />
                         <select
                             id="extra_category_select"
                             x-model="extraCategory"
                             @change="setExtraCategory($event.target.value)"
-                            class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0"
+                            class="mt-1 block h-10 w-full rounded-md border-gray-300 py-1.5 text-sm focus:border-gray-400 focus:ring-0"
                             x-bind:disabled="categoryOptions.length === 0"
                         >
                             <option value="">Selecione a classe:</option>
@@ -44,11 +44,11 @@
                             </template>
                         </select>
 
-                        <x-input-label for="extra_subclass_select" value="Subclasse" class="mt-3" />
+                        <x-input-label for="extra_subclass_select" value="Subclasse" class="mt-4" />
                         <select
                             id="extra_subclass_select"
                             x-model="extraSubclass"
-                            class="mt-1 block w-full rounded-md border-gray-300 focus:border-gray-400 focus:ring-0"
+                            class="mt-1 block h-10 w-full rounded-md border-gray-300 py-1.5 text-sm focus:border-gray-400 focus:ring-0"
                             x-bind:disabled="filteredSubclassOptions.length === 0"
                         >
                             <option value="">Selecione a subclasse:</option>
@@ -58,15 +58,15 @@
                         </select>
                     </div>
 
-                    <div>
+                    <div class="min-w-0">
                         <x-input-label for="extra_name_input" value="Adicionar item" />
-                        <div class="mt-1 flex flex-wrap items-center gap-2 xl:flex-nowrap">
-                            <span class="shrink-0 text-sm text-gray-600">Nome do adicional:</span>
+                        <div class="mt-1.5 flex min-w-0 flex-wrap items-center gap-3 sm:flex-nowrap">
+                            <span class="shrink-0 text-sm text-gray-600">Nome:</span>
                             <x-text-input
                                 id="extra_name_input"
                                 type="text"
                                 maxlength="20"
-                                class="block min-w-0 flex-1"
+                                class="block h-10 min-w-0 max-w-full flex-1 py-1.5 text-sm"
                                 placeholder="Nome"
                                 x-model="extraDraft.name"
                             />
@@ -79,14 +79,14 @@
                                 max="999"
                                 step="0.01"
                                 inputmode="decimal"
-                                class="block w-28"
+                                class="block h-10 w-28 max-w-full py-1.5 text-sm"
                                 placeholder="999,00"
                                 x-model="extraDraft.price"
                             />
 
                             <button
                                 type="button"
-                                class="inline-flex h-11 w-11 items-center justify-center rounded-md border border-gray-300 bg-white text-lg font-semibold text-gray-900 hover:bg-gray-50"
+                                class="inline-flex h-10 w-10 items-center justify-center rounded-md border border-gray-300 bg-white text-lg font-semibold text-gray-900 hover:bg-gray-50"
                                 @click="addExtra()"
                                 aria-label="Adicionar adicional"
                             >
@@ -96,15 +96,15 @@
                     </div>
                 </div>
 
-                <div class="rounded-lg border border-gray-200 bg-gray-50 p-4">
-                    <div class="flex items-center justify-between gap-3">
-                        <p class="text-sm font-semibold text-gray-900">
+                <div class="rounded-lg border border-gray-200 bg-gray-50 p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <p class="min-w-0 text-sm font-semibold text-gray-900">
                                 Lista: <span x-text="subclassLabel(extraSubclass)"></span>
                         </p>
                             <span class="text-xs text-gray-500" x-text="extraSubclass && extras[extraSubclass] ? `${extras[extraSubclass].length} item(ns)` : '0 item(ns)'"></span>
                     </div>
 
-                    <ol class="mt-3 space-y-2 text-sm text-gray-700">
+                    <ol class="mt-3.5 space-y-3 text-sm text-gray-700">
                         <template x-if="!extraCategory">
                             <li class="rounded-md border border-dashed border-gray-300 px-3 py-2 text-gray-500">
                                 Selecione uma classe para visualizar as subclasses.
@@ -124,15 +124,15 @@
                         </template>
 
                         <template x-for="(item, index) in (extraSubclass && extras[extraSubclass] ? extras[extraSubclass] : [])" :key="`${extraSubclass}-${index}`">
-                            <li class="flex items-center justify-between gap-3 rounded-md border border-gray-200 bg-white px-3 py-2">
-                                <div class="min-w-0">
-                                    <span class="font-medium" x-text="`${index + 1}. ${item.name || 'Sem nome'}`"></span>
+                            <li class="flex items-center justify-between gap-3 rounded-md border border-gray-200 bg-white px-3 py-2.5">
+                                <div class="min-w-0 break-words">
+                                    <span class="font-medium break-words" x-text="`${index + 1}. ${item.name || 'Sem nome'}`"></span>
                                     <span class="ml-2 text-gray-500" x-text="item.price ? `R$ ${item.price}` : 'Sem valor'"></span>
                                 </div>
 
                                 <button
                                     type="button"
-                                    class="inline-flex h-8 items-center justify-center rounded-md border border-gray-300 px-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
+                                    class="inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-gray-300 px-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
                                     @click="removeExtra(extraSubclass, index)"
                                 >
                                     Remover
@@ -155,7 +155,7 @@
                 </template>
 
                 <div class="flex flex-col gap-2 xs:flex-row xs:items-center">
-                    <x-primary-button class="w-full justify-center xs:w-auto">Salvar adicionais</x-primary-button>
+                    <x-primary-button class="w-full justify-center px-2 py-1.5 text-xs xs:w-auto">Salvar adicionais</x-primary-button>
                 </div>
             </div>
         </div>

@@ -44,7 +44,7 @@ class ProductController extends Controller
 
     public function create(Request $request, TenantContext $tenantContext): View
     {
-        return view('adm.produtos.create', $this->productCreateViewData($tenantContext));
+        return view('adm.produtos.create', $this->productCreateViewData($tenantContext, $request));
     }
 
     public function store(StoreProductRequest $request, TenantContext $tenantContext): \Symfony\Component\HttpFoundation\Response
@@ -78,8 +78,20 @@ class ProductController extends Controller
             session()->put('adm.products.last_success_message', "Produto {$product->name} criado com sucesso!");
             session()->forget(['adm.products.last_error_message', 'adm.products.last_debug_error']);
 
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => "Produto {$product->name} criado com sucesso!",
+                    'product' => [
+                        'id' => $product->id,
+                        'name' => $product->name,
+                        'slug' => $product->slug,
+                    ],
+                ], 201);
+            }
+
             return response()->view('adm.produtos.create', array_merge(
-                $this->productCreateViewData($tenantContext),
+                $this->productCreateViewData($tenantContext, $request),
                 [
                     'successMessage' => "Produto {$product->name} criado com sucesso!",
                     'createdProduct' => $product,
@@ -107,8 +119,15 @@ class ProductController extends Controller
             session()->put('adm.products.last_debug_error', $this->formatDiagnosticMessage($e));
             session()->forget('adm.products.last_success_message');
 
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Não foi possível criar o produto.',
+                ], 500);
+            }
+
             return response()->view('adm.produtos.create', array_merge(
-                $this->productCreateViewData($tenantContext),
+                $this->productCreateViewData($tenantContext, $request),
                 [
                     'errorMessage' => 'Não foi possível criar o produto.',
                     'debugError' => $this->formatDiagnosticMessage($e),
@@ -143,7 +162,7 @@ class ProductController extends Controller
             session()->forget(['adm.products.last_error_message', 'adm.products.last_debug_error']);
 
             return response()->view('adm.produtos.create', array_merge(
-                $this->productCreateViewData($tenantContext),
+                $this->productCreateViewData($tenantContext, $request),
                 [
                     'successMessage' => 'Adicionais salvos com sucesso!',
                     'submissionReport' => $submissionReport,
@@ -170,7 +189,7 @@ class ProductController extends Controller
             session()->forget('adm.products.last_success_message');
 
             return response()->view('adm.produtos.create', array_merge(
-                $this->productCreateViewData($tenantContext),
+                $this->productCreateViewData($tenantContext, $request),
                 [
                     'errorMessage' => 'Não foi possível salvar os adicionais.',
                     'debugError' => $this->formatDiagnosticMessage($e),
@@ -180,7 +199,7 @@ class ProductController extends Controller
         }
     }
 
-    public function edit(Product $produto, TenantContext $tenantContext): View
+    public function edit(Product $produto, Request $request, TenantContext $tenantContext): View
     {
         $organizationId = $tenantContext->organizationId();
         $unitId = $tenantContext->unitId();
@@ -241,11 +260,87 @@ class ProductController extends Controller
             })
             ->all();
 
+        // --- Dados Alpine.js (movidos da view para respeitar o frontend-contract) ---
+
+        $oldPizzaSizes = $request->old('sizes', $pizzaSizeRows);
+
+        if (!is_array($oldPizzaSizes)) {
+            $oldPizzaSizes = [];
+        }
+
+        $normalizedPizzaSizes = array_values(array_filter(array_map(static function ($row): ?array {
+            if (!is_array($row)) {
+                return null;
+            }
+
+            $name           = trim((string) ($row['name'] ?? ''));
+            $type           = trim((string) ($row['type'] ?? ''));
+            $sliceCount     = trim((string) ($row['slice_count'] ?? ''));
+            $diameterCm     = trim((string) ($row['diameter_cm'] ?? ''));
+            $flavorsAllowed = trim((string) ($row['flavors_allowed'] ?? ''));
+            $price          = trim((string) ($row['price'] ?? ''));
+
+            if ($name === '' && $type === '' && $sliceCount === '' && $diameterCm === '' && $flavorsAllowed === '' && $price === '') {
+                return null;
+            }
+
+            return [
+                'name'            => $name,
+                'type'            => $type,
+                'slice_count'     => $sliceCount,
+                'diameter_cm'     => $diameterCm,
+                'flavors_allowed' => $flavorsAllowed,
+                'price'           => $price,
+            ];
+        }, $oldPizzaSizes)));
+
+        $normalizedSizeTemplatesByClass = collect($sizeTemplatesByClass)
+            ->mapWithKeys(static function ($rows, $classId): array {
+                $normalizedRows = collect(is_array($rows) ? $rows : [])
+                    ->map(static fn($row): array => [
+                        'name'            => trim((string) ($row['name'] ?? '')),
+                        'type'            => trim((string) ($row['type'] ?? '')),
+                        'slice_count'     => trim((string) ($row['slice_count'] ?? '')),
+                        'diameter_cm'     => trim((string) ($row['diameter_cm'] ?? '')),
+                        'flavors_allowed' => trim((string) ($row['flavors_allowed'] ?? '')),
+                        'price'           => trim((string) ($row['price'] ?? '')),
+                    ])
+                    ->filter(static fn(array $row): bool => $row['name'] !== '')
+                    ->values()
+                    ->all();
+
+                return [(string) $classId => $normalizedRows];
+            })
+            ->all();
+
+        $selectedClassId = (string) $request->old('catalog_class_id', $produto->catalog_class_id);
+
+        if ($normalizedPizzaSizes === [] && $selectedClassId !== '') {
+            $normalizedPizzaSizes = $normalizedSizeTemplatesByClass[$selectedClassId] ?? [];
+        }
+
+        $classSlugById = $classes
+            ->mapWithKeys(static fn($class): array => [(string) $class->id => (string) $class->slug])
+            ->all();
+
+        $currentEditImageSource = (string) $request->old(
+            'image_source',
+            $produto->image_path ? 'upload' : ($produto->image_url ? 'url' : 'none')
+        );
+
+        $currentEditPreview = ($request->old('image_url', $produto->cover_url) ?: 'https://picsum.photos/seed/placeholder/640/640');
+
         return view('adm.produtos.edit', [
-            'product' => $produto,
-            'classes' => $classes,
-            'pizzaSizes' => $pizzaSizeRows,
-            'sizeTemplatesByClass' => $sizeTemplatesByClass,
+            'product'                       => $produto,
+            'classes'                       => $classes,
+            'pizzaSizes'                    => $pizzaSizeRows,
+            'sizeTemplatesByClass'          => $sizeTemplatesByClass,
+            'normalizedPizzaSizes'          => $normalizedPizzaSizes,
+            'normalizedSizeTemplatesByClass' => $normalizedSizeTemplatesByClass,
+            'selectedClassId'               => $selectedClassId,
+            'classSlugById'                 => $classSlugById,
+            'currentEditImageSource'        => $currentEditImageSource,
+            'currentEditPreview'            => $currentEditPreview,
         ]);
     }
 
@@ -364,9 +459,9 @@ class ProductController extends Controller
     }
 
     /**
-     * @return array{classes: \Illuminate\Database\Eloquent\Collection<int, CatalogClass>, storedAdditionals: array<string, array<int, array{name: string, price: string}>>, sizeTemplatesByClass: array<string, array<int, array{name: string, slice_count: string, diameter_cm: string, flavors_allowed: string}>>}
+     * @return array<string, mixed>
      */
-    private function productCreateViewData(TenantContext $tenantContext): array
+    private function productCreateViewData(TenantContext $tenantContext, Request $request): array
     {
         $organizationId = $tenantContext->organizationId();
         $unitId = $tenantContext->unitId();
@@ -426,15 +521,179 @@ class ProductController extends Controller
             })
             ->all();
 
+        // --- Dados Alpine.js (movidos da view para respeitar o frontend-contract) ---
+
+        $extraCategoryOptions = $classes
+            ->map(static fn($class): array => [
+                'value' => (string) $class->id,
+                'label' => (string) $class->name,
+            ])
+            ->values()
+            ->all();
+
+        $extraSubclassOptions = $classes
+            ->flatMap(static fn($class) => collect($class->subclasses ?? [])->map(
+                static fn($subclass): array => [
+                    'value'      => (string) $subclass->id,
+                    'label'      => (string) $subclass->name,
+                    'classValue' => (string) $class->id,
+                    'classLabel' => (string) $class->name,
+                ]
+            ))
+            ->values()
+            ->all();
+
+        $extraSubclassOptionsByClass = collect($extraSubclassOptions)
+            ->groupBy(static fn(array $option): string => (string) ($option['classValue'] ?? ''))
+            ->map(static fn($items): array => collect($items)->values()->all())
+            ->all();
+
+        $categoryLabelById = collect($extraCategoryOptions)
+            ->mapWithKeys(static fn(array $option): array => [
+                (string) ($option['value'] ?? '') => (string) ($option['label'] ?? ''),
+            ])
+            ->all();
+
+        $subclassLabelById = collect($extraSubclassOptions)
+            ->mapWithKeys(static fn(array $option): array => [
+                (string) ($option['value'] ?? '') => trim(((string) ($option['classLabel'] ?? '')) . ' • ' . ((string) ($option['label'] ?? ''))),
+            ])
+            ->all();
+
+        $defaultExtraCategory = (string) (data_get($extraCategoryOptions, '0.value') ?? '');
+        $defaultExtraSubclass = (string) (collect($extraSubclassOptions)->firstWhere('classValue', $defaultExtraCategory)['value'] ?? '');
+
+        $oldExtras   = $request->old('extras', $request->input('extras', []));
+        $storedExtras = $storedAdditionals;
+
+        $normalizedExtras = collect($extraSubclassOptions)
+            ->mapWithKeys(static function (array $option) use ($oldExtras, $storedExtras): array {
+                $subclass = (string) ($option['value'] ?? '');
+                $rows = data_get($oldExtras, $subclass, data_get($storedExtras, $subclass, []));
+
+                if (!is_array($rows)) {
+                    $rows = [];
+                }
+
+                $normalizedRows = array_values(array_filter(array_map(static function ($row): ?array {
+                    if (!is_array($row)) {
+                        return null;
+                    }
+
+                    $name  = trim((string) ($row['name'] ?? ''));
+                    $price = trim((string) ($row['price'] ?? ''));
+
+                    if ($name === '' && $price === '') {
+                        return null;
+                    }
+
+                    return ['name' => $name, 'price' => $price];
+                }, $rows)));
+
+                return [$subclass => $normalizedRows];
+            })
+            ->all();
+
+        $oldPizzaSizes = $request->old('sizes', $request->input('sizes', []));
+
+        if (!is_array($oldPizzaSizes)) {
+            $oldPizzaSizes = [];
+        }
+
+        $normalizedPizzaSizes = array_values(array_filter(array_map(static function ($row): ?array {
+            if (!is_array($row)) {
+                return null;
+            }
+
+            $name          = trim((string) ($row['name'] ?? ''));
+            $type          = trim((string) ($row['type'] ?? ''));
+            $sliceCount    = trim((string) ($row['slice_count'] ?? ''));
+            $diameterCm    = trim((string) ($row['diameter_cm'] ?? ''));
+            $flavorsAllowed = trim((string) ($row['flavors_allowed'] ?? ''));
+
+            if ($name === '' && $type === '' && $sliceCount === '' && $diameterCm === '' && $flavorsAllowed === '') {
+                return null;
+            }
+
+            return [
+                'name'            => $name,
+                'type'            => $type,
+                'slice_count'     => $sliceCount,
+                'diameter_cm'     => $diameterCm,
+                'flavors_allowed' => $flavorsAllowed,
+                'price'           => trim((string) ($row['price'] ?? '')),
+                'locked'          => trim((string) ($row['price'] ?? '')) !== '',
+            ];
+        }, $oldPizzaSizes)));
+
+        $normalizedSizeTemplatesByClass = collect($sizeTemplatesByClass)
+            ->mapWithKeys(static function ($rows, $classId): array {
+                $normalizedRows = collect(is_array($rows) ? $rows : [])
+                    ->map(static fn($row): array => [
+                        'name'            => trim((string) ($row['name'] ?? '')),
+                        'type'            => trim((string) ($row['type'] ?? '')),
+                        'slice_count'     => trim((string) ($row['slice_count'] ?? '')),
+                        'diameter_cm'     => trim((string) ($row['diameter_cm'] ?? '')),
+                        'flavors_allowed' => trim((string) ($row['flavors_allowed'] ?? '')),
+                        'price'           => trim((string) ($row['price'] ?? '')),
+                        'locked'          => trim((string) ($row['price'] ?? '')) !== '',
+                    ])
+                    ->filter(static fn(array $row): bool => $row['name'] !== '')
+                    ->values()
+                    ->all();
+
+                return [(string) $classId => $normalizedRows];
+            })
+            ->all();
+
+        $selectedClassId = (string) $request->old('catalog_class_id', $request->input('catalog_class_id'));
+
+        if ($normalizedPizzaSizes === [] && $selectedClassId !== '') {
+            $normalizedPizzaSizes = $normalizedSizeTemplatesByClass[$selectedClassId] ?? [];
+        }
+
+        $classSlugById = $classes
+            ->mapWithKeys(static fn($class): array => [(string) $class->id => (string) $class->slug])
+            ->all();
+
+        $isPizzaClassById = collect($classSlugById)
+            ->mapWithKeys(static fn(string $slug, string $classId): array => [
+                $classId => in_array($slug, ['pizza', 'pizzas'], true),
+            ])
+            ->all();
+
+        $isSizeClassSelectedById = collect($classSlugById)
+            ->mapWithKeys(static fn(string $slug, string $classId): array => [
+                $classId => $slug !== '' && $slug !== 'bebidas',
+            ])
+            ->all();
+
+        $selectedCreateCard = $request->input('card') === 'extras' ? 'extras' : 'products';
+
         return [
-            'classes' => $classes,
-            'storedAdditionals' => $storedAdditionals,
-            'sizeTemplatesByClass' => $sizeTemplatesByClass,
-            'nextSku' => $this->skuGeneratorService->generateNextSku($organizationId, $unitId),
-            'submissionReport' => session('adm.products.last_submission_report'),
-            'successMessage' => session('adm.products.last_success_message'),
-            'errorMessage' => session('adm.products.last_error_message'),
-            'debugError' => session('adm.products.last_debug_error'),
+            'classes'                       => $classes,
+            'storedAdditionals'             => $storedAdditionals,
+            'sizeTemplatesByClass'          => $sizeTemplatesByClass,
+            'nextSku'                       => $this->skuGeneratorService->generateNextSku($organizationId, $unitId),
+            'submissionReport'              => session('adm.products.last_submission_report'),
+            'successMessage'                => session('adm.products.last_success_message'),
+            'errorMessage'                  => session('adm.products.last_error_message'),
+            'debugError'                    => session('adm.products.last_debug_error'),
+            'selectedCreateCard'            => $selectedCreateCard,
+            'extraCategoryOptions'          => $extraCategoryOptions,
+            'extraSubclassOptions'          => $extraSubclassOptions,
+            'extraSubclassOptionsByClass'   => $extraSubclassOptionsByClass,
+            'categoryLabelById'             => $categoryLabelById,
+            'subclassLabelById'             => $subclassLabelById,
+            'defaultExtraCategory'          => $defaultExtraCategory,
+            'defaultExtraSubclass'          => $defaultExtraSubclass,
+            'normalizedExtras'              => $normalizedExtras,
+            'normalizedPizzaSizes'          => $normalizedPizzaSizes,
+            'normalizedSizeTemplatesByClass' => $normalizedSizeTemplatesByClass,
+            'classSlugById'                 => $classSlugById,
+            'isPizzaClassById'              => $isPizzaClassById,
+            'isSizeClassSelectedById'       => $isSizeClassSelectedById,
+            'selectedClassId'               => $selectedClassId,
         ];
     }
 

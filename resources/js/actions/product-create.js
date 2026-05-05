@@ -1,13 +1,214 @@
 import { initProductForm } from './product-form';
 
-export function initProductCreatePage() {
-    const form = initProductForm('[data-product-create-page]');
-    if (!form) {
-        return;
+const TARGET_SIZE = 1254;
+const QUALITY = 0.85;
+
+function resizeImage(file) {
+    return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+
+                if (!ctx) {
+                    resolve(file);
+                    return;
+                }
+
+                const { width, height } = img;
+                const ratio = width / height;
+                let newWidth = TARGET_SIZE;
+                let newHeight = TARGET_SIZE;
+
+                if (ratio > 1) {
+                    newHeight = Math.round(TARGET_SIZE / ratio);
+                } else {
+                    newWidth = Math.round(TARGET_SIZE * ratio);
+                }
+
+                canvas.width = TARGET_SIZE;
+                canvas.height = TARGET_SIZE;
+
+                const offsetX = (TARGET_SIZE - newWidth) / 2;
+                const offsetY = (TARGET_SIZE - newHeight) / 2;
+
+                const outputType = ['image/png', 'image/webp'].includes(file.type) ? 'image/webp' : 'image/jpeg';
+                const outputExtension = outputType === 'image/webp' ? 'webp' : 'jpg';
+                const outputName = file.name.replace(/\.[^.]+$/, '') + '.' + outputExtension;
+
+                ctx.drawImage(img, offsetX, offsetY, newWidth, newHeight);
+
+                canvas.toBlob(
+                    (blob) => resolve(blob ? new File([blob], outputName, { type: outputType }) : file),
+                    outputType,
+                    outputType === 'image/webp' ? 0.8 : QUALITY
+                );
+            };
+            img.onerror = () => resolve(file);
+            img.src = String(event.target?.result || '');
+        };
+        reader.onerror = () => resolve(file);
+        reader.readAsDataURL(file);
+    });
+}
+
+function initImageHandlers(root) {
+    const preview = root.querySelector('#product_image_preview');
+    const fileInput = root.querySelector('#product_image_file');
+    const urlInput = root.querySelector('#product_image_url');
+    const sourceInput = root.querySelector('#product_image_source');
+    const placeholder = 'https://picsum.photos/seed/placeholder/640/640';
+    const initialPreview = (preview?.getAttribute('src') || '').trim() || placeholder;
+
+    if (fileInput && sourceInput && preview) {
+        fileInput.addEventListener('change', async () => {
+            const [file] = fileInput.files || [];
+            if (!file) return;
+
+            sourceInput.value = 'upload';
+            const resized = await resizeImage(file);
+            const dt = new DataTransfer();
+            dt.items.add(resized);
+            fileInput.files = dt.files;
+
+            const reader = new FileReader();
+            reader.onload = (e) => { preview.src = String(e.target?.result || placeholder); };
+            reader.readAsDataURL(resized);
+        });
     }
 
+    if (urlInput && sourceInput && preview) {
+        urlInput.addEventListener('input', () => {
+            const value = urlInput.value.trim();
+            if (value === '') {
+                if (sourceInput.value === 'url') preview.src = initialPreview;
+                return;
+            }
+            sourceInput.value = 'url';
+            preview.src = value;
+        });
+    }
+
+    if (preview) {
+        preview.addEventListener('error', () => { preview.src = placeholder; });
+    }
+}
+
+function showFeedback(feedbackEl, type, html) {
+    if (!feedbackEl) return;
+    const colors = type === 'success'
+        ? 'bg-green-50 text-green-800 border-green-200'
+        : 'bg-red-50 text-red-800 border-red-200';
+    feedbackEl.className = `rounded-lg px-4 py-3 border ${colors}`;
+    feedbackEl.innerHTML = html;
+    feedbackEl.classList.remove('hidden');
+    feedbackEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function clearFieldErrors(form) {
+    form.querySelectorAll('[data-field-error]').forEach((el) => { el.textContent = ''; });
+    form.querySelectorAll('[data-field-error-generated="true"]').forEach((el) => el.remove());
+}
+
+function normalizeFieldName(field) {
+    if (!field || !field.includes('.')) {
+        return field;
+    }
+
+    const [first, ...rest] = field.split('.');
+    return `${first}${rest.map((part) => `[${part}]`).join('')}`;
+}
+
+function findInputByName(form, name) {
+    return Array.from(form.elements).find((el) => {
+        return el instanceof HTMLInputElement
+            || el instanceof HTMLTextAreaElement
+            || el instanceof HTMLSelectElement
+            ? el.name === name
+            : false;
+    }) || null;
+}
+
+function getOrCreateFieldErrorElement(input) {
+    const wrapper = input.closest('div') || input.parentElement;
+    if (!wrapper) {
+        return null;
+    }
+
+    let errorEl = wrapper.querySelector('[data-field-error-generated="true"]');
+    if (!errorEl) {
+        errorEl = document.createElement('p');
+        errorEl.className = 'mt-2 text-sm text-red-600';
+        errorEl.dataset.fieldErrorGenerated = 'true';
+        wrapper.appendChild(errorEl);
+    }
+
+    return errorEl;
+}
+
+function showFieldErrors(form, errors) {
+    let firstInvalidInput = null;
+
+    Object.entries(errors).forEach(([field, messages]) => {
+        const message = Array.isArray(messages) ? messages[0] : messages;
+        const normalizedField = normalizeFieldName(field);
+        const input = findInputByName(form, field) || findInputByName(form, normalizedField);
+
+        if (!input) {
+            return;
+        }
+
+        const errorEl = getOrCreateFieldErrorElement(input);
+        if (errorEl) {
+            errorEl.textContent = message;
+        }
+
+        input.classList.add('border-red-500');
+
+        if (!firstInvalidInput) {
+            firstInvalidInput = input;
+        }
+    });
+
+    if (firstInvalidInput) {
+        firstInvalidInput.focus();
+        firstInvalidInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+}
+
+function setLoading(btn, labelEl, spinnerEl, loading) {
+    if (!btn) return;
+    btn.disabled = loading;
+    labelEl?.classList.toggle('opacity-50', loading);
+    spinnerEl?.classList.toggle('hidden', !loading);
+}
+
+function clearFieldHighlights(form) {
+    Array.from(form.elements).forEach((el) => {
+        if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
+            el.classList.remove('border-red-500');
+        }
+    });
+}
+
+export function initProductCreatePage() {
+    const form = initProductForm('[data-product-create-page]');
+    if (!form) return;
+
     const { root } = form;
-    const forms = Array.from(root.querySelectorAll('[data-submission-form]'));
+
+    initImageHandlers(root);
+
+    const productForm = root.querySelector('#product-create-form');
+    const feedbackEl = root.querySelector('#product-ajax-feedback');
+    const submitBtn = root.querySelector('#product-submit-btn');
+    const submitLabel = root.querySelector('#product-submit-label');
+    const submitSpinner = root.querySelector('#product-submit-spinner');
+    let successFeedbackTimeoutId = null;
+
+    // --- Relatório de submissão (dev) ---
     const reportEmpty = root.querySelector('#submission-report-empty');
     const reportRender = root.querySelector('#submission-report-render');
     const reportSummary = root.querySelector('#submission-report-summary');
@@ -23,23 +224,15 @@ export function initProductCreatePage() {
     }
 
     const escapeHtml = (value) => String(value ?? '-')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 
     const renderReport = (report) => {
-        if (!report || !reportSummary || !reportJson || !reportEmpty || !reportRender) {
-            return;
-        }
-
+        if (!report || !reportSummary || !reportJson || !reportEmpty || !reportRender) return;
         reportEmpty.classList.add('hidden');
         reportRender.classList.remove('hidden');
-
         const reachable = report?.database?.status?.reachable;
         const pingError = report?.database?.status?.ping_error;
-
         reportSummary.innerHTML = `
             <div class="space-y-2 text-sm">
                 <div><span class="text-slate-400">Status:</span> <strong>${escapeHtml(report.status ?? '-')}</strong></div>
@@ -62,129 +255,91 @@ export function initProductCreatePage() {
                 ${pingError ? `<div><span class="text-slate-400">Erro de conexão:</span><div class="mt-1 rounded bg-slate-800 px-3 py-2 text-red-300">${escapeHtml(pingError)}</div></div>` : ''}
             </div>
         `;
-
         reportJson.textContent = JSON.stringify(report, null, 2);
     };
-
-    const buildBrowserReport = (activeForm) => {
-        if (!activeForm) {
-            return null;
-        }
-
-        const formData = new FormData(activeForm);
-        const payload = {};
-
-        for (const [key, value] of formData.entries()) {
-            if (key === '_token') {
-                continue;
-            }
-
-            if (value instanceof File) {
-                payload[key] = value.name ? {
-                    name: value.name,
-                    size: value.size,
-                    type: value.type,
-                } : null;
-                continue;
-            }
-
-            payload[key] = value;
-        }
-
-        return {
-            timestamp: new Date().toLocaleString('pt-BR'),
-            status: 'enviado pelo navegador; aguardando resposta do servidor',
-            environment: 'browser',
-            request: {
-                url: window.location.href,
-                method: activeForm.method || 'POST',
-                action: activeForm.action,
-                payload,
-            },
-        };
-    };
-
-    const renderBrowserReport = (report) => {
-        if (!report) {
-            return;
-        }
-
-        localStorage.setItem(reportStorageKey, JSON.stringify(report));
-        renderReport(report);
-    };
-
-    const normalizeNumericInputs = (activeForm) => {
-        if (!activeForm) {
-            return;
-        }
-
-        Array.from(activeForm.querySelectorAll('input[type="number"]')).forEach((input) => {
-            if (!(input instanceof HTMLInputElement)) {
-                return;
-            }
-
-            const normalized = input.value.replace(/,/g, '.').trim();
-
-            if (normalized !== input.value) {
-                input.value = normalized;
-            }
-        });
-    };
-
-    forms.forEach((activeForm) => {
-        const submitButton = activeForm.querySelector('button[type="submit"]');
-
-        activeForm.addEventListener('invalid', (event) => {
-            const target = event.target;
-            const report = buildBrowserReport(activeForm);
-
-            if (report) {
-                report.status = 'validação bloqueada no navegador';
-                report.validation = {
-                    field: target instanceof HTMLElement ? target.getAttribute('name') : null,
-                    message: target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement
-                        ? target.validationMessage
-                        : 'Campo inválido.',
-                };
-                renderBrowserReport(report);
-            }
-        }, true);
-
-        activeForm.addEventListener('submit', () => {
-            normalizeNumericInputs(activeForm);
-            const report = buildBrowserReport(activeForm);
-
-            if (report) {
-                renderBrowserReport(report);
-            }
-        });
-
-        if (submitButton) {
-            submitButton.addEventListener('click', () => {
-                normalizeNumericInputs(activeForm);
-                const report = buildBrowserReport(activeForm);
-
-                if (report) {
-                    report.status = 'tentativa de envio iniciada no navegador';
-                    renderBrowserReport(report);
-                }
-            });
-        }
-    });
 
     if (serverReport) {
         localStorage.setItem(reportStorageKey, JSON.stringify(serverReport));
         renderReport(serverReport);
     } else {
         const storedReport = localStorage.getItem(reportStorageKey);
-
         if (storedReport) {
-            try {
-                renderReport(JSON.parse(storedReport));
-            } catch (_) {
-                localStorage.removeItem(reportStorageKey);
-            }
+            try { renderReport(JSON.parse(storedReport)); } catch (_) { localStorage.removeItem(reportStorageKey); }
         }
     }
 
+    // --- AJAX submit ---
+    if (!productForm) return;
+
+    productForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        if (successFeedbackTimeoutId) {
+            window.clearTimeout(successFeedbackTimeoutId);
+            successFeedbackTimeoutId = null;
+        }
+
+        if (feedbackEl) feedbackEl.classList.add('hidden');
+        clearFieldErrors(productForm);
+        clearFieldHighlights(productForm);
+        setLoading(submitBtn, submitLabel, submitSpinner, true);
+
+        const formData = new FormData(productForm);
+
+        let response;
+        try {
+            response = await fetch(productForm.action, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: formData,
+            });
+        } catch (_) {
+            setLoading(submitBtn, submitLabel, submitSpinner, false);
+            showFeedback(feedbackEl, 'error', 'Erro de rede. Verifique sua conexão e tente novamente.');
+            return;
+        }
+
+        setLoading(submitBtn, submitLabel, submitSpinner, false);
+
+        if (response.status === 422) {
+            const data = await response.json().catch(() => ({}));
+
+            if (data.errors) {
+                showFieldErrors(productForm, data.errors);
+            }
+
+            return;
+        }
+
+        if (!response.ok) {
+            showFeedback(feedbackEl, 'error', 'Não foi possível criar o produto. Tente novamente.');
+            return;
+        }
+
+        const data = await response.json().catch(() => ({}));
+        showFeedback(feedbackEl, 'success', escapeHtml(data.message || 'Produto criado com sucesso!'));
+
+        successFeedbackTimeoutId = window.setTimeout(() => {
+            if (feedbackEl) {
+                feedbackEl.classList.add('hidden');
+            }
+            successFeedbackTimeoutId = null;
+        }, 3000);
+
+        // Limpa campos do produto mas mantém classe/subclasse selecionados
+        const keepIds = ['catalog_class_id', 'catalog_subclass_id'];
+        Array.from(productForm.elements).forEach((el) => {
+            if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)) return;
+            if (!el.name || el.name === '_token' || keepIds.includes(el.name)) return;
+            if (el.type === 'file') { el.value = ''; return; }
+            if (el.type === 'radio' || el.type === 'checkbox') { el.checked = false; return; }
+            if (el.name.startsWith('sizes[') && el.name.endsWith('][price]')) { el.value = ''; return; }
+            if (el.name.startsWith('sizes[') || el.name.startsWith('extras[')) return;
+            el.value = '';
+        });
+
+        // Limpa preview da imagem
+        const preview = productForm.querySelector('#product_image_preview');
+        if (preview) preview.src = 'https://picsum.photos/seed/placeholder/640/640';
+    });
 }

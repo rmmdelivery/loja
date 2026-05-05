@@ -2,8 +2,6 @@
 
 namespace App\Http\Requests\Admin;
 
-use App\Models\CatalogClass;
-use App\Models\ProductAdditional;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -55,6 +53,15 @@ class StoreProductRequest extends FormRequest
             'extras.*' => ['nullable', 'array'],
             'extras.*.*.name' => ['nullable', 'string', 'max:20', 'required_with:extras.*.*.price'],
             'extras.*.*.price' => ['nullable', 'numeric', 'min:0', 'max:999', 'required_with:extras.*.*.name'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'image.max' => 'A imagem não pode ultrapassar 2 MB.',
+            'image.image' => 'O arquivo enviado não é uma imagem válida.',
+            'image.mimes' => 'A imagem deve estar no formato JPG, PNG ou WebP.',
         ];
     }
 
@@ -134,36 +141,12 @@ class StoreProductRequest extends FormRequest
 
     protected function failedValidation(Validator $validator): void
     {
+        if ($this->expectsJson()) {
+            parent::failedValidation($validator);
+            return;
+        }
+
         $tenantContext = app(TenantContext::class);
-
-        $classes = CatalogClass::query()
-            ->where('organization_id', $tenantContext->organizationId())
-            ->where('unit_id', $tenantContext->unitId())
-            ->where('active', true)
-            ->where('slug', '!=', 'bebidas')
-            ->with([
-                'subclasses' => fn($query) => $query->where('active', true)->orderBy('name'),
-            ])
-            ->orderBy('name')
-            ->get();
-
-        $storedAdditionals = ProductAdditional::query()
-            ->tenant($tenantContext->organizationId(), $tenantContext->unitId())
-            ->where('active', true)
-            ->orderBy('catalog_class_id')
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get(['catalog_class_id', 'name', 'price'])
-            ->groupBy(fn(ProductAdditional $additional): string => (string) $additional->catalog_class_id)
-            ->map(static function ($items): array {
-                return $items->map(static function (ProductAdditional $additional): array {
-                    return [
-                        'name' => (string) $additional->name,
-                        'price' => number_format((float) $additional->price, 2, '.', ''),
-                    ];
-                })->values()->all();
-            })
-            ->all();
 
         $errorBag = new ViewErrorBag();
         $errorBag->put('default', $validator->errors());
@@ -191,14 +174,10 @@ class StoreProductRequest extends FormRequest
         session()->forget('adm.products.last_success_message');
 
         throw new HttpResponseException(
-            response()->view('adm.produtos.create', [
-                'classes' => $classes,
-                'storedAdditionals' => $storedAdditionals,
-                'errors' => $errorBag,
-                'errorMessage' => 'Confira os campos obrigatórios do produto.',
-                'debugError' => implode("\n", $validator->errors()->all()),
-                'submissionReport' => $submissionReport,
-            ], 422)
+            redirect()
+                ->route('adm.produtos.create', array_filter(['card' => $this->query('card')]))
+                ->withErrors($validator)
+                ->withInput()
         );
     }
 }

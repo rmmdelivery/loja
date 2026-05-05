@@ -89,7 +89,7 @@ class AdminProductService
             if ($stagedImagePath !== null) {
                 DB::afterCommit(function () use ($product, $stagedImagePath): void {
                     dispatch(ProcessResponsiveImageVariantsJob::forModel(
-                        'r2',
+                        'local',
                         $stagedImagePath,
                         'r2',
                         Product::class,
@@ -157,7 +157,7 @@ class AdminProductService
             if ($stagedImagePath !== null) {
                 DB::afterCommit(function () use ($product, $stagedImagePath): void {
                     dispatch(ProcessResponsiveImageVariantsJob::forModel(
-                        'r2',
+                        'local',
                         $stagedImagePath,
                         'r2',
                         Product::class,
@@ -361,7 +361,7 @@ class AdminProductService
 
         return $this->imageUploadService->storeOriginalUpload(
             $image,
-            'r2',
+            'local',
             $directory,
             $safeName !== '' ? $safeName : 'product'
         );

@@ -10,13 +10,17 @@ class CatalogSetupService
     public function ensureDefaults(int $organizationId, int $unitId): void
     {
         $defaults = [
-            ['name' => 'Bebidas', 'slug' => 'bebidas', 'sort_order' => 10],
+            ['name' => 'Pizzas', 'slug' => 'pizzas', 'sort_order' => 10],
             ['name' => 'Lanches', 'slug' => 'lanches', 'sort_order' => 20],
             ['name' => 'Porções', 'slug' => 'porcoes', 'sort_order' => 30],
-            ['name' => 'Massas', 'slug' => 'massas', 'sort_order' => 40],
-            ['name' => 'Pizzas', 'slug' => 'pizzas', 'sort_order' => 50],
-            ['name' => 'Outros', 'slug' => 'outros', 'sort_order' => 60],
+            ['name' => 'Bebidas', 'slug' => 'bebidas', 'sort_order' => 40],
         ];
+
+        CatalogClass::query()
+            ->tenant($organizationId, $unitId)
+            ->where('is_system', true)
+            ->whereIn('slug', ['massas', 'outros'])
+            ->delete();
 
         foreach ($defaults as $default) {
             $class = CatalogClass::query()->firstOrNew([

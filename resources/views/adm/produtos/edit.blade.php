@@ -55,78 +55,11 @@
                     @endif
                     {{-- /Mensagens de feedback --}}
 
-                    @php
-                        $oldPizzaSizes = old('sizes', $pizzaSizes ?? []);
-
-                        if (!is_array($oldPizzaSizes)) {
-                            $oldPizzaSizes = [];
-                        }
-
-                        $normalizedPizzaSizes = array_values(array_filter(array_map(static function ($row): ?array {
-                            if (!is_array($row)) {
-                                return null;
-                            }
-
-                            $name = trim((string) ($row['name'] ?? ''));
-                            $type = trim((string) ($row['type'] ?? ''));
-                            $sliceCount = trim((string) ($row['slice_count'] ?? ''));
-                            $diameterCm = trim((string) ($row['diameter_cm'] ?? ''));
-                            $flavorsAllowed = trim((string) ($row['flavors_allowed'] ?? ''));
-                            $price = trim((string) ($row['price'] ?? ''));
-
-                            if ($name === '' && $type === '' && $sliceCount === '' && $diameterCm === '' && $flavorsAllowed === '' && $price === '') {
-                                return null;
-                            }
-
-                            return [
-                                'name' => $name,
-                                'type' => $type,
-                                'slice_count' => $sliceCount,
-                                'diameter_cm' => $diameterCm,
-                                'flavors_allowed' => $flavorsAllowed,
-                                'price' => $price,
-                            ];
-                        }, $oldPizzaSizes)));
-
-                        $normalizedSizeTemplatesByClass = collect($sizeTemplatesByClass ?? [])
-                            ->mapWithKeys(static function ($rows, $classId): array {
-                                $normalizedRows = collect(is_array($rows) ? $rows : [])
-                                    ->map(static function ($row): array {
-                                        return [
-                                            'name' => trim((string) ($row['name'] ?? '')),
-                                            'type' => trim((string) ($row['type'] ?? '')),
-                                            'slice_count' => trim((string) ($row['slice_count'] ?? '')),
-                                            'diameter_cm' => trim((string) ($row['diameter_cm'] ?? '')),
-                                            'flavors_allowed' => trim((string) ($row['flavors_allowed'] ?? '')),
-                                            'price' => trim((string) ($row['price'] ?? '')),
-                                        ];
-                                    })
-                                    ->filter(static function (array $row): bool {
-                                        return $row['name'] !== '';
-                                    })
-                                    ->values()
-                                    ->all();
-
-                                return [(string) $classId => $normalizedRows];
-                            })
-                            ->all();
-
-                        $selectedClassId = (string) old('catalog_class_id', $product->catalog_class_id);
-
-                        if ($normalizedPizzaSizes === [] && $selectedClassId !== '') {
-                            $normalizedPizzaSizes = $normalizedSizeTemplatesByClass[$selectedClassId] ?? [];
-                        }
-
-                        $classSlugById = collect($classes ?? [])
-                            ->mapWithKeys(static fn($class): array => [(string) $class->id => (string) $class->slug])
-                            ->all();
-                    @endphp
-
                     <div
                         x-data="{
                             name: @js(old('name', $product->name)),
                             sku:  @js(old('sku',  $product->sku)),
-                            catalogClassId: @js((string) old('catalog_class_id', $product->catalog_class_id)),
+                            catalogClassId: @js($selectedClassId),
                             classSlugById: @js($classSlugById),
                             sizeTemplatesByClass: @js($normalizedSizeTemplatesByClass),
                             pizzaSizes: @js($normalizedPizzaSizes),
@@ -374,10 +307,6 @@
                                             {{-- Coluna direita: imagem/preview --}}
                                             <div class="lg:pl-2">
                                                 <div class="rounded-lg border border-dashed border-gray-300 p-3 lg:sticky lg:top-4">
-                                                    @php
-                                                        $currentEditImageSource = old('image_source', $product->image_path ? 'upload' : ($product->image_url ? 'url' : 'none'));
-                                                        $currentEditPreview = old('image_url', $product->cover_url) ?: 'https://picsum.photos/seed/placeholder/640/640';
-                                                    @endphp
                                                     <input type="hidden" name="image_source" id="product_image_source" value="{{ $currentEditImageSource }}">
                                                     <div class="aspect-square w-full overflow-hidden rounded-lg bg-gray-100">
                                                         <img
@@ -432,140 +361,6 @@
                             </div>
                         </form>
                     </div>
-
-                    <script>
-                        (() => {
-                            const preview = document.getElementById('product_image_preview');
-                            const fileInput = document.getElementById('product_image_file');
-                            const urlInput = document.getElementById('product_image_url');
-                            const sourceInput = document.getElementById('product_image_source');
-
-                            if (!preview || !fileInput || !urlInput || !sourceInput) {
-                                return;
-                            }
-
-                            const initialPreview = preview.getAttribute('src') || 'https://picsum.photos/seed/placeholder/640/640';
-                            const placeholder = 'https://picsum.photos/seed/placeholder/640/640';
-                            const TARGET_SIZE = 1254;
-                            const QUALITY = 0.85;
-
-                            /**
-                             * Redimensiona uma imagem mantendo a proporção
-                             */
-                            function resizeImage(file) {
-                                return new Promise((resolve) => {
-                                    const reader = new FileReader();
-                                    reader.onload = (event) => {
-                                        const img = new Image();
-                                        img.onload = () => {
-                                            const canvas = document.createElement('canvas');
-                                            const ctx = canvas.getContext('2d');
-
-                                            if (!ctx) {
-                                                resolve(file);
-                                                return;
-                                            }
-
-                                            // Calcula o novo tamanho mantendo proporção
-                                            const { width, height } = img;
-                                            const ratio = width / height;
-
-                                            let newWidth = TARGET_SIZE;
-                                            let newHeight = TARGET_SIZE;
-
-                                            if (ratio > 1) {
-                                                newHeight = Math.round(TARGET_SIZE / ratio);
-                                            } else {
-                                                newWidth = Math.round(TARGET_SIZE * ratio);
-                                            }
-
-                                            canvas.width = TARGET_SIZE;
-                                            canvas.height = TARGET_SIZE;
-
-                                            // Desenha imagem centralizada no canvas
-                                            const offsetX = (TARGET_SIZE - newWidth) / 2;
-                                            const offsetY = (TARGET_SIZE - newHeight) / 2;
-
-                                            const outputType = ['image/png', 'image/webp'].includes(file.type)
-                                                ? 'image/webp'
-                                                : 'image/jpeg';
-                                            const outputExtension = outputType === 'image/webp' ? 'webp' : 'jpg';
-                                            const outputName = file.name.replace(/\.[^.]+$/, '') + '.' + outputExtension;
-
-                                            // Desenha a imagem redimensionada e centralizada
-                                            ctx.drawImage(img, offsetX, offsetY, newWidth, newHeight);
-
-                                            // Converte para blob
-                                            canvas.toBlob(
-                                                (blob) => {
-                                                    if (blob) {
-                                                        // Cria um novo arquivo com a imagem redimensionada
-                                                        const resizedFile = new File([blob], outputName, { type: outputType });
-                                                        resolve(resizedFile);
-                                                    } else {
-                                                        resolve(file);
-                                                    }
-                                                },
-                                                outputType,
-                                                outputType === 'image/webp' ? 0.8 : QUALITY
-                                            );
-                                        };
-                                        img.onerror = () => {
-                                            resolve(file);
-                                        };
-                                        img.src = String(event.target?.result || '');
-                                    };
-                                    reader.onerror = () => {
-                                        resolve(file);
-                                    };
-                                    reader.readAsDataURL(file);
-                                });
-                            }
-
-                            fileInput.addEventListener('change', async () => {
-                                const [file] = fileInput.files || [];
-
-                                if (!file) {
-                                    return;
-                                }
-
-                                sourceInput.value = 'upload';
-
-                                // Redimensiona a imagem
-                                const resizedFile = await resizeImage(file);
-
-                                // Cria um DataTransfer para atualizar o FileList
-                                const dataTransfer = new DataTransfer();
-                                dataTransfer.items.add(resizedFile);
-                                fileInput.files = dataTransfer.files;
-
-                                // Atualiza a preview
-                                const reader = new FileReader();
-                                reader.onload = (event) => {
-                                    preview.src = String(event.target?.result || placeholder);
-                                };
-                                reader.readAsDataURL(resizedFile);
-                            });
-
-                            urlInput.addEventListener('input', () => {
-                                const value = urlInput.value.trim();
-
-                                if (value === '') {
-                                    if (sourceInput.value === 'url') {
-                                        preview.src = initialPreview;
-                                    }
-                                    return;
-                                }
-
-                                sourceInput.value = 'url';
-                                preview.src = value;
-                            });
-
-                            preview.addEventListener('error', () => {
-                                preview.src = placeholder;
-                            });
-                        })();
-                    </script>
 
                 </div> {{-- /p --}}
             </div> {{-- /card --}}
