@@ -111,7 +111,7 @@
                                     <a
                                         href="{{ route('home', ['categoria' => 'bebidas']) }}#produtos"
                                         data-beverage-suggestion-link
-                                        class="w-full xs:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition-colors duration-100 hover:bg-orange-600 focus:outline-none"
+                                        class="w-full xs:w-auto inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-extrabold text-gray-900 transition-colors duration-100 focus:outline-none"
                                     >
                                         <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                                             <path fill-rule="evenodd" d="M4 3a1 1 0 00-1 1v3a6 6 0 005 5.917V15H6a1 1 0 000 2h8a1 1 0 100-2h-2v-2.083A6 6 0 0017 7V4a1 1 0 00-1-1H4zm1 2v2a4 4 0 008 0V5H5z" clip-rule="evenodd"/>
@@ -140,7 +140,7 @@
 
                                 <div class="mt-6">
                                     <a href="{{ route('checkout.customer.create') }}"
-                                       class="w-full inline-flex items-center justify-center rounded-2xl bg-orange-500 px-5 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-orange-500/20 transition hover:bg-orange-600"
+                                       class="w-full inline-flex items-center justify-center rounded-2xl bg-red-600 px-5 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-red-600/20 transition hover:bg-red-700"
                                        data-cart-checkout-button>
                                        Finalizar • R$ {{ number_format($cart['subtotal'], 2, ',', '.') }}
                                     </a>
