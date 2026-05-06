@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="py-3 sm:py-4 bg-gray-200 min-h-screen" x-data="kdsState({ orders: {{ Js::from($kdsOrders) }}, statusFilter: {{ Js::from($statusFilter ?? 'approved') }}, pollUrl: '{{ route("dashboard.kds") }}', updateOrderUrlTemplate: '{{ route("gerente.pedidos.update", ["order" => "__ORDER__"]) }}', gerenteOrdersIndexUrl: '{{ route("gerente.pedidos.index") }}', csrfToken: '{{ csrf_token() }}' })" x-cloak>
+    <div class="py-3 sm:py-4 bg-slate-100 min-h-screen" x-data="kdsState({ orders: {{ Js::from($kdsOrders) }}, statusFilter: {{ Js::from($statusFilter ?? 'approved') }}, pollUrl: '{{ route("dashboard.kds") }}', updateOrderUrlTemplate: '{{ route("gerente.pedidos.update", ["order" => "__ORDER__"]) }}', gerenteOrdersIndexUrl: '{{ route("gerente.pedidos.index") }}', csrfToken: '{{ csrf_token() }}' })" x-cloak>
 
         <script>
                 window.kdsState = ({ orders, statusFilter, pollUrl, updateOrderUrlTemplate, gerenteOrdersIndexUrl, csrfToken }) => ({
@@ -70,6 +70,20 @@
                         return 'text-green-600';
                     },
 
+                    totalOrders() {
+                        return this.orders.length;
+                    },
+
+                    inProduction() {
+                        return this.orders.filter(order => order.producao !== 'preparado').length;
+                    },
+
+                    avgMinutes() {
+                        if (!this.orders.length) return 0;
+                        const totalSec = this.orders.reduce((acc, order) => acc + this.elapsedSec(order), 0);
+                        return Math.round((totalSec / this.orders.length) / 60);
+                    },
+
                     fmtTime(iso) {
                         if (!iso) return '-';
                         return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -115,33 +129,52 @@
                 });
         </script>
 
-        <!-- HEADER (separado como no seu desenho) -->
+        <!-- HEADER -->
         <div class="mx-auto max-w-7xl px-3 mb-3">
-            <div class="bg-white border-2 border-gray-300 rounded-lg px-4 py-3 flex justify-between items-center shadow-sm">
+            <div class="bg-white border border-slate-200 rounded-xl px-4 py-2.5 flex justify-between items-center shadow-sm">
                 <div>
-                    <div class="font-bold text-gray-800">👉 Painel de Produção</div>
-                    <div class="text-xs text-gray-500">Pedidos em tempo real</div>
+                    <div class="font-semibold text-slate-900">Painel de Produção</div>
+                    <div class="text-xs text-slate-500">Operação ao vivo de pedidos</div>
                 </div>
 
-                <div class="text-xl sm:text-2xl font-mono font-bold text-gray-700" x-text="clock"></div>
+                <div class="text-xl sm:text-2xl font-mono font-bold text-slate-700" x-text="clock"></div>
 
                 <select x-model="statusFilter"
                     @change="applyFilter()"
-                        class="border border-gray-300 rounded px-2 py-1 text-sm">
+                        class="border border-slate-300 rounded-md px-2.5 py-1.5 text-sm bg-white text-slate-700 focus:border-amber-400 focus:ring-amber-400">
                     <option value="approved">Pago</option>
                     <option value="pending">Aguardando</option>
                     <option value="prepared">Preparado</option>
                 </select>
             </div>
+
+            <div class="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <article class="rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-sm">
+                    <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Pedidos hoje</p>
+                    <p class="mt-1 text-xl font-bold text-slate-900" x-text="totalOrders()"></p>
+                </article>
+                <article class="rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-sm">
+                    <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Em produção</p>
+                    <p class="mt-1 text-xl font-bold text-emerald-600" x-text="inProduction()"></p>
+                </article>
+                <article class="rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-sm">
+                    <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Tempo médio</p>
+                    <p class="mt-1 text-xl font-bold text-amber-600"><span x-text="avgMinutes()"></span> min</p>
+                </article>
+            </div>
         </div>
 
-        <!-- ÁREA PRINCIPAL (igual seu quadro bege) -->
+        <!-- ÁREA PRINCIPAL -->
         <div class="mx-auto max-w-7xl px-3">
-            <div class="bg-yellow-100 border-4 border-gray-400 rounded-lg p-4 min-h-[500px]">
+            <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 min-h-[300px] shadow-sm">
 
                 <template x-if="orders.length === 0">
-                    <div class="flex items-center justify-center h-40 text-gray-500 text-sm font-medium">
-                        Nenhum pedido encontrado
+                    <div class="mx-auto my-4 flex max-w-md flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center">
+                        <svg class="h-8 w-8 text-slate-400" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-1.5-1.5v-6.731a1.5 1.5 0 01.44-1.06l3.768-3.767a1.5 1.5 0 011.06-.44h5.232a1.5 1.5 0 011.5 1.5v10.5a1.5 1.5 0 01-1.5 1.5H8.25zM12 9.75h3m-3 3h3m-6 3h6" />
+                        </svg>
+                        <p class="mt-2 text-sm font-semibold text-slate-700">Nenhum pedido agora</p>
+                        <p class="text-xs text-slate-500">Sistema aguardando novos pedidos</p>
                     </div>
                 </template>
 
@@ -149,7 +182,7 @@
                      style="grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));">
 
                     <template x-for="order in orders" :key="order.id">
-                        <article class="bg-white border-2 rounded-md shadow-sm flex flex-col"
+                        <article class="bg-white border rounded-lg shadow-sm flex flex-col transition-all duration-150 hover:shadow-md"
                                  :class="cardClasses(order)">
 
                             <!-- topo -->
@@ -202,14 +235,14 @@
                                 Finalizado em <span class="font-semibold" x-text="fmtDateTime(order.producao_preparado_at)"></span>
                             </div>
 
-                            <form method="POST" class="px-3 py-2 border-t" :action="orderUpdateUrl(order.id)">
+                                <form method="POST" class="px-3 py-2 border-t" :action="orderUpdateUrl(order.id)">
                                 <input type="hidden" name="_token" :value="csrfToken">
                                 <input type="hidden" name="_method" value="PATCH">
                                 <input type="hidden" name="source" value="dashboard_kds">
                                 <input type="hidden" name="producao" :value="order.producao === 'preparado' ? 'aguardando' : 'preparado'">
                                 <input type="hidden" name="redirect_to" :value="gerenteOrdersIndexUrl">
                                 <button type="submit"
-                                        class="w-full inline-flex items-center justify-center rounded-md px-3 py-2 text-sm font-semibold text-white"
+                                    class="w-full inline-flex items-center justify-center rounded-md px-3 py-2 text-sm font-semibold text-white transition-all duration-150"
                                         :class="order.producao === 'preparado' ? 'bg-amber-600 hover:bg-amber-700' : 'bg-green-600 hover:bg-green-700'"
                                         x-text="order.producao === 'preparado' ? 'Voltar para aguardando' : 'Finalizado'">
                                 </button>
