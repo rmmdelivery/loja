@@ -72,7 +72,7 @@
 
                         <form method="POST" action="{{ route('admin.mercado-pago.reconcile') }}">
                             @csrf
-                            <button class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Reconciliar pagamentos</button>
+                            <button class="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700">Reconciliar pagamentos</button>
                         </form>
                     </div>
 
@@ -150,7 +150,7 @@
                         </div>
 
                         <div class="flex flex-wrap items-center gap-3">
-                            <button class="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:bg-gray-300" @disabled($modeLocked)>Salvar política</button>
+                            <button class="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:bg-gray-300" @disabled($modeLocked)>Salvar política</button>
                             @if ($modeLocked)
                                 <p class="text-sm text-amber-700">A organização já opera com conta por filial e possui filiais cadastradas. O retorno para centralização depende de ajuste operacional interno.</p>
                             @else
@@ -221,7 +221,7 @@
                         @elseif (! $oauthReady)
                             <button type="button" class="cursor-not-allowed rounded-lg bg-gray-300 px-4 py-2 text-sm font-semibold text-gray-700" title="Configure o OAuth do Mercado Pago para habilitar esta ação.">Conectar organização</button>
                         @else
-                            <a href="{{ route('admin.mercado-pago.organization.authorize') }}" class="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700">Conectar organização</a>
+                            <a href="{{ route('admin.mercado-pago.organization.authorize') }}" class="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700">Conectar organização</a>
                         @endif
                     </div>
                 </div>
@@ -270,7 +270,7 @@
                                                     @elseif (! $oauthReady)
                                                         <button type="button" class="cursor-not-allowed rounded-lg bg-gray-300 px-3 py-2 text-xs font-semibold text-gray-700" title="Configure o OAuth do Mercado Pago para habilitar esta ação.">Conectar filial</button>
                                                     @else
-                                                        <a href="{{ route('admin.mercado-pago.authorize', $unit) }}" class="rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-700">Conectar filial</a>
+                                                        <a href="{{ route('admin.mercado-pago.authorize', $unit) }}" class="rounded-lg bg-green-600 px-3 py-2 text-xs font-semibold text-white hover:bg-green-700">Conectar filial</a>
                                                     @endif
                                                 </div>
                                             </td>

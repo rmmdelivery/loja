@@ -61,7 +61,7 @@
                                 <input type="hidden" name="action" value="add">
                                 <input type="hidden" name="profile_name" value="{{ request('sim_profile', $defaultProfile) }}">
                                 <input type="hidden" name="paper_width" value="{{ (int) request('sim_width', $profiles[request('sim_profile', $defaultProfile)] ?? 80) }}">
-                                <button type="submit" class="flex-1 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md text-sm font-medium">
+                                <button type="submit" class="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-md text-sm font-medium">
                                     Salvar {{ (int) request('sim_width', $profiles[request('sim_profile', $defaultProfile)] ?? 80) }} mm
                                 </button>
                             </form>

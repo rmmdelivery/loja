@@ -140,7 +140,7 @@
                     @if($promoProduct && $promoBeverage && data_get($promotion, 'combo_price'))
                         <form method="POST" action="{{ route('cart.add-promotion-combo') }}">
                             @csrf
-                            <button type="submit" data-add-promo-combo class="inline-flex items-center gap-2 rounded-xl bg-yellow-400 px-6 py-3 text-base font-extrabold text-gray-900 shadow-lg shadow-yellow-500/30 transition hover:bg-yellow-300 hover:scale-105 active:scale-100">
+                            <button type="submit" data-add-promo-combo class="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-6 py-3 text-base font-extrabold text-white shadow-lg shadow-orange-500/30 transition hover:bg-orange-600 hover:scale-105 active:scale-100">
                                 ⚡ Pedir agora
                                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M3 3a1 1 0 000 2h1.22l.305 1.222a.997.997 0 00.01.042l1.358 5.43-.893.892C3.74 13.846 4.632 15 6.414 15H15a1 1 0 000-2H6.414l1-1H14a1 1 0 00.894-.553l3-6A1 1 0 0017 5H6.28l-.31-1.243A1 1 0 005 3H3z"/><circle cx="6.5" cy="16.5" r="1.5"/><circle cx="15.5" cy="16.5" r="1.5"/></svg>
                             </button>
@@ -305,7 +305,7 @@
                 </a>
             @endif
 
-            <button type="button" data-category-filter="all" class="categoria-btn bg-red-600 text-white px-3 py-1 rounded-full text-sm">
+            <button type="button" data-category-filter="all" class="categoria-btn bg-green-600 text-white px-3 py-1 rounded-full text-sm">
                 Todos
             </button>
 
@@ -428,7 +428,7 @@
                     <p class="mt-1 text-[11px] leading-snug text-gray-500" data-modal-product-description></p>
                 </div>
 
-                <button type="button" class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-500 transition hover:bg-gray-200 hover:text-gray-700" data-modal-close aria-label="Fechar modal">
+                <button type="button" class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-500 transition hover:bg-gray-200 hover:text-gray-700" data-modal-close aria-label="Fechar modal">
                     <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
                 </button>
             </div>
@@ -494,7 +494,7 @@
                     <h3 id="combo-modal-title" class="text-[15px] font-extrabold leading-tight text-gray-900" data-combo-modal-name></h3>
                     <p class="mt-1 text-[11px] leading-snug text-gray-500" data-combo-modal-summary></p>
                 </div>
-                <button type="button" class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-500 transition hover:bg-gray-200 hover:text-gray-700" data-combo-modal-close aria-label="Fechar">
+                <button type="button" class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-500 transition hover:bg-gray-200 hover:text-gray-700" data-combo-modal-close aria-label="Fechar">
                     <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
                 </button>
             </div>
@@ -510,7 +510,7 @@
                     <button type="button" class="inline-flex items-center justify-center rounded-2xl border border-gray-200 px-4 py-3 text-sm font-bold text-gray-700 transition hover:bg-gray-50" data-combo-modal-close>
                         Fechar
                     </button>
-                    <button type="button" class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-red-600 px-4 py-3 text-sm font-extrabold text-white shadow-lg shadow-red-600/20 transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-red-300" data-combo-modal-confirm>
+                    <button type="button" class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-orange-500 px-4 py-3 text-sm font-extrabold text-white shadow-lg shadow-orange-500/20 transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-orange-300" data-combo-modal-confirm>
                         ⚡ Adicionar combo
                     </button>
                 </div>

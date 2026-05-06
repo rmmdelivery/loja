@@ -3,8 +3,8 @@
         <div class="flex items-center justify-between gap-2">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">Catalogo global de bebidas</h2>
             @if(auth()->user()?->role === 'desenvolvedor')
-                <a href="{{ route('adm.catalogo-global.bebidas.create') }}"
-                   class="inline-flex items-center rounded-md bg-sky-600 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-700">
+                     <a href="{{ route('adm.catalogo-global.bebidas.create') }}"
+                         class="inline-flex items-center rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700">
                     Nova bebida
                 </a>
             @endif

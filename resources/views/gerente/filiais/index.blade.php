@@ -117,7 +117,7 @@
                         </div>
 
                         <div class="sm:col-span-1 flex items-end">
-                            <button id="create-branch-submit" class="inline-flex w-full items-center justify-center rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                            <button id="create-branch-submit" class="inline-flex w-full items-center justify-center rounded-md bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700">
                                 + Criar Filial
                             </button>
                         </div>
@@ -258,7 +258,7 @@
                                                 >Cancelar</button>
                                                 <button
                                                     type="submit"
-                                                    class="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+                                                    class="rounded-md bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700"
                                                 >Salvar</button>
                                             </div>
                                         </form>

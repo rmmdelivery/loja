@@ -1333,7 +1333,7 @@ export function initWelcomePage() {
   }
 
   function setCategoryButtonState(button, isActive) {
-    button.classList.toggle('bg-red-600', isActive);
+    button.classList.toggle('bg-green-600', isActive);
     button.classList.toggle('text-white', isActive);
     button.classList.toggle('bg-gray-100', !isActive);
     button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
@@ -1424,8 +1424,8 @@ export function initWelcomePage() {
     button.classList.toggle('shadow-lg', inCart);
     button.classList.toggle('shadow-orange-500/30', inCart);
 
-    button.classList.toggle('bg-red-600', !inCart);
-    button.classList.toggle('hover:bg-red-700', !inCart);
+    button.classList.toggle('bg-orange-500', !inCart);
+    button.classList.toggle('hover:bg-orange-600', !inCart);
     button.classList.toggle('shadow-lg', inCart);
     button.classList.toggle('shadow-orange-500/30', inCart);
 
@@ -1466,8 +1466,8 @@ export function initWelcomePage() {
       button.setAttribute('aria-pressed', 'false');
       delete button.dataset.fixedWidth;
       button.style.width = '';
-      button.classList.remove('bg-orange-500');
-      button.classList.add('bg-red-600', 'hover:bg-red-700');
+      button.classList.remove('bg-orange-500', 'hover:bg-orange-600');
+      button.classList.add('bg-orange-500', 'hover:bg-orange-600');
       button.innerHTML = '🛒 Levar +';
       return;
     }
@@ -1482,7 +1482,7 @@ export function initWelcomePage() {
       button.style.width = `${button.dataset.fixedWidth}px`;
     }
 
-    button.classList.remove('bg-red-600', 'hover:bg-red-700');
+    button.classList.remove('bg-orange-500', 'hover:bg-orange-600');
     button.classList.add('bg-orange-500');
     button.innerHTML = [
       '<span class="inline-flex min-h-8 min-w-8 items-center justify-center rounded-md px-2 text-lg font-black leading-none" data-cart-decrement>-</span>',

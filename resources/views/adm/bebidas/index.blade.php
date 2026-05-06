@@ -18,8 +18,8 @@
                             Nova bebida SaaS
                         </a>
                     @endif
-                    <a href="{{ route('adm.bebidas.create') }}"
-                       class="w-full sm:w-auto inline-flex items-center justify-center rounded-md bg-sky-600 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-700">
+                          <a href="{{ route('adm.bebidas.create') }}"
+                              class="w-full sm:w-auto inline-flex items-center justify-center rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700">
                         Nova bebida
                     </a>
                 </div>

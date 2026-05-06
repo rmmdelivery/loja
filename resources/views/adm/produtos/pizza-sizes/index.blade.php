@@ -85,7 +85,7 @@
                         <div class="flex flex-wrap items-center gap-3">
                             <span x-show="saved" x-transition class="text-sm text-green-700">Salvo com sucesso.</span>
                             <span x-show="errorMsg" x-transition class="text-sm text-red-600" x-text="errorMsg"></span>
-                            <button type="button" @click="save()" :disabled="saving" class="inline-flex h-9 items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-4 text-sm font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-60">
+                            <button type="button" @click="save()" :disabled="saving" class="inline-flex h-9 items-center justify-center rounded-md bg-green-600 px-4 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-60">
                                 <span x-show="!saving">Salvar tudo</span>
                                 <span x-show="saving">Salvando...</span>
                             </button>

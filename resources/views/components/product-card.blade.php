@@ -36,7 +36,7 @@
                     @csrf
                     <input type="hidden" name="qty" value="1">
                     <button
-                        class="inline-flex items-center rounded-lg bg-pink-600 px-3 py-2 text-sm font-semibold text-white hover:bg-pink-700">
+                        class="inline-flex items-center rounded-lg bg-orange-500 px-3 py-2 text-sm font-semibold text-white hover:bg-orange-600">
                         Adicionar
                     </button>
                 </form>

@@ -34,7 +34,7 @@
         </div>
 
         <div>
-            <button type="button" class="inline-flex h-10 w-full items-center justify-center rounded-md border border-amber-300 bg-white px-4 text-sm font-semibold text-amber-900 hover:bg-amber-100 lg:w-auto" @click="addPizzaSize()">
+            <button type="button" class="inline-flex h-10 w-full items-center justify-center rounded-md bg-green-600 px-4 text-sm font-semibold text-white hover:bg-green-700 lg:w-auto" @click="addPizzaSize()">
                 +
             </button>
         </div>

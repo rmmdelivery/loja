@@ -10,8 +10,8 @@
                    class="inline-flex items-center justify-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-gray-50">
                     Voltar ao catalogo
                 </a>
-                <a href="{{ route('adm.combos.create') }}"
-                   class="inline-flex items-center justify-center rounded-md bg-gray-800 px-3 py-2 text-sm font-medium text-white hover:bg-gray-700">
+                     <a href="{{ route('adm.combos.create') }}"
+                         class="inline-flex items-center justify-center rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700">
                     + Novo combo
                 </a>
             </div>

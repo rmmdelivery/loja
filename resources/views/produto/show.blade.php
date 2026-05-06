@@ -77,7 +77,7 @@
                                             inputmode="numeric"
                                             class="w-full xxs:w-24 rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 focus:border-pink-500"
                                         >
-                                        <x-primary-button class="w-full xxs:w-auto bg-pink-600 hover:bg-pink-700 transition">
+                                        <x-primary-button class="w-full xxs:w-auto bg-orange-500 hover:bg-orange-600 transition">
                                             Adicionar ao carrinho
                                         </x-primary-button>
                                     </form>

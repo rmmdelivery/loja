@@ -17,7 +17,7 @@
                     @if ($orders->isEmpty())
                         <p class="text-gray-600">Você ainda não possui pedidos.</p>
                         <a href="{{ url('/') }}"
-                           class="mt-3 inline-flex items-center rounded-md bg-pink-600 px-4 py-2 text-sm font-semibold text-white hover:bg-pink-700">
+                           class="mt-3 inline-flex items-center rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600">
                             Ir para a vitrine
                         </a>
                     @else
@@ -90,7 +90,7 @@
 
                                         @if ($o->status === 'pending' && Route::has('pix.show'))
                                             <a href="{{ route('pix.show', $o) }}"
-                                               class="w-full xs:w-auto inline-flex justify-center rounded-md bg-pink-600 px-3 py-2 text-sm font-semibold text-white hover:bg-pink-700">
+                                               class="w-full xs:w-auto inline-flex justify-center rounded-md bg-orange-500 px-3 py-2 text-sm font-semibold text-white hover:bg-orange-600">
                                                 Pagar com Pix
                                             </a>
                                         @endif
@@ -178,7 +178,7 @@
 
                                                         @if ($o->status === 'pending' && Route::has('pix.show'))
                                                             <a href="{{ route('pix.show', $o) }}"
-                                                               class="inline-flex items-center rounded-md bg-pink-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-pink-700">
+                                                               class="inline-flex items-center rounded-md bg-orange-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-orange-600">
                                                                 Pagar com Pix
                                                             </a>
                                                         @endif

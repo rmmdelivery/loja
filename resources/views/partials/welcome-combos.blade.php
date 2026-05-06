@@ -79,7 +79,7 @@
                 <div class="mt-3">
                     <button
                         type="button"
-                        class="w-full inline-flex items-center justify-center gap-1 rounded-lg bg-red-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-red-700 active:scale-95"
+                        class="w-full inline-flex items-center justify-center gap-1 rounded-lg bg-orange-500 px-3 py-2 text-xs font-bold text-white transition hover:bg-orange-600 active:scale-95"
                         data-combo-order
                     >
                         ⚡ Pedir combo

@@ -50,7 +50,7 @@
                 <div class="flex items-center justify-end">
                     <button
                         type="submit"
-                        class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        class="rounded-md bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500"
                     >Salvar endereço e continuar</button>
                 </div>
             </form>

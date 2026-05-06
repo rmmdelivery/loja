@@ -65,7 +65,7 @@
                                 </span>
 
                                 <button type="button" data-add-to-cart
-                                    class="btn-add inline-flex min-h-12 min-w-32 items-center justify-center gap-2 bg-red-600 text-white text-sm font-bold px-5 py-3 rounded-lg hover:bg-red-700 active:scale-95 transition"
+                                    class="btn-add inline-flex min-h-12 min-w-32 items-center justify-center gap-2 bg-orange-500 text-white text-sm font-bold px-5 py-3 rounded-lg hover:bg-orange-600 active:scale-95 transition"
                                     data-item-kind="beverage"
                                     data-item-id="{{ $item['id'] }}"
                                     data-quantity="0"
@@ -127,7 +127,7 @@
                                 </span>
 
                                 <button type="button" data-add-to-cart
-                                    class="btn-add inline-flex min-h-12 min-w-32 items-center justify-center gap-2 bg-red-600 text-white text-sm font-bold px-5 py-3 rounded-lg hover:bg-red-700 active:scale-95 transition"
+                                    class="btn-add inline-flex min-h-12 min-w-32 items-center justify-center gap-2 bg-orange-500 text-white text-sm font-bold px-5 py-3 rounded-lg hover:bg-orange-600 active:scale-95 transition"
                                     data-item-kind="product"
                                     data-item-id="{{ $item['id'] }}"
                                     data-quantity="0"

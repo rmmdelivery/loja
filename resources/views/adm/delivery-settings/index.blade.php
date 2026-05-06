@@ -92,7 +92,7 @@
                                 {{-- Linha 6: Botao separado --}}
                                 <div class="grid grid-cols-12 gap-1">
                                     <div class="col-span-12 flex items-center">
-                                        <button type="submit" class="w-full h-6 bg-orange-500 hover:bg-orange-600 text-white text-[10px] font-semibold rounded transition-colors">
+                                        <button type="submit" class="w-full h-6 bg-green-600 hover:bg-green-700 text-white text-[10px] font-semibold rounded transition-colors">
                                             Salvar
                                         </button>
                                     </div>
@@ -160,7 +160,7 @@
                             @endforeach
                         </div>
                         <div class="mt-2 flex justify-end">
-                            <button type="submit" class="h-6 px-3 bg-gray-800 hover:bg-gray-900 text-white text-[10px] font-semibold rounded transition-colors">
+                            <button type="submit" class="h-6 px-3 bg-green-600 hover:bg-green-700 text-white text-[10px] font-semibold rounded transition-colors">
                                 Salvar
                             </button>
                         </div>
@@ -182,7 +182,7 @@
                                 placeholder="Valor (R$)"
                                 class="h-6 border border-gray-300 rounded px-2 text-[11px] focus:outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400">
                         </div>
-                        <button type="submit" class="w-full h-6 bg-gray-800 hover:bg-gray-900 text-white text-[10px] font-semibold rounded transition-colors">
+                        <button type="submit" class="w-full h-6 bg-green-600 hover:bg-green-700 text-white text-[10px] font-semibold rounded transition-colors">
                             + Adicionar
                         </button>
                     </form>

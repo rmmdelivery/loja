@@ -68,7 +68,7 @@
                     @if ($order->status === 'pending' && Route::has('pix.show'))
                         <div class="mt-6">
                             <a href="{{ route('pix.show', $order) }}"
-                               class="inline-flex items-center rounded-md bg-pink-600 px-4 py-2 text-sm font-semibold text-white hover:bg-pink-700">
+                               class="inline-flex items-center rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600">
                                 Pagar com Pix
                             </a>
                         </div>

@@ -36,7 +36,7 @@
                             <label for="default_commission_percentage" class="block text-sm font-medium text-gray-700">Padrão global</label>
                             <input id="default_commission_percentage" name="default_commission_percentage" type="number" min="0" max="100" step="0.01" value="{{ old('default_commission_percentage', number_format($defaultCommission, 2, '.', '')) }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm" required>
                         </div>
-                        <button class="rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-black">Salvar padrão</button>
+                        <button class="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700">Salvar padrão</button>
                     </form>
                 </div>
             </div>
@@ -99,7 +99,7 @@
                                                 <label for="organization_commission_percentage_{{ $organization->id }}" class="block text-sm font-medium text-gray-700">Comissão</label>
                                                 <input id="organization_commission_percentage_{{ $organization->id }}" name="organization_commission_percentage" type="number" min="0" max="100" step="0.01" value="{{ old('organization_commission_percentage', $organization->saas_commission_percentage !== null ? number_format($organization->saas_commission_percentage, 2, '.', '') : '') }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm" placeholder="Herdar padrão global">
                                             </div>
-                                            <button class="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700">Salvar</button>
+                                            <button class="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700">Salvar</button>
                                         </form>
                                         <p class="mt-2 text-xs text-gray-500">
                                             @if ($organization->saas_commission_percentage !== null)

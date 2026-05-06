@@ -55,7 +55,7 @@
 
             <input type="hidden" id="organization_slug" name="organization_slug" value="{{ old('organization_slug') }}">
 
-            <button id="open-register-slug-modal" type="button" class="w-full bg-red-600 text-white py-3 rounded-xl font-bold text-base">
+            <button id="open-register-slug-modal" type="button" class="w-full bg-green-600 text-white py-3 rounded-xl font-bold text-base hover:bg-green-700">
                 Criar conta
             </button>
         </form>
@@ -104,7 +104,7 @@
                     <button
                         id="submit-register-with-slug"
                         type="button"
-                        class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        class="rounded-md bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500"
                     >Salvar endereço e continuar</button>
                 </div>
             </div>
