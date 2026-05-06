@@ -48,17 +48,22 @@
         if (Route::has('adm.bebidas.index')) {
             $catalogo[] = ['label' => 'Bebidas', 'href' => route('adm.bebidas.index'), 'active' => request()->routeIs('adm.bebidas.*')];
         }
-        if (Route::has('adm.catalogo.estrutura.index')) {
-            $catalogo[] = ['label' => 'Classes', 'href' => route('adm.catalogo.estrutura.index').'#nova-classe', 'active' => request()->routeIs('adm.catalogo.estrutura.*')];
-        }
-        if (Route::has('adm.produtos.create')) {
-            $catalogo[] = ['label' => 'Adicionais', 'href' => route('adm.produtos.create', ['card' => 'extras']).'#product-additionals-form', 'active' => request()->routeIs('adm.produtos.create')];
-        }
-        if (Route::has('adm.produtos.pizza-sizes.index')) {
-            $catalogo[] = ['label' => 'Variedades', 'href' => route('adm.produtos.pizza-sizes.index'), 'active' => request()->routeIs('adm.produtos.pizza-sizes.*')];
-        }
         if (!empty($catalogo)) {
             $sidebarSections[] = ['title' => 'Catálogo', 'items' => $catalogo];
+        }
+
+        $estrutura = [];
+        if (Route::has('adm.catalogo.estrutura.index')) {
+            $estrutura[] = ['label' => 'Classes', 'href' => route('adm.catalogo.estrutura.index').'#nova-classe', 'active' => request()->routeIs('adm.catalogo.estrutura.*')];
+        }
+        if (Route::has('adm.produtos.create')) {
+            $estrutura[] = ['label' => 'Adicionais', 'href' => route('adm.produtos.create', ['card' => 'extras']).'#product-additionals-form', 'active' => request()->routeIs('adm.produtos.create')];
+        }
+        if (Route::has('adm.produtos.pizza-sizes.index')) {
+            $estrutura[] = ['label' => 'Variedades', 'href' => route('adm.produtos.pizza-sizes.index'), 'active' => request()->routeIs('adm.produtos.pizza-sizes.*')];
+        }
+        if (!empty($estrutura)) {
+            $sidebarSections[] = ['title' => 'Estrutura', 'items' => $estrutura];
         }
 
         $marketing = [];
@@ -159,7 +164,7 @@
         'Pizza Builder'   => 'M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z',
     ];
 @endphp
-<body class="font-sans antialiased" x-data="{ sidebarExpanded: false }">
+<body class="font-sans antialiased" x-data="{ sidebarExpanded: true }">
     <div class="min-h-screen bg-slate-50">
 
         {{-- Navegação padrão: mobile para staff com app-shell e completa para os demais --}}
@@ -173,17 +178,21 @@
         </div>
         @endif
 
-        <div class="{{ $showAppShell ? 'lg:flex lg:min-h-screen' : '' }}">
+        <div class="{{ $showAppShell ? 'lg:flex lg:h-screen lg:overflow-hidden' : '' }}">
             @if($showAppShell)
-            <aside class="hidden lg:flex lg:shrink-0 lg:flex-col border-r border-slate-800 bg-slate-950 transition-all duration-200"
-                   :class="sidebarExpanded ? 'lg:w-56' : 'lg:w-16'">
-                <div class="h-12 px-3 flex items-center border-b border-slate-800"
+            <aside class="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:flex-col border-r border-slate-800 bg-slate-950 transition-all duration-200"
+                   :class="sidebarExpanded ? 'lg:w-48' : 'lg:w-14'">
+                <div class="h-10 px-2 flex items-center border-b border-slate-800"
                      :class="sidebarExpanded ? 'justify-between gap-2' : 'justify-center'">
-                    <div class="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-amber-400/90">
-                        <svg class="h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                    <button type="button"
+                            @click="sidebarExpanded = !sidebarExpanded"
+                            class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded bg-amber-400/90 text-white transition-opacity duration-150 hover:opacity-85"
+                            :aria-label="sidebarExpanded ? 'Recolher menu' : 'Expandir menu'"
+                            :title="sidebarExpanded ? 'Recolher menu' : 'Expandir menu'">
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 21v-7.5a.75.75 0 01.75-.75h3a.75.75 0 01.75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349m-16.5 11.65V9.35m0 0a3.001 3.001 0 003.75-.615A2.993 2.993 0 009.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 002.25 1.016c.896 0 1.7-.393 2.25-1.016a3.001 3.001 0 003.75.614m-16.5 0a3.004 3.004 0 01-.621-4.72L4.318 3.44A1.5 1.5 0 015.378 3h13.243a1.5 1.5 0 011.06.44l1.19 1.189a3 3 0 01-.621 4.72m-13.5 8.65h3.75a.75.75 0 00.75-.75V13.5a.75.75 0 00-.75-.75H6.75a.75.75 0 00-.75.75v3.75c0 .415.336.75.75.75z"/>
                         </svg>
-                    </div>
+                    </button>
                     <div x-show="sidebarExpanded" x-transition.opacity.duration.150ms class="min-w-0 flex-1">
                         <p class="text-xs font-black text-white leading-tight truncate">Seu Delivery</p>
                         @if($sidebarUnitName)
@@ -192,26 +201,31 @@
                     </div>
                 </div>
 
-                <div class="flex-1 overflow-y-auto px-3 py-3 space-y-4">
-                    @foreach($sidebarSections as $section)
+                <div x-show="sidebarExpanded" x-data="{ activeSection: null }" class="flex-1 overflow-y-auto px-2 py-2 space-y-2">
+                    @foreach($sidebarSections as $index => $section)
                     <section>
-                        <p x-show="sidebarExpanded" x-transition.opacity.duration.150ms class="px-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ $section['title'] }}</p>
-                        <div class="mt-1.5 space-y-0.5">
+                        <button type="button"
+                                x-show="sidebarExpanded"
+                                x-transition.opacity.duration.150ms
+                                @click="activeSection = activeSection === {{ $index }} ? null : {{ $index }}"
+                                class="flex w-full items-center justify-between px-1 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-200 transition-colors rounded">
+                            <span>{{ $section['title'] }}</span>
+                            <svg :class="activeSection === {{ $index }} ? 'rotate-0' : '-rotate-90'"
+                                 class="h-2.5 w-2.5 transition-transform duration-150"
+                                 fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
+                            </svg>
+                        </button>
+                        <div x-show="activeSection === {{ $index }}" x-collapse class="mt-1.5 space-y-0.5">
                             @foreach($section['items'] as $item)
                             <a href="{{ $item['href'] }}"
-                               class="group relative flex items-center rounded-md px-2.5 py-1.5 text-sm font-medium transition-all duration-150 {{ $item['active'] ? 'bg-white/10 text-white ring-1 ring-inset ring-white/20 shadow-[0_0_0_1px_rgba(251,191,36,0.18)]' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}"
-                               :class="sidebarExpanded ? 'gap-2.5 justify-start' : 'justify-center'"
+                               class="group relative flex items-center gap-2 rounded px-2 py-1 text-sm font-medium transition-colors {{ $item['active'] ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}"
                                title="{{ $item['label'] }}"
                                aria-label="{{ $item['label'] }}">
                                 @if($item['active'])
-                                <span class="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-r bg-amber-300"></span>
+                                <span class="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-r bg-amber-300"></span>
                                 @endif
-                                @if(isset($sidebarIcons[$item['label']]))
-                                <svg class="h-[18px] w-[18px] shrink-0 opacity-90" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="{{ $sidebarIcons[$item['label']] }}"/>
-                                </svg>
-                                @endif
-                                <span x-show="sidebarExpanded" x-transition.opacity.duration.150ms>{{ $item['label'] }}</span>
+                                {{ $item['label'] }}
                             </a>
                             @endforeach
                         </div>
@@ -221,23 +235,14 @@
             </aside>
             @endif
 
-            <div class="min-w-0 flex-1 flex flex-col">
+              <div class="min-w-0 flex-1 flex flex-col {{ $showAppShell ? 'lg:h-screen lg:overflow-y-auto' : '' }}"
+                  @if($showAppShell)
+                  :class="sidebarExpanded ? 'lg:ml-48' : 'lg:ml-14'"
+                  @endif>
                 @if($showAppShell)
-                <header class="hidden lg:flex h-12 items-center justify-between border-b border-slate-200 bg-white px-5 shadow-[0_1px_0_rgba(15,23,42,0.04)]">
-                    <div class="flex items-center gap-2.5">
-                        <div class="flex flex-col leading-tight">
-                        <span class="text-sm font-semibold text-slate-900">Central</span>
-                        <span class="text-[11px] text-slate-500">Painel operacional em tempo real</span>
-                        </div>
-                        <button type="button"
-                                @click="sidebarExpanded = !sidebarExpanded"
-                                class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-600 transition-colors duration-150 hover:bg-slate-50 hover:text-slate-900"
-                                :aria-label="sidebarExpanded ? 'Esconder menu' : 'Expandir menu'"
-                                :title="sidebarExpanded ? 'Esconder menu' : 'Expandir menu'">
-                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5"/>
-                            </svg>
-                        </button>
+                <header class="hidden lg:flex h-10 items-center justify-between border-b border-slate-200 bg-white px-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm font-semibold text-slate-800">Central</span>
                     </div>
                     <div class="flex items-center gap-4">
                         <div class="flex items-center gap-1.5 text-xs text-slate-400">

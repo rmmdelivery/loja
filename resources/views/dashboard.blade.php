@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="py-3 sm:py-4 bg-slate-100 min-h-screen" x-data="kdsState({ orders: {{ Js::from($kdsOrders) }}, statusFilter: {{ Js::from($statusFilter ?? 'approved') }}, pollUrl: '{{ route("dashboard.kds") }}', updateOrderUrlTemplate: '{{ route("gerente.pedidos.update", ["order" => "__ORDER__"]) }}', gerenteOrdersIndexUrl: '{{ route("gerente.pedidos.index") }}', csrfToken: '{{ csrf_token() }}' })" x-cloak>
+    <div class="py-2 bg-slate-50" x-data="kdsState({ orders: {{ Js::from($kdsOrders) }}, statusFilter: {{ Js::from($statusFilter ?? 'approved') }}, pollUrl: '{{ route("dashboard.kds") }}', updateOrderUrlTemplate: '{{ route("gerente.pedidos.update", ["order" => "__ORDER__"]) }}', gerenteOrdersIndexUrl: '{{ route("gerente.pedidos.index") }}', csrfToken: '{{ csrf_token() }}' })" x-cloak>
 
         <script>
                 window.kdsState = ({ orders, statusFilter, pollUrl, updateOrderUrlTemplate, gerenteOrdersIndexUrl, csrfToken }) => ({
@@ -129,57 +129,41 @@
                 });
         </script>
 
-        <!-- HEADER -->
-        <div class="mx-auto max-w-7xl px-3 mb-3">
-            <div class="bg-white border border-slate-200 rounded-xl px-4 py-2.5 flex justify-between items-center shadow-sm">
-                <div>
-                    <div class="font-semibold text-slate-900">Painel de Produção</div>
-                    <div class="text-xs text-slate-500">Operação ao vivo de pedidos</div>
-                </div>
-
-                <div class="text-xl sm:text-2xl font-mono font-bold text-slate-700" x-text="clock"></div>
-
+        <!-- HEADER OPERACIONAL -->
+        <div class="mx-auto max-w-7xl px-3 mb-2">
+            <div class="bg-white border border-slate-200 rounded-lg px-3 py-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                <span class="font-semibold text-slate-800">Painel</span>
+                <span class="font-mono font-bold text-slate-700" x-text="clock"></span>
+                <span class="text-slate-500">
+                    Pedidos: <strong class="text-slate-700" x-text="totalOrders()"></strong>
+                    &nbsp;|&nbsp; Produção: <strong class="text-emerald-600" x-text="inProduction()"></strong>
+                    &nbsp;|&nbsp; Tempo: <strong class="text-amber-600"><span x-text="avgMinutes()"></span>min</strong>
+                </span>
                 <select x-model="statusFilter"
                     @change="applyFilter()"
-                        class="border border-slate-300 rounded-md px-2.5 py-1.5 text-sm bg-white text-slate-700 focus:border-amber-400 focus:ring-amber-400">
+                        class="ml-auto border border-slate-300 rounded px-2 py-1 text-xs bg-white text-slate-700 focus:border-amber-400 focus:ring-amber-400">
                     <option value="approved">Pago</option>
                     <option value="pending">Aguardando</option>
                     <option value="prepared">Preparado</option>
                 </select>
             </div>
-
-            <div class="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                <article class="rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-sm">
-                    <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Pedidos hoje</p>
-                    <p class="mt-1 text-xl font-bold text-slate-900" x-text="totalOrders()"></p>
-                </article>
-                <article class="rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-sm">
-                    <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Em produção</p>
-                    <p class="mt-1 text-xl font-bold text-emerald-600" x-text="inProduction()"></p>
-                </article>
-                <article class="rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-sm">
-                    <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Tempo médio</p>
-                    <p class="mt-1 text-xl font-bold text-amber-600"><span x-text="avgMinutes()"></span> min</p>
-                </article>
-            </div>
         </div>
 
         <!-- ÁREA PRINCIPAL -->
         <div class="mx-auto max-w-7xl px-3">
-            <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 min-h-[300px] shadow-sm">
+            <div class="bg-white border border-slate-200 rounded-lg p-2">
 
                 <template x-if="orders.length === 0">
-                    <div class="mx-auto my-4 flex max-w-md flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center">
-                        <svg class="h-8 w-8 text-slate-400" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
+                    <div class="flex items-center gap-2 px-2 py-3 text-sm text-slate-500">
+                        <svg class="h-4 w-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-1.5-1.5v-6.731a1.5 1.5 0 01.44-1.06l3.768-3.767a1.5 1.5 0 011.06-.44h5.232a1.5 1.5 0 011.5 1.5v10.5a1.5 1.5 0 01-1.5 1.5H8.25zM12 9.75h3m-3 3h3m-6 3h6" />
                         </svg>
-                        <p class="mt-2 text-sm font-semibold text-slate-700">Nenhum pedido agora</p>
-                        <p class="text-xs text-slate-500">Sistema aguardando novos pedidos</p>
+                        <span>Nenhum pedido no momento</span>
                     </div>
                 </template>
 
-                <div class="grid gap-4"
-                     style="grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));">
+                <div class="grid gap-2"
+                     style="grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));">
 
                     <template x-for="order in orders" :key="order.id">
                         <article class="bg-white border rounded-lg shadow-sm flex flex-col transition-all duration-150 hover:shadow-md"

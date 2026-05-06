@@ -107,44 +107,41 @@
     $menuSections = [];
 
     if ($isOps) {
-        $operacional = [];
-        if (Route::has('dashboard')) $operacional[] = ['href' => route('dashboard'), 'label' => 'Dashboard', 'active' => request()->routeIs('dashboard')];
-        if (Route::has('gerente.pedidos.index')) $operacional[] = ['href' => route('gerente.pedidos.index'), 'label' => 'Encomendas', 'active' => request()->routeIs('gerente.pedidos.*')];
-        if (! empty($operacional)) $menuSections[] = ['title' => 'Operacional', 'items' => $operacional];
+        // Operação — aberto por padrão
+        $operacao = [];
+        if (Route::has('dashboard')) $operacao[] = ['href' => route('dashboard'), 'label' => 'Dashboard', 'active' => request()->routeIs('dashboard')];
+        if (Route::has('gerente.pedidos.index')) $operacao[] = ['href' => route('gerente.pedidos.index'), 'label' => 'Pedidos', 'active' => request()->routeIs('gerente.pedidos.*')];
+        if (! empty($operacao)) $menuSections[] = ['title' => 'Operação', 'open' => true, 'items' => $operacao];
 
+        // Catálogo — fechado por padrão
         $catalogo = [];
         if (Route::has('adm.produtos.index')) $catalogo[] = ['href' => route('adm.produtos.index'), 'label' => 'Produtos', 'active' => request()->routeIs('adm.produtos.index') || request()->routeIs('adm.produtos.edit') || request()->routeIs('adm.produtos.show')];
         if (Route::has('adm.bebidas.index')) $catalogo[] = ['href' => route('adm.bebidas.index'), 'label' => 'Bebidas', 'active' => request()->routeIs('adm.bebidas.*')];
-        if (Route::has('adm.catalogo.estrutura.index')) $catalogo[] = ['href' => route('adm.catalogo.estrutura.index').'#nova-classe', 'label' => 'Classes', 'active' => request()->routeIs('adm.catalogo.estrutura.*')];
-        if (Route::has('adm.produtos.pizza-sizes.index')) $catalogo[] = ['href' => route('adm.produtos.pizza-sizes.index'), 'label' => 'Variedades', 'active' => request()->routeIs('adm.produtos.pizza-sizes.*')];
-        if (Route::has('adm.produtos.create')) $catalogo[] = ['href' => route('adm.produtos.create', ['card' => 'extras']).'#product-additionals-form', 'label' => 'Adicionais', 'active' => request()->routeIs('adm.produtos.create')];
-        if (! empty($catalogo)) $menuSections[] = ['title' => 'Catálogo', 'items' => $catalogo];
+        if (! empty($catalogo)) $menuSections[] = ['title' => 'Catálogo', 'open' => false, 'items' => $catalogo];
 
+        // Estrutura — fechado por padrão
+        $estrutura = [];
+        if (Route::has('adm.catalogo.estrutura.index')) $estrutura[] = ['href' => route('adm.catalogo.estrutura.index').'#nova-classe', 'label' => 'Classes', 'active' => request()->routeIs('adm.catalogo.estrutura.*')];
+        if (Route::has('adm.produtos.pizza-sizes.index')) $estrutura[] = ['href' => route('adm.produtos.pizza-sizes.index'), 'label' => 'Variedades', 'active' => request()->routeIs('adm.produtos.pizza-sizes.*')];
+        if (Route::has('adm.produtos.create')) $estrutura[] = ['href' => route('adm.produtos.create', ['card' => 'extras']).'#product-additionals-form', 'label' => 'Adicionais', 'active' => request()->routeIs('adm.produtos.create')];
+        if (! empty($estrutura)) $menuSections[] = ['title' => 'Estrutura', 'open' => false, 'items' => $estrutura];
+
+        // Marketing — fechado por padrão
         $marketing = [];
         if (Route::has('adm.promocoes.edit')) $marketing[] = ['href' => route('adm.promocoes.edit'), 'label' => 'Promoções', 'active' => request()->routeIs('adm.promocoes.*')];
         if (Route::has('adm.combos.index')) $marketing[] = ['href' => route('adm.combos.index'), 'label' => 'Combos', 'active' => request()->routeIs('adm.combos.*')];
-        if (! empty($marketing)) $menuSections[] = ['title' => 'Promoções', 'items' => $marketing];
+        if (! empty($marketing)) $menuSections[] = ['title' => 'Marketing', 'open' => false, 'items' => $marketing];
 
-        $config = [];
-        if (Route::has('adm.entrega.index')) $config[] = ['href' => route('adm.entrega.index'), 'label' => 'Endereço', 'active' => request()->routeIs('adm.entrega.*')];
-        if (Route::has('admin.mercado-pago.index')) $config[] = ['href' => route('admin.mercado-pago.index'), 'label' => 'Mercado Pago', 'active' => request()->routeIs('admin.mercado-pago.*')];
-        if (Route::has('gerente.usuarios.index')) $config[] = ['href' => route('gerente.usuarios.index'), 'label' => 'Usuários', 'active' => request()->routeIs('gerente.usuarios.*')];
-        if (Route::has('gerente.filiais.index')) $config[] = ['href' => route('gerente.filiais.index'), 'label' => 'Filiais', 'active' => request()->routeIs('gerente.filiais.*')];
-        if (! empty($config)) $menuSections[] = ['title' => 'Configurações', 'items' => $config];
-
-        if ($isReports && Route::has('gerente.relatorios.index')) {
-            $menuSections[] = [
-                'title' => 'Relatórios',
-                'items' => [
-                    ['href' => route('gerente.relatorios.index'), 'label' => 'Relatório geral', 'active' => request()->routeIs('gerente.relatorios.*')],
-                ],
-            ];
-        }
-
-        $sistema = [];
-        if ($isDev && Route::has('adm.saas.organizations.index')) $sistema[] = ['href' => route('adm.saas.organizations.index'), 'label' => 'SaaS', 'active' => request()->routeIs('adm.saas.organizations.*')];
-        if ($isDev && Route::has('adm.pizza-builder.images.index')) $sistema[] = ['href' => route('adm.pizza-builder.images.index'), 'label' => 'Pizza Builder', 'active' => request()->routeIs('adm.pizza-builder.images.*')];
-        if (! empty($sistema)) $menuSections[] = ['title' => 'Sistema', 'items' => $sistema];
+        // Administração — agrupa Configurações + Relatórios + Sistema, fechado por padrão
+        $administracao = [];
+        if (Route::has('adm.entrega.index')) $administracao[] = ['href' => route('adm.entrega.index'), 'label' => 'Endereço', 'active' => request()->routeIs('adm.entrega.*')];
+        if (Route::has('admin.mercado-pago.index')) $administracao[] = ['href' => route('admin.mercado-pago.index'), 'label' => 'Mercado Pago', 'active' => request()->routeIs('admin.mercado-pago.*')];
+        if (Route::has('gerente.usuarios.index')) $administracao[] = ['href' => route('gerente.usuarios.index'), 'label' => 'Usuários', 'active' => request()->routeIs('gerente.usuarios.*')];
+        if (Route::has('gerente.filiais.index')) $administracao[] = ['href' => route('gerente.filiais.index'), 'label' => 'Filiais', 'active' => request()->routeIs('gerente.filiais.*')];
+        if ($isReports && Route::has('gerente.relatorios.index')) $administracao[] = ['href' => route('gerente.relatorios.index'), 'label' => 'Relatório geral', 'active' => request()->routeIs('gerente.relatorios.*')];
+        if ($isDev && Route::has('adm.saas.organizations.index')) $administracao[] = ['href' => route('adm.saas.organizations.index'), 'label' => 'SaaS', 'active' => request()->routeIs('adm.saas.organizations.*')];
+        if ($isDev && Route::has('adm.pizza-builder.images.index')) $administracao[] = ['href' => route('adm.pizza-builder.images.index'), 'label' => 'Pizza Builder', 'active' => request()->routeIs('adm.pizza-builder.images.*')];
+        if (! empty($administracao)) $menuSections[] = ['title' => 'Administração', 'open' => false, 'items' => $administracao];
     }
 @endphp
 
@@ -283,9 +280,16 @@
 
             <div class="p-3.5 space-y-4">
                 @foreach($menuSections as $section)
-                    <section>
-                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ $section['title'] }}</p>
-                        <div class="mt-1.5 space-y-0.5">
+                    <section x-data="{ open: {{ $section['open'] ? 'true' : 'false' }} }">
+                        <button type="button"
+                                @click="open = !open"
+                                class="flex w-full items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-200 transition-colors px-1 py-0.5 rounded">
+                            <span>{{ $section['title'] }}</span>
+                            <span x-text="open ? '▼' : '►'" class="text-[8px]"></span>
+                        </button>
+                        <div x-show="open"
+                             x-collapse
+                             class="mt-1.5 space-y-0.5">
                             @foreach($section['items'] as $item)
                                 <a href="{{ $item['href'] }}"
                                    class="block rounded-md px-2.5 py-1.5 text-sm font-medium transition-all duration-150 {{ $item['active'] ? 'bg-white/10 text-white ring-1 ring-inset ring-white/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
