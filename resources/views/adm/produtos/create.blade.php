@@ -181,7 +181,7 @@
     @if ($selectedCreateCard !== 'extras')
         <div class="fixed bottom-0 left-0 right-0 z-50 sm:hidden">
             <div class="mx-auto w-full max-w-6xl px-3 pb-3">
-                <x-primary-button form="product-create-form" id="product-submit-btn-mobile" class="w-full justify-center rounded-xl bg-green-600 px-3 py-3 text-sm font-extrabold normal-case tracking-normal shadow-lg hover:bg-green-700 focus:bg-green-700 active:bg-green-800 sm:hidden">
+                <x-primary-button form="product-create-form" id="product-submit-btn-mobile" class="w-full justify-center rounded-xl bg-green-600 px-3 py-3 text-sm font-extrabold normal-case tracking-normal shadow-lg transition hover:bg-green-700 focus:bg-green-700 active:scale-95 active:bg-green-800 sm:hidden">
                     <span id="product-submit-label-mobile">Salvar produto</span>
                 </x-primary-button>
             </div>
