@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-                <h2 class="font-semibold text-xl text-gray-800 leading-tight">Gerenciar classes e subclasses</h2>
+                <h2 class="text-sm font-semibold text-slate-800">Gerenciar classes e subclasses</h2>
                 <p class="mt-1 text-sm text-gray-500">Personalize as categorias de comida do cardápio da sua unidade.</p>
             </div>
             <a href="{{ route('adm.produtos.index') }}"
@@ -13,7 +13,7 @@
     </x-slot>
 
     <div class="py-4">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-4"
+        <div class="mx-auto max-w-7xl px-3 sm:px-4 lg:px-5 space-y-4"
              data-catalog-structure-page
              data-can-reorder-classes="{{ $canReorderClasses ? '1' : '0' }}"
              data-reorder-url="{{ $canReorderClasses ? route('adm.catalogo.estrutura.classes.reorder') : '' }}">
@@ -38,7 +38,7 @@
             @if ($canManageCatalog)
             <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <div id="nova-classe" class="rounded-lg bg-white p-4 shadow-sm">
-                    <h3 class="text-base font-semibold text-gray-900">Nova classe</h3>
+                    <h3 class="text-sm font-semibold text-gray-900">Nova classe</h3>
                     <p class="mt-1 text-sm text-gray-500">Crie novas classes de comida como sobremesas, executivos ou combos.</p>
 
                     <form method="POST" action="{{ route('adm.catalogo.estrutura.classes.store') }}" class="mt-4 space-y-3">
@@ -52,7 +52,7 @@
                 </div>
 
                 <div id="nova-subclasse" class="rounded-lg bg-white p-4 shadow-sm">
-                    <h3 class="text-base font-semibold text-gray-900">Nova subclasse</h3>
+                    <h3 class="text-sm font-semibold text-gray-900">Nova subclasse</h3>
                     <p class="mt-1 text-sm text-gray-500">Use subclasses para organizar melhor cada classe, como pizza tradicional, premium ou doce.</p>
 
                     <form method="POST" action="{{ route('adm.catalogo.estrutura.subclasses.store') }}" class="mt-4 space-y-3">
@@ -78,7 +78,7 @@
 
             <div class="rounded-lg bg-white shadow-sm overflow-hidden">
                 <div class="border-b px-4 py-3">
-                    <h3 class="text-base font-semibold text-gray-900">Estrutura atual do cardápio</h3>
+                    <h3 class="text-sm font-semibold text-gray-900">Estrutura atual do cardápio</h3>
                     @if ($canReorderClasses)
                         <p class="mt-1 text-sm text-gray-500">Arraste as classes para definir a ordem visual dos botões na welcome.</p>
                         <p class="mt-2 hidden rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800" data-reorder-feedback></p>

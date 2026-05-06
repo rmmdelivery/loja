@@ -55,7 +55,7 @@
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <p class="text-xs font-semibold uppercase tracking-wide {{ $palette['muted'] }}">Status da reconciliação</p>
-                        <h3 class="mt-1 text-base font-semibold {{ $palette['text'] }}">Reconciliação de pagamentos</h3>
+                        <h3 class="mt-1 text-sm font-semibold {{ $palette['text'] }}">Reconciliação de pagamentos</h3>
                         <p class="mt-2 text-sm {{ $palette['muted'] }}">
                             @if ($lastReconciledAt)
                                 Última execução em {{ $lastReconciledAt->format('d/m/Y H:i:s') }}.
@@ -72,10 +72,10 @@
 
                         <form method="POST" action="{{ route('gerente.pedidos.reconcile') }}" onsubmit="const button=this.querySelector('[data-reconcile-button]'); const idle=this.querySelector('[data-reconcile-idle]'); const busy=this.querySelector('[data-reconcile-busy]'); if(button){button.disabled=true; button.classList.add('opacity-70','cursor-wait');} if(idle){idle.classList.add('hidden');} if(busy){busy.classList.remove('hidden');}">
                             @csrf
-                            <x-secondary-button type="submit" class="w-full justify-center text-xs sm:w-auto sm:text-sm" data-reconcile-button>
+                            <button type="submit" class="inline-flex w-full items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-2 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100 sm:w-auto" data-reconcile-button>
                                 <span data-reconcile-idle>Reconciliar pagamentos</span>
                                 <span data-reconcile-busy class="hidden">Reconciliando...</span>
-                            </x-secondary-button>
+                            </button>
                         </form>
                     </div>
                 </div>
@@ -105,7 +105,7 @@
             </div>
 
             <div class="bg-white shadow-sm sm:rounded-lg">
-                <div class="p-4 sm:p-6">
+                <div class="p-3">
                     {{-- Filtros --}}
                     <form method="GET" class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
                         <input
@@ -131,10 +131,7 @@
                         </select>
 
                         <div class="form-actions sm:col-span-2 lg:col-span-2 lg:justify-end">
-                            <x-primary-button class="w-full justify-center text-sm sm:w-auto">Filtrar</x-primary-button>
-                            <a href="{{ route('gerente.pedidos.print-settings') }}" class="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 sm:w-auto">
-                                Configurar impressão
-                            </a>
+                            <button type="submit" class="inline-flex w-full items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-2 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100 sm:w-auto">Filtrar</button>
                         </div>
 
                         {{-- Atalhos rápidos no mobile (opcional) --}}
@@ -336,7 +333,7 @@
                             </table>
                         </div>
 
-                        <div class="mt-6">
+                        <div class="mt-3">
                             {{ $orders->withQueryString()->links() }}
                         </div>
                     </div>

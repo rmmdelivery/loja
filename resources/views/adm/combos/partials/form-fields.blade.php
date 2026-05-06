@@ -118,7 +118,7 @@
                         data-name="{{ $p->name }}"
                         @checked($checked)
                     >
-                    <img src="{{ $p->cover_url }}" alt="" class="h-10 w-10 rounded object-cover border shrink-0">
+                    <img src="{{ $p->cover_url }}" alt="" class="h-8 w-8 rounded object-cover border shrink-0">
                     <span class="text-sm text-gray-700 flex-1 min-w-0 truncate">{{ $p->name }} — R$ {{ number_format($productReferencePrice, 2, ',', '.') }}</span>
                     <input
                         type="number"
@@ -161,7 +161,7 @@
                         data-name="{{ $beverageDisplayName }}"
                         @checked($checked)
                     >
-                    <img src="{{ $b->cover_url }}" alt="" class="h-10 w-10 rounded object-cover border shrink-0">
+                    <img src="{{ $b->cover_url }}" alt="" class="h-8 w-8 rounded object-cover border shrink-0">
                     <span class="text-sm text-gray-700 flex-1 min-w-0 truncate">{{ $beverageDisplayName }} — R$ {{ number_format($b->price, 2, ',', '.') }}</span>
                     <input
                         type="number"

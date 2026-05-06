@@ -3,10 +3,10 @@
 
 
     <div class="py-4" data-reports-page data-reports='@json($data ?? [])'>
-        <div class="mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8">
+        <div class="mx-auto w-full max-w-7xl px-3 sm:px-4 lg:px-5">
 
             {{-- Filtros --}}
-            <div class="bg-white shadow-sm sm:rounded-lg p-4 sm:p-5 mb-4 sm:mb-6">
+            <div class="bg-white shadow-sm sm:rounded-lg p-3 mb-3">
                 <form method="GET" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
                     <div class="sm:col-span-2">
                         <x-input-label value="Ano" />
@@ -32,8 +32,8 @@
             </div>
 
             {{-- Linha 1: Vendas / Conversão --}}
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 mb-4 sm:mb-6">
-                <div class="bg-white shadow-sm sm:rounded-lg p-4 lg:col-span-2">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-3">
+                <div class="bg-white shadow-sm sm:rounded-lg p-3 lg:col-span-2">
                     <div class="flex items-center justify-between mb-3">
                         <h3 class="font-semibold">Vendas por mês (R$)</h3>
                         <span class="text-xs text-gray-500" id="salesSub"></span>
@@ -43,7 +43,7 @@
                     </div>
                 </div>
 
-                <div class="bg-white shadow-sm sm:rounded-lg p-4">
+                <div class="bg-white shadow-sm sm:rounded-lg p-3">
                     <div class="flex items-center justify-between mb-3">
                         <h3 class="font-semibold" id="statusTitle">Conversão de pedidos</h3>
                     </div>
@@ -54,8 +54,8 @@
             </div>
 
             {{-- Linha 2: Margem --}}
-            <div class="grid grid-cols-1 gap-4 sm:gap-6 mb-4 sm:mb-6">
-                <div class="bg-white shadow-sm sm:rounded-lg p-4">
+            <div class="grid grid-cols-1 gap-3 mb-3">
+                <div class="bg-white shadow-sm sm:rounded-lg p-3">
                     <div class="flex items-center justify-between mb-3">
                         <h3 class="font-semibold">Lucro por mês (R$)</h3>
                         <span class="text-xs text-gray-500" id="profitSub"></span>
@@ -73,14 +73,14 @@
             </div>
 
             {{-- Linha 3: Top Produtos / Top Clientes --}}
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-4 sm:mb-6">
-                <div class="bg-white shadow-sm sm:rounded-lg p-4">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-3">
+                <div class="bg-white shadow-sm sm:rounded-lg p-3">
                     <h3 class="font-semibold mb-3" id="topProductsTitle">Produtos mais vendidos</h3>
                     <div class="relative w-full h-72">
                         <canvas id="chartTopProducts" class="absolute inset-0 w-full h-full"></canvas>
                     </div>
                 </div>
-                <div class="bg-white shadow-sm sm:rounded-lg p-4">
+                <div class="bg-white shadow-sm sm:rounded-lg p-3">
                     <h3 class="font-semibold mb-3" id="topCustomersTitle">Clientes que mais compram</h3>
                     <div class="relative w-full h-72">
                         <canvas id="chartTopCustomers" class="absolute inset-0 w-full h-full"></canvas>
@@ -89,7 +89,7 @@
             </div>
 
             {{-- Linha 4: Clientes --}}
-            <div class="bg-white shadow-sm sm:rounded-lg p-4">
+            <div class="bg-white shadow-sm sm:rounded-lg p-3">
                 <div class="flex items-center justify-between mb-3">
                     <h3 class="font-semibold">Clientes: cadastrados × compradores × abandonados</h3>
                     <span class="text-xs text-gray-500" id="customersSub"></span>

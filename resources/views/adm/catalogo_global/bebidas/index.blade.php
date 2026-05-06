@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex items-center justify-between gap-2">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Catalogo global de bebidas</h2>
+            <h2 class="text-sm font-semibold text-slate-800">Catalogo global de bebidas</h2>
             @if(auth()->user()?->role === 'desenvolvedor')
                      <a href="{{ route('adm.catalogo-global.bebidas.create') }}"
                          class="inline-flex items-center rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700">
@@ -12,7 +12,7 @@
     </x-slot>
 
     <div class="py-4">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-7xl px-3 sm:px-4 lg:px-5">
             <div class="rounded-lg bg-white shadow-sm">
                 <div class="border-b border-sky-100 bg-sky-50 p-4 text-sm text-sky-900">
                     O catálogo global não possui preço. Selecione os itens e clique em cadastrar para enviar ao catálogo da sua empresa.
@@ -64,7 +64,7 @@
                                     <td class="px-4 py-3">
                                         <img src="{{ $item->cover_url }}"
                                              alt=""
-                                             class="h-12 w-12 rounded border object-cover"
+                                             class="h-8 w-8 rounded border object-cover"
                                              onerror="this.onerror=null;this.src='https://picsum.photos/seed/globalbebida/80/80';">
                                     </td>
                                     <td class="px-4 py-3">{{ $item->brand }}</td>

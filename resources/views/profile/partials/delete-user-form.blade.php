@@ -1,6 +1,6 @@
-<section class="space-y-6">
+<section class="space-y-3">
     <header>
-        <h2 class="text-lg font-medium text-gray-900">
+        <h2 class="text-sm font-medium text-gray-900">
             Inativar conta
         </h2>
 
@@ -40,11 +40,11 @@
     >Inativar conta</x-danger-button>
 
     <x-modal name="confirm-user-deletion" :show="$errors->userDeletion->isNotEmpty()" focusable>
-        <form method="post" action="{{ route('profile.destroy') }}" class="p-6">
+        <form method="post" action="{{ route('profile.destroy') }}" class="p-3">
             @csrf
             @method('delete')
 
-            <h2 class="text-lg font-medium text-gray-900">
+            <h2 class="text-sm font-medium text-gray-900">
                 Confirmar inativacao da conta
             </h2>
 

@@ -4,7 +4,7 @@
 ])
 
 @php
-    $base = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-transparent px-4 py-2 text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-offset-2 transition ease-in-out duration-150 sm:text-xs sm:uppercase sm:tracking-widest';
+    $base = 'inline-flex h-8 items-center justify-center rounded border border-transparent px-2.5 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-offset-2 transition ease-in-out duration-150';
 
     $variants = [
         'primary'   => 'bg-green-600 hover:bg-green-700 focus:bg-green-700 active:bg-green-800 focus:ring-green-500',

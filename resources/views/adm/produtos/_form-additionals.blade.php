@@ -10,11 +10,11 @@
     <section class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm sm:rounded-lg">
         <button
             type="button"
-            class="flex w-full items-start justify-between gap-4 px-4 py-5 text-left sm:px-5"
+            class="flex w-full items-start justify-between gap-4 px-3 py-3 text-left"
             @click="setActiveCard('extras')"
         >
             <div>
-                <p class="text-base font-semibold text-gray-900">Adicionais</p>
+                <p class="text-sm font-semibold text-gray-900">Adicionais</p>
                 <p class="mt-1 text-sm text-gray-500">Cadastre adicionais por categoria. Este card começa fechado.</p>
             </div>
 
@@ -26,7 +26,7 @@
             </div>
         </button>
 
-        <div x-show="activeCard === 'extras'" x-transition.opacity.duration.150ms class="border-t border-gray-100 px-4 py-5 sm:px-5 sm:py-6">
+        <div x-show="activeCard === 'extras'" x-transition.opacity.duration.150ms class="border-t border-gray-100 px-3 py-3">
             <div class="space-y-5 min-w-0">
                 <div class="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[220px_minmax(0,1fr)] xl:items-center">
                     <div class="min-w-0">
@@ -35,7 +35,7 @@
                             id="extra_category_select"
                             x-model="extraCategory"
                             @change="setExtraCategory($event.target.value)"
-                            class="mt-1 block h-10 w-full rounded-md border-gray-300 py-1.5 text-sm focus:border-gray-400 focus:ring-0"
+                            class="mt-1 block h-8 w-full rounded-md border-gray-300 text-sm focus:border-gray-400 focus:ring-0"
                             x-bind:disabled="categoryOptions.length === 0"
                         >
                             <option value="">Selecione a classe:</option>
@@ -48,7 +48,7 @@
                         <select
                             id="extra_subclass_select"
                             x-model="extraSubclass"
-                            class="mt-1 block h-10 w-full rounded-md border-gray-300 py-1.5 text-sm focus:border-gray-400 focus:ring-0"
+                            class="mt-1 block h-8 w-full rounded-md border-gray-300 text-sm focus:border-gray-400 focus:ring-0"
                             x-bind:disabled="filteredSubclassOptions.length === 0"
                         >
                             <option value="">Selecione a subclasse:</option>
@@ -66,7 +66,7 @@
                                 id="extra_name_input"
                                 type="text"
                                 maxlength="20"
-                                class="block h-10 min-w-0 max-w-full flex-1 py-1.5 text-sm"
+                                class="block h-8 min-w-0 max-w-full flex-1 text-sm"
                                 placeholder="Nome"
                                 x-model="extraDraft.name"
                             />
@@ -79,14 +79,14 @@
                                 max="999"
                                 step="0.01"
                                 inputmode="decimal"
-                                class="block h-10 w-28 max-w-full py-1.5 text-sm"
+                                class="block h-8 w-28 max-w-full text-sm"
                                 placeholder="999,00"
                                 x-model="extraDraft.price"
                             />
 
                             <button
                                 type="button"
-                                class="inline-flex h-10 w-10 items-center justify-center rounded-md border border-gray-300 bg-white text-lg font-semibold text-gray-900 hover:bg-gray-50"
+                                class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-gray-300 bg-white text-base font-semibold text-gray-900 hover:bg-gray-50"
                                 @click="addExtra()"
                                 aria-label="Adicionar adicional"
                             >
@@ -96,7 +96,7 @@
                     </div>
                 </div>
 
-                <div class="rounded-lg border border-gray-200 bg-gray-50 p-5">
+                <div class="rounded border border-gray-200 bg-gray-50 p-3">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <p class="min-w-0 text-sm font-semibold text-gray-900">
                                 Lista: <span x-text="subclassLabel(extraSubclass)"></span>

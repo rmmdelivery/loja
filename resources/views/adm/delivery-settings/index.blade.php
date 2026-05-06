@@ -1,4 +1,10 @@
 ﻿<x-app-layout>
+    <x-slot name="header">
+        <span class="text-sm font-semibold text-slate-800">Configurações</span>
+    </x-slot>
+
+    <x-settings-nav />
+
     <div class="py-2 bg-gray-50 min-h-screen" data-delivery-settings-page>
         <div class="mx-auto max-w-2xl px-3 space-y-2 text-xs">
 

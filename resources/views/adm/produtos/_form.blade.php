@@ -60,7 +60,7 @@
     @endisset
 </div>
 
-<div class="mt-6 form-actions">
-    <x-primary-button>Salvar</x-primary-button>
-    <a href="{{ route('adm.produtos.index') }}" class="text-sm text-gray-600 hover:text-gray-900">Voltar</a>
+<div class="mt-3 form-actions hidden sm:flex">
+    <button type="submit" class="inline-flex items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-2 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100">Salvar</button>
+    <a href="{{ route('adm.produtos.index') }}" class="text-xs text-gray-600 hover:text-gray-900">Voltar</a>
 </div>

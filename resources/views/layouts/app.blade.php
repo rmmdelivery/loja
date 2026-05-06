@@ -90,6 +90,9 @@
         if (Route::has('adm.entrega.index')) {
             $config[] = ['label' => 'Endereço', 'href' => route('adm.entrega.index'), 'active' => request()->routeIs('adm.entrega.*')];
         }
+        if (Route::has('gerente.pedidos.print-settings')) {
+            $config[] = ['label' => 'Impressão', 'href' => route('gerente.pedidos.print-settings'), 'active' => request()->routeIs('gerente.pedidos.print-settings*')];
+        }
         if (Route::has('gerente.usuarios.index')) {
             $config[] = ['label' => 'Usuários', 'href' => route('gerente.usuarios.index'), 'active' => request()->routeIs('gerente.usuarios.*')];
         }
@@ -138,6 +141,7 @@
         'adm.promocoes.edit'             => 'Promoções',
         'adm.combos.index'               => 'Combos',
         'adm.entrega.index'              => 'Endereço',
+        'gerente.pedidos.print-settings' => 'Impressão',
         'admin.mercado-pago.index'       => 'Mercado Pago',
         'gerente.usuarios.index'         => 'Usuários',
         'gerente.filiais.index'          => 'Filiais',
@@ -268,10 +272,8 @@
 
                 {{-- Header opcional (por página) --}}
                 @isset($header)
-                    <header class="bg-white shadow-sm">
-                        <div class="max-w-7xl mx-auto py-2 px-4 sm:py-3 sm:px-6 lg:px-8">
-                            {{ $header }}
-                        </div>
+                    <header class="flex h-10 items-center border-b border-slate-200 bg-white px-3">
+                        {{ $header }}
                     </header>
                 @endisset
 

@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex items-center justify-between gap-2">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Nova bebida no catalogo global</h2>
+            <h2 class="text-sm font-semibold text-slate-800">Nova bebida no catalogo global</h2>
             <a href="{{ route('adm.catalogo-global.bebidas.index') }}"
                class="inline-flex items-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-gray-50">
                 Voltar
@@ -10,7 +10,7 @@
     </x-slot>
 
     <div class="py-4">
-        <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-4xl px-3 sm:px-4 lg:px-5">
             @if ($errors->any())
                 <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-800">
                     {{ $errors->first() }}

@@ -31,10 +31,10 @@
                         </div>
 
                         <div class="flex gap-2">
-                            <button type="submit" class="inline-flex h-10 flex-1 items-center justify-center rounded-md border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50 sm:flex-none sm:w-auto">
+                            <button type="submit" class="inline-flex h-8 flex-1 items-center justify-center rounded border border-amber-300 bg-amber-50 px-2.5 text-xs font-medium text-amber-900 hover:bg-amber-100 sm:flex-none sm:w-auto">
                                 Filtrar
                             </button>
-                            <a href="{{ route('adm.produtos.index', absolute: false) }}" class="inline-flex h-10 flex-1 items-center justify-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-gray-50 sm:flex-none sm:w-auto">
+                            <a href="{{ route('adm.produtos.index', absolute: false) }}" class="inline-flex h-8 flex-1 items-center justify-center rounded border border-gray-300 bg-white px-2.5 text-xs font-medium text-gray-700 hover:bg-gray-50 sm:flex-none sm:w-auto">
                                 Voltar aos produtos
                             </a>
                         </div>

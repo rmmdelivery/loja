@@ -1,21 +1,21 @@
 <x-app-layout>
 
     <div class="py-4">
-        <div class="mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8">
+        <div class="mx-auto w-full max-w-7xl px-3 sm:px-4 lg:px-5">
             @if (session('success') || session('status'))
-                <div class="mb-4 rounded-lg bg-green-50 text-green-800 px-4 py-3 border border-green-200">
+                <div class="mb-2 rounded border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-800">
                     {{ session('success') ?? session('status') }}
                 </div>
             @endif
 
             @if (session('error'))
-                <div class="mb-4 rounded-lg bg-red-50 text-red-800 px-4 py-3 border border-red-200">
+                <div class="mb-2 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
                     {{ session('error') }}
                 </div>
             @endif
 
             @if (session('debug_error'))
-                <div class="mb-4 rounded-lg bg-amber-50 text-amber-900 px-4 py-3 border border-amber-200">
+                <div class="mb-2 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
                     <p class="font-semibold">Diagnóstico do cadastro</p>
                     <pre class="mt-2 whitespace-pre-wrap text-sm font-sans">{{ session('debug_error') }}</pre>
                 </div>
@@ -23,7 +23,7 @@
 
             <div class="bg-white shadow-sm sm:rounded-lg overflow-hidden">
                 {{-- Filtros --}}
-                <form method="GET" class="p-4 border-b">
+                <form method="GET" class="px-3 py-2 border-b">
                     <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
                         <input
                             type="text"
@@ -48,7 +48,10 @@
                             @endforeach
                         </select>
 
-                        <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-2 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100">Filtrar</button>
+                        <div class="flex gap-2">
+                            <button type="submit" class="inline-flex items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-2 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100">Filtrar</button>
+                            <a href="{{ route('adm.produtos.create') }}" class="inline-flex items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-2 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100">+ Novo</a>
+                        </div>
                     </div>
 
                     {{-- Atalhos de status em telas pequenas (opcional) --}}
@@ -61,14 +64,14 @@
                 </form>
 
                 {{-- Lista MOBILE (cards) — visível apenas < sm --}}
-                <div class="p-4 space-y-3 sm:hidden">
+                <div class="p-3 space-y-2 sm:hidden">
                     @forelse($products as $p)
                         <div class="rounded-lg border border-gray-200 p-3">
                             <div class="flex items-center gap-3">
                                 <img
                                     src="{{ $p->cover_url }}"
                                     alt=""
-                                    class="h-16 w-16 rounded object-cover border"
+                                    class="h-8 w-8 rounded object-cover border"
                                     loading="lazy"
                                     onerror="this.onerror=null;this.src='https://picsum.photos/seed/placeholder/96/96';"
                                 >
@@ -106,7 +109,7 @@
                             </div>
                         </div>
                     @empty
-                        <div class="text-center text-gray-500 py-10">Nenhum produto.</div>
+                        <div class="text-center text-gray-500 py-4">Nenhum produto.</div>
                     @endforelse
                 </div>
 
@@ -115,31 +118,31 @@
                     <table class="min-w-full divide-y divide-gray-200">
                         <thead class="bg-gray-50">
                         <tr>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Produto</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Ativo</th>
-                            <th class="px-4 py-3"></th>
+                            <th class="px-2 py-1 text-left text-[11px] font-medium text-gray-500 uppercase">Produto</th>
+                            <th class="px-2 py-1 text-left text-[11px] font-medium text-gray-500 uppercase">Ativo</th>
+                            <th class="px-2 py-1"></th>
                         </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200 bg-white">
                         @forelse($products as $p)
-                            <tr class="align-top">
-                                <td class="px-4 py-3">
+                            <tr class="align-top hover:bg-gray-50">
+                                <td class="px-2 py-1">
                                     <div class="flex items-center gap-3">
-                                        <img src="{{ $p->cover_url }}" class="h-12 w-12 rounded object-cover border" alt="" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/placeholder/96/96';">
+                                        <img src="{{ $p->cover_url }}" class="h-8 w-8 rounded object-cover border" alt="" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/placeholder/96/96';">
                                         <div>
                                             <div class="font-medium text-gray-900">{{ $p->name }}</div>
                                             <div class="text-xs text-gray-500">SKU: {{ $p->sku ?? '-' }}</div>
                                         </div>
                                     </div>
                                 </td>
-                                <td class="px-4 py-3 whitespace-nowrap">
+                                <td class="px-2 py-1 whitespace-nowrap">
                                     @if($p->active)
                                         <span class="text-xs rounded-full bg-green-50 text-green-700 px-2 py-1">ativo</span>
                                     @else
                                         <span class="text-xs rounded-full bg-gray-100 text-gray-700 px-2 py-1">inativo</span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap">
+                                <td class="px-2 py-1 text-right whitespace-nowrap">
                                     <div class="inline-flex items-center gap-3">
                                         <a href="{{ route('adm.produtos.edit', $p) }}" class="text-indigo-600 hover:text-indigo-800 text-sm">Editar</a>
                                         <form action="{{ route('adm.produtos.destroy', $p) }}" method="POST" class="inline">
@@ -150,13 +153,13 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="3" class="px-4 py-10 text-center text-gray-500">Nenhum produto.</td></tr>
+                            <tr><td colspan="3" class="px-2 py-4 text-center text-gray-500">Nenhum produto.</td></tr>
                         @endforelse
                         </tbody>
                     </table>
                 </div>
 
-                <div class="px-4 py-3">
+                <div class="px-2 py-1">
                     {{ $products->withQueryString()->links() }}
                 </div>
             </div>

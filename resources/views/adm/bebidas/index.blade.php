@@ -1,27 +1,20 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="min-w-0">
-                <h2 class="truncate text-base font-semibold leading-tight text-gray-800">
-                    Bebidas
-                </h2>
-            </div>
-
-            <div class="flex flex-wrap gap-2">
+        <div class="flex w-full items-center justify-between gap-3">
+            <span class="text-sm font-semibold text-slate-800">Bebidas</span>
+            <div class="flex items-center gap-2">
                 <a href="{{ route('adm.catalogo-global.bebidas.index') }}"
-                   class="inline-flex h-8 items-center justify-center rounded border border-sky-300 bg-sky-50 px-2.5 text-xs font-medium text-sky-800 hover:bg-sky-100">
+                   class="inline-flex h-7 items-center justify-center rounded border border-sky-300 bg-sky-50 px-2.5 text-xs font-medium text-sky-800 hover:bg-sky-100">
                     Catálogo SaaS
                 </a>
-
                 @if(auth()->user()?->hasRole('desenvolvedor'))
                     <a href="{{ route('adm.catalogo-global.bebidas.create') }}"
-                       class="inline-flex h-8 items-center justify-center rounded bg-emerald-600 px-2.5 text-xs font-medium text-white hover:bg-emerald-700">
+                       class="inline-flex h-7 items-center justify-center rounded bg-emerald-600 px-2.5 text-xs font-medium text-white hover:bg-emerald-700">
                         Nova bebida SaaS
                     </a>
                 @endif
-
                 <a href="{{ route('adm.bebidas.create') }}"
-                   class="inline-flex h-8 items-center justify-center rounded border border-amber-300 bg-amber-50 px-2.5 text-xs font-medium text-amber-900 hover:bg-amber-100">
+                   class="inline-flex h-7 items-center justify-center rounded border border-amber-300 bg-amber-50 px-2.5 text-xs font-medium text-amber-900 hover:bg-amber-100">
                     Nova bebida
                 </a>
             </div>
@@ -181,7 +174,7 @@
                             @empty
 
                                 <tr>
-                                    <td colspan="9" class="px-3 py-6 text-center text-sm text-gray-500">
+                                    <td colspan="9" class="px-3 py-4 text-center text-sm text-gray-500">
                                         Nenhuma bebida encontrada.
                                     </td>
                                 </tr>

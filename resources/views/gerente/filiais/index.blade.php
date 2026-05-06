@@ -2,7 +2,7 @@
 
 
     <div class="py-4">
-        <div class="mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8">
+        <div class="mx-auto w-full max-w-7xl px-3 sm:px-4 lg:px-5">
 
             @if (session('status'))
                 <div class="mb-4 flex items-center gap-2 rounded-lg bg-green-50 text-green-800 px-4 py-3 border border-green-200">
@@ -17,8 +17,8 @@
             @endif
 
             <div class="bg-white shadow-sm sm:rounded-lg mb-4">
-                <div class="p-4 sm:p-5">
-                    <h3 class="text-base font-semibold text-gray-900">Cadastrar Filial</h3>
+                <div class="p-3">
+                    <h3 class="text-sm font-semibold text-gray-900">Cadastrar Filial</h3>
                     <p class="mt-1 text-sm text-gray-500">A filial será criada na organização atual.</p>
                     <p class="mt-1 text-xs text-gray-500">
                         Cada filial usa um link próprio e único.
@@ -117,7 +117,7 @@
                         </div>
 
                         <div class="sm:col-span-1 flex items-end">
-                            <button id="create-branch-submit" class="inline-flex w-full items-center justify-center rounded-md bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700">
+                            <button id="create-branch-submit" class="inline-flex w-full items-center justify-center inline-flex h-8 items-center justify-center rounded bg-green-600 px-2.5 text-xs font-semibold text-white hover:bg-green-700">
                                 + Criar Filial
                             </button>
                         </div>
@@ -130,22 +130,22 @@
                     <table class="min-w-full divide-y divide-gray-200 text-sm">
                         <thead class="bg-gray-50">
                             <tr>
-                                <th class="px-4 py-3 text-left font-medium text-gray-600 uppercase">Nome</th>
-                                <th class="px-4 py-3 text-left font-medium text-gray-600 uppercase">Slug</th>
-                                <th class="px-4 py-3 text-left font-medium text-gray-600 uppercase">URL de acesso</th>
-                                <th class="px-4 py-3 text-left font-medium text-gray-600 uppercase">Status</th>
-                                <th class="px-4 py-3 text-left font-medium text-gray-600 uppercase">Ações</th>
+                                <th class="px-2 py-1 text-left text-[11px] font-medium text-gray-500 uppercase">Nome</th>
+                                <th class="px-2 py-1 text-left text-[11px] font-medium text-gray-500 uppercase">Slug</th>
+                                <th class="px-2 py-1 text-left text-[11px] font-medium text-gray-500 uppercase">URL de acesso</th>
+                                <th class="px-2 py-1 text-left text-[11px] font-medium text-gray-500 uppercase">Status</th>
+                                <th class="px-2 py-1 text-left text-[11px] font-medium text-gray-500 uppercase">Ações</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200 bg-white">
                             @forelse ($units as $unit)
                                 <tr>
-                                    <td class="px-4 py-3 text-gray-900">{{ $unit->name }}</td>
-                                    <td class="px-4 py-3 text-gray-700">{{ $unit->slug }}</td>
-                                    <td class="px-4 py-3 text-gray-700 break-all">
+                                    <td class="px-2 py-1 text-gray-900">{{ $unit->name }}</td>
+                                    <td class="px-2 py-1 text-gray-700">{{ $unit->slug }}</td>
+                                    <td class="px-2 py-1 text-gray-700 break-all">
                                         https://{{ $unit->slug }}.ebdsystems.com
                                     </td>
-                                    <td class="px-4 py-3">
+                                    <td class="px-2 py-1">
                                         <span @class([
                                             'text-xs rounded-full px-2 py-1',
                                             'bg-green-50 text-green-700' => $unit->active,
@@ -154,7 +154,7 @@
                                             {{ $unit->active ? 'Ativa' : 'Inativa' }}
                                         </span>
                                     </td>
-                                    <td class="px-4 py-3">
+                                    <td class="px-2 py-1">
                                         <div class="flex items-center gap-3">
                                             <button
                                                 type="button"
@@ -176,7 +176,7 @@
                                 <div id="modal-edit-{{ $unit->id }}" class="hidden fixed inset-0 z-50 bg-black/40 px-4">
                                     <div class="flex min-h-full items-center justify-center">
                                     <div class="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl">
-                                        <h3 class="text-base font-semibold text-gray-900 mb-4">
+                                        <h3 class="text-sm font-semibold text-gray-900 mb-4">
                                             Editar {{ $unit->is_headquarters ? 'Matriz' : 'filial' }}
                                         </h3>
                                         <form
@@ -186,7 +186,7 @@
                                             @csrf
                                             @method('PATCH')
 
-                                            <div class="mb-4">
+                                            <div class="mb-3">
                                                 <label class="block text-sm font-medium text-gray-700 mb-1">Nome da filial</label>
                                                 @if ($unit->is_headquarters)
                                                     <input
@@ -208,7 +208,7 @@
                                                 @endif
                                             </div>
 
-                                            <div class="mb-4">
+                                            <div class="mb-3">
                                                 <label class="block text-sm font-medium text-gray-700 mb-1">Slug</label>
                                                 @if ($unit->is_headquarters)
                                                     <div class="flex rounded-md shadow-sm">
@@ -258,7 +258,7 @@
                                                 >Cancelar</button>
                                                 <button
                                                     type="submit"
-                                                    class="rounded-md bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700"
+                                                    class="inline-flex h-8 items-center justify-center rounded bg-green-600 px-2.5 text-xs font-semibold text-white hover:bg-green-700"
                                                 >Salvar</button>
                                             </div>
                                         </form>
@@ -267,7 +267,7 @@
                                 </div>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="px-4 py-10 text-center text-gray-500">Nenhuma filial cadastrada.</td>
+                                    <td colspan="5" class="px-2 py-4 text-center text-gray-500">Nenhuma filial cadastrada.</td>
                                 </tr>
                             @endforelse
                         </tbody>

@@ -144,19 +144,17 @@
     </div>
 
     @if ($selectedCreateCard !== 'extras')
-        <div class="fixed bottom-0 left-0 right-0 z-50 sm:hidden">
-            <div class="mx-auto w-full max-w-6xl px-3 pb-3">
-                <div id="product-ajax-feedback-mobile" class="hidden mb-2 rounded-lg border px-4 py-3 text-sm shadow-lg"></div>
-                <x-primary-button form="product-create-form" id="product-submit-btn-mobile" class="w-full justify-center rounded-xl bg-green-600 px-3 py-3 text-sm font-extrabold normal-case tracking-normal shadow-lg transition hover:bg-green-700 focus:bg-green-700 active:scale-95 active:bg-green-800 sm:hidden">
-                    <span id="product-submit-label-mobile">Salvar produto</span>
-                    <span id="product-submit-spinner-mobile" class="hidden ml-2">
-                        <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                        </svg>
-                    </span>
-                </x-primary-button>
-            </div>
+        <div class="sm:hidden mt-3 px-3 pb-3">
+            <div id="product-ajax-feedback-mobile" class="hidden mb-2 rounded border px-3 py-2 text-xs"></div>
+            <button form="product-create-form" id="product-submit-btn-mobile" type="submit" class="inline-flex items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-2 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100">
+                <span id="product-submit-label-mobile">Salvar produto</span>
+                <span id="product-submit-spinner-mobile" class="hidden ml-2">
+                    <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                    </svg>
+                </span>
+            </button>
         </div>
     @endif
 </x-app-layout>

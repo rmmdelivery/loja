@@ -3,7 +3,7 @@
 
 
     <div class="py-4">
-        <div class="mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8">
+        <div class="mx-auto w-full max-w-7xl px-3 sm:px-4 lg:px-5">
 
             {{-- Alertas --}}
             @if (session('status'))
@@ -20,8 +20,8 @@
 
             {{-- Cadastro interno de usuário (nasce como inativo) --}}
             <div class="bg-white shadow-sm sm:rounded-lg mb-4">
-                <div class="p-4 sm:p-5">
-                    <h3 class="text-base font-semibold text-gray-900">Cadastrar Usuário Interno</h3>
+                <div class="p-3">
+                    <h3 class="text-sm font-semibold text-gray-900">Cadastrar Usuário Interno</h3>
                     <p class="mt-1 text-sm text-gray-500">Novo usuário será criado com status Inativo no tenant atual.</p>
                     <p class="mt-1 text-xs text-gray-500">Senha inicial sera o CPF informado. No primeiro login, o sistema exigira a troca da senha.</p>
 
@@ -67,7 +67,7 @@
                         </div>
 
                         <div class="sm:col-span-2 lg:col-span-2 flex items-end justify-end">
-                            <button class="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 sm:w-auto">
+                            <button class="inline-flex inline-flex h-8 w-full items-center justify-center rounded bg-green-600 px-2.5 text-xs font-semibold text-white hover:bg-green-700 sm:w-auto">
                                 + Criar Usuário
                             </button>
                         </div>
@@ -126,7 +126,7 @@
 
             {{-- Filtros --}}
             <div class="bg-white shadow-sm sm:rounded-lg mb-4">
-                <div class="p-4 sm:p-5">
+                <div class="p-3">
                     <form method="GET" action="{{ route('gerente.usuarios.index') }}" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
                         <div class="sm:col-span-3">
                             <label for="q" class="block text-sm font-medium text-gray-700">Buscar</label>
@@ -157,7 +157,7 @@
 
                         <div class="sm:col-span-2 lg:col-span-1 flex items-end">
                             <button
-                                class="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 lg:w-auto">
+                                class="inline-flex inline-flex h-8 w-full items-center justify-center rounded bg-green-600 px-2.5 text-xs font-semibold text-white hover:bg-green-700 lg:w-auto">
                                 🔍 Filtrar
                             </button>
                         </div>
@@ -235,7 +235,7 @@
                         @endif
                     </div>
                 @empty
-                    <div class="rounded-lg border border-dashed border-gray-300 bg-white p-6 text-center text-gray-500">
+                    <div class="rounded-lg border border-dashed border-gray-300 bg-white p-3 text-center text-gray-500">
                         Nenhum usuário encontrado.
                     </div>
                 @endforelse
@@ -252,23 +252,23 @@
                         <table class="min-w-full divide-y divide-gray-200 text-sm">
                             <thead class="bg-gray-50">
                                 <tr>
-                                    <th class="px-4 py-3 text-left font-medium text-gray-600 uppercase tracking-wide">Nome</th>
-                                    <th class="px-4 py-3 text-left font-medium text-gray-600 uppercase tracking-wide">E-mail</th>
-                                    <th class="px-4 py-3 text-left font-medium text-gray-600 uppercase tracking-wide">Papel</th>
-                                    <th class="px-4 py-3 text-left font-medium text-gray-600 uppercase tracking-wide">Ações</th>
+                                    <th class="px-2 py-1 text-left text-[11px] font-medium text-gray-500 uppercase">Nome</th>
+                                    <th class="px-2 py-1 text-left text-[11px] font-medium text-gray-500 uppercase">E-mail</th>
+                                    <th class="px-2 py-1 text-left text-[11px] font-medium text-gray-500 uppercase">Papel</th>
+                                    <th class="px-2 py-1 text-left text-[11px] font-medium text-gray-500 uppercase">Ações</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-200 bg-white">
                                 @forelse ($users as $u)
                                     <tr class="align-middle">
-                                        <td class="px-4 py-3">
+                                        <td class="px-2 py-1">
                                             <div class="font-medium text-gray-900 truncate max-w-[220px]">{{ $u->name }}</div>
                                             <div class="text-xs text-gray-400">#{{ $u->id }}</div>
                                         </td>
 
-                                        <td class="px-4 py-3 text-gray-600 max-w-[240px] truncate">{{ $u->email }}</td>
+                                        <td class="px-2 py-1 text-gray-600 max-w-[240px] truncate">{{ $u->email }}</td>
 
-                                        <td class="px-4 py-3 whitespace-nowrap">
+                                        <td class="px-2 py-1 whitespace-nowrap">
                                             <span @class([
                                                 'text-xs rounded-full px-2 py-1 font-medium',
                                                 'bg-gray-100 text-gray-600' => $u->role === 'cliente',
@@ -280,7 +280,7 @@
                                             </span>
                                         </td>
 
-                                        <td class="px-4 py-3 whitespace-nowrap">
+                                        <td class="px-2 py-1 whitespace-nowrap">
                                             @if (! $u->is_owner)
                                                 <div class="flex items-center gap-1.5">
                                                     <form method="POST" action="{{ route('gerente.usuarios.update', $u) }}" class="flex items-center gap-1.5">

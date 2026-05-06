@@ -242,8 +242,8 @@
         </div>
     </section>
 
-    <div class="hidden border-t border-gray-200 bg-transparent px-0 py-0 sm:flex sm:flex-col sm:gap-2 xs:flex-row xs:items-center">
-        <x-primary-button id="product-submit-btn" class="w-full justify-center px-2 py-1.5 text-xs xs:w-auto">
+    <div class="hidden border-t border-gray-200 bg-transparent px-0 py-0 sm:flex sm:flex-row sm:items-center sm:gap-2">
+        <button type="submit" id="product-submit-btn" class="inline-flex items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-2 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100">
             <span id="product-submit-label">Salvar produto</span>
             <span id="product-submit-spinner" class="hidden ml-2">
                 <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
@@ -251,7 +251,7 @@
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
                 </svg>
             </span>
-        </x-primary-button>
+        </button>
     </div>
 
 </form>
