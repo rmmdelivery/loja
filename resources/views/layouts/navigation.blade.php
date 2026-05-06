@@ -118,39 +118,95 @@
                         <x-nav-link class="h-16" :href="route('gerente.pedidos.index')" :active="request()->routeIs('gerente.pedidos.*')">Encomendas</x-nav-link>
                         @endif
 
-                        {{-- CATÁLOGO (staff) --}}
-                        @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('adm.produtos.index'))
+                        {{-- ORGANIZAÇÃO (atalhos operacionais) --}}
+                        @if(auth()->user()?->hasRole(['gerente','adm','desenvolvedor']))
                         <div x-data="{drop:false}" @mouseenter="drop=true" @mouseleave="drop=false" @click.outside="drop=false" class="relative sm:flex sm:items-center">
-                            <x-nav-link class="h-16" :href="route('adm.produtos.index', absolute: false)" :active="request()->routeIs('adm.produtos.*')" aria-haspopup="true" x-bind:aria-expanded="drop ? 'true' : 'false'">Catálogo</x-nav-link>
-                            <div x-cloak x-show="drop" class="absolute left-0 top-full mt-0 w-56 rounded-md bg-white shadow border z-50">
-                                <div class="py-1">
-                                    @if(Route::has('adm.produtos.create'))
-                                    <a href="{{ route('adm.produtos.create', absolute: false) }}" class="block px-4 py-2 text-sm hover:bg-gray-50">Novo produto</a>
-                                    @endif
-                                    @if(Route::has('adm.catalogo.estrutura.index'))
-                                    <a href="{{ route('adm.catalogo.estrutura.index', absolute: false) }}" class="block px-4 py-2 text-sm hover:bg-gray-50">Classes e sub-classes</a>
-                                    @endif
-                                    @if(Route::has('adm.combos.index'))
-                                    <a href="{{ route('adm.combos.index', absolute: false) }}" class="block px-4 py-2 text-sm hover:bg-gray-50">Combos</a>
-                                    @endif
+                            <x-nav-link class="h-16" :href="route('dashboard')" :active="request()->routeIs('dashboard') || request()->routeIs('gerente.pedidos.*') || request()->routeIs('adm.produtos.*') || request()->routeIs('adm.bebidas.*') || request()->routeIs('adm.catalogo.estrutura.*') || request()->routeIs('adm.produtos.pizza-sizes.*') || request()->routeIs('adm.promocoes.*') || request()->routeIs('adm.combos.*') || request()->routeIs('gerente.relatorios.*') || request()->routeIs('gerente.usuarios.*') || request()->routeIs('gerente.filiais.*') || request()->routeIs('adm.entrega.*') || request()->routeIs('admin.mercado-pago.*')" aria-haspopup="true" x-bind:aria-expanded="drop ? 'true' : 'false'">Organização</x-nav-link>
+                            <div x-cloak x-show="drop" class="absolute left-0 top-full mt-0 w-[24rem] rounded-md bg-white shadow border z-50">
+                                <div class="grid grid-cols-2 gap-x-5 gap-y-3 p-4 text-sm">
+                                    <div class="col-span-2">
+                                        <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">Encomendas</p>
+                                        <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                                            @if(Route::has('dashboard'))
+                                            <a href="{{ route('dashboard') }}" class="text-gray-700 hover:text-gray-900">Dashboard</a>
+                                            @endif
+                                            @if(Route::has('gerente.pedidos.index'))
+                                            <a href="{{ route('gerente.pedidos.index') }}" class="text-gray-700 hover:text-gray-900">Encomendas</a>
+                                            @endif
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">Cadastros</p>
+                                        <div class="mt-1 space-y-1">
+                                            @if(Route::has('adm.entrega.index'))
+                                            <a href="{{ route('adm.entrega.index') }}" class="block text-gray-700 hover:text-gray-900">Cadastrar endereço da loja</a>
+                                            @endif
+                                            @if(Route::has('admin.mercado-pago.index'))
+                                            <a href="{{ route('admin.mercado-pago.index') }}" class="block text-gray-700 hover:text-gray-900">Cadastrar Mercado Pago</a>
+                                            @endif
+                                            @if(Route::has('gerente.usuarios.index'))
+                                            <a href="{{ route('gerente.usuarios.index') }}" class="block text-gray-700 hover:text-gray-900">Cadastrar usuários</a>
+                                            @endif
+                                            @if(Route::has('gerente.filiais.index'))
+                                            <a href="{{ route('gerente.filiais.index') }}" class="block text-gray-700 hover:text-gray-900">Cadastrar filiais</a>
+                                            @endif
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">Produtos</p>
+                                        <div class="mt-1 space-y-1">
+                                            @if(Route::has('adm.produtos.index'))
+                                            <a href="{{ route('adm.produtos.index') }}" class="block text-gray-700 hover:text-gray-900">Ver catálogo</a>
+                                            @endif
+                                            @if(Route::has('adm.produtos.create'))
+                                            <a href="{{ route('adm.produtos.create') }}" class="block text-gray-700 hover:text-gray-900">Cadastrar produtos</a>
+                                            @endif
+                                            @if(Route::has('adm.bebidas.index'))
+                                            <a href="{{ route('adm.bebidas.index') }}" class="block text-gray-700 hover:text-gray-900">Cadastrar bebidas</a>
+                                            @endif
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">Cadastrar opções</p>
+                                        <div class="mt-1 space-y-1">
+                                            @if(Route::has('adm.catalogo.estrutura.index'))
+                                            <a href="{{ route('adm.catalogo.estrutura.index') }}#nova-classe" class="block text-gray-700 hover:text-gray-900">Cadastrar classe</a>
+                                            @endif
+                                            @if(Route::has('adm.produtos.pizza-sizes.index'))
+                                            <a href="{{ route('adm.produtos.pizza-sizes.index') }}" class="block text-gray-700 hover:text-gray-900">Cadastrar variedades</a>
+                                            @endif
+                                            @if(Route::has('adm.produtos.create'))
+                                            <a href="{{ route('adm.produtos.create', ['card' => 'extras']) }}#product-additionals-form" class="block text-gray-700 hover:text-gray-900">Cadastrar adicionais</a>
+                                            @endif
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">Promoções</p>
+                                        <div class="mt-1 space-y-1">
+                                            @if(Route::has('adm.promocoes.edit'))
+                                            <a href="{{ route('adm.promocoes.edit') }}" class="block text-gray-700 hover:text-gray-900">Cadastrar promoção</a>
+                                            @endif
+                                            @if(Route::has('adm.combos.index'))
+                                            <a href="{{ route('adm.combos.index') }}" class="block text-gray-700 hover:text-gray-900">Cadastrar combos</a>
+                                            @endif
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">Relatório</p>
+                                        <div class="mt-1 space-y-1">
+                                            @if(Route::has('gerente.relatorios.index') && auth()->user()?->hasRole(['gerente','desenvolvedor']))
+                                            <a href="{{ route('gerente.relatorios.index') }}" class="block text-gray-700 hover:text-gray-900">Abrir relatório</a>
+                                            @endif
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                        @endif
-
-                        {{-- RELATÓRIOS (gerente) --}}
-                        @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('gerente.relatorios.index'))
-                        <x-nav-link class="h-16" :href="route('gerente.relatorios.index')" :active="request()->routeIs('gerente.relatorios.*')">Relatórios</x-nav-link>
-                        @endif
-
-                        {{-- USUÁRIOS (gerente) --}}
-                        @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('gerente.usuarios.index'))
-                        <x-nav-link class="h-16" :href="route('gerente.usuarios.index')" :active="request()->routeIs('gerente.usuarios.*')">Usuários</x-nav-link>
-                        @endif
-
-                        {{-- FILIAIS (gerente) --}}
-                        @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('gerente.filiais.index'))
-                        <x-nav-link class="h-16" :href="route('gerente.filiais.index')" :active="request()->routeIs('gerente.filiais.*')">Filiais</x-nav-link>
                         @endif
 
                         @if(auth()->user()?->hasRole('desenvolvedor') && Route::has('adm.saas.organizations.index'))
@@ -288,32 +344,67 @@
             <x-responsive-nav-link :href="route('gerente.pedidos.index')" :active="request()->routeIs('gerente.pedidos.*')">Encomendas</x-responsive-nav-link>
             @endif
 
-            {{-- Catálogo (grupo staff) --}}
-            @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('adm') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('adm.produtos.index'))
-            <x-responsive-nav-link :href="route('adm.produtos.index')" :active="request()->routeIs('adm.produtos.*')" @click.prevent="catalogOpen=!catalogOpen" x-bind:aria-expanded="catalogOpen ? 'true' : 'false'">Catálogo</x-responsive-nav-link>
+            {{-- Organização (atalhos operacionais) --}}
+            @if(auth()->user()?->hasRole(['gerente','adm','desenvolvedor']))
+            <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard') || request()->routeIs('gerente.pedidos.*') || request()->routeIs('adm.produtos.*') || request()->routeIs('adm.bebidas.*') || request()->routeIs('adm.catalogo.estrutura.*') || request()->routeIs('adm.produtos.pizza-sizes.*') || request()->routeIs('adm.promocoes.*') || request()->routeIs('adm.combos.*') || request()->routeIs('gerente.relatorios.*') || request()->routeIs('gerente.usuarios.*') || request()->routeIs('gerente.filiais.*') || request()->routeIs('adm.entrega.*') || request()->routeIs('admin.mercado-pago.*')" @click.prevent="catalogOpen=!catalogOpen" x-bind:aria-expanded="catalogOpen ? 'true' : 'false'">Organização</x-responsive-nav-link>
             <div x-show="catalogOpen" x-cloak class="pl-4 space-y-1">
+                <p class="px-3 pt-1 text-[11px] font-bold uppercase tracking-wide text-gray-400">Encomendas</p>
+                @if(Route::has('dashboard'))
+                <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">Dashboard</x-responsive-nav-link>
+                @endif
+                @if(Route::has('gerente.pedidos.index'))
+                <x-responsive-nav-link :href="route('gerente.pedidos.index')" :active="request()->routeIs('gerente.pedidos.*')">Encomendas</x-responsive-nav-link>
+                @endif
+
+                <p class="px-3 pt-1 text-[11px] font-bold uppercase tracking-wide text-gray-400">Cadastros</p>
+                @if(Route::has('adm.entrega.index'))
+                <x-responsive-nav-link :href="route('adm.entrega.index')" :active="request()->routeIs('adm.entrega.*')">Cadastrar endereço da loja</x-responsive-nav-link>
+                @endif
+                @if(Route::has('admin.mercado-pago.index'))
+                <x-responsive-nav-link :href="route('admin.mercado-pago.index')" :active="request()->routeIs('admin.mercado-pago.*')">Cadastrar Mercado Pago</x-responsive-nav-link>
+                @endif
+                @if(Route::has('gerente.usuarios.index'))
+                <x-responsive-nav-link :href="route('gerente.usuarios.index')" :active="request()->routeIs('gerente.usuarios.*')">Cadastrar usuários</x-responsive-nav-link>
+                @endif
+                @if(Route::has('gerente.filiais.index'))
+                <x-responsive-nav-link :href="route('gerente.filiais.index')" :active="request()->routeIs('gerente.filiais.*')">Cadastrar filiais</x-responsive-nav-link>
+                @endif
+
+                <p class="px-3 pt-1 text-[11px] font-bold uppercase tracking-wide text-gray-400">Produtos</p>
+                @if(Route::has('adm.produtos.index'))
+                <x-responsive-nav-link :href="route('adm.produtos.index')" :active="request()->routeIs('adm.produtos.index')">Ver catálogo</x-responsive-nav-link>
+                @endif
                 @if(Route::has('adm.produtos.create'))
-                <x-responsive-nav-link :href="route('adm.produtos.create')" :active="request()->routeIs('adm.produtos.create')">Novo produto</x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('adm.produtos.create')" :active="request()->routeIs('adm.produtos.create')">Cadastrar produtos</x-responsive-nav-link>
+                @endif
+                @if(Route::has('adm.bebidas.index'))
+                <x-responsive-nav-link :href="route('adm.bebidas.index')" :active="request()->routeIs('adm.bebidas.*')">Cadastrar bebidas</x-responsive-nav-link>
+                @endif
+
+                <p class="px-3 pt-1 text-[11px] font-bold uppercase tracking-wide text-gray-400">Cadastrar opções</p>
+                @if(Route::has('adm.catalogo.estrutura.index'))
+                <a href="{{ route('adm.catalogo.estrutura.index') }}#nova-classe" class="block ps-3 pe-4 py-2 text-sm text-gray-600 hover:text-gray-800 hover:bg-gray-50">Cadastrar classe</a>
+                @endif
+                @if(Route::has('adm.produtos.pizza-sizes.index'))
+                <x-responsive-nav-link :href="route('adm.produtos.pizza-sizes.index')" :active="request()->routeIs('adm.produtos.pizza-sizes.*')">Cadastrar variedades</x-responsive-nav-link>
+                @endif
+                @if(Route::has('adm.produtos.create'))
+                <a href="{{ route('adm.produtos.create', ['card' => 'extras']) }}#product-additionals-form" class="block ps-3 pe-4 py-2 text-sm text-gray-600 hover:text-gray-800 hover:bg-gray-50">Cadastrar adicionais</a>
+                @endif
+
+                <p class="px-3 pt-1 text-[11px] font-bold uppercase tracking-wide text-gray-400">Promoções</p>
+                @if(Route::has('adm.promocoes.edit'))
+                <x-responsive-nav-link :href="route('adm.promocoes.edit')" :active="request()->routeIs('adm.promocoes.*')">Cadastrar promoção</x-responsive-nav-link>
                 @endif
                 @if(Route::has('adm.combos.index'))
-                <x-responsive-nav-link :href="route('adm.combos.index')" :active="request()->routeIs('adm.combos.*')">Combos</x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('adm.combos.index')" :active="request()->routeIs('adm.combos.*')">Cadastrar combos</x-responsive-nav-link>
+                @endif
+
+                <p class="px-3 pt-1 text-[11px] font-bold uppercase tracking-wide text-gray-400">Relatório</p>
+                @if(Route::has('gerente.relatorios.index') && auth()->user()?->hasRole(['gerente','desenvolvedor']))
+                <x-responsive-nav-link :href="route('gerente.relatorios.index')" :active="request()->routeIs('gerente.relatorios.*')">Abrir relatório</x-responsive-nav-link>
                 @endif
             </div>
-            @endif
-
-            {{-- Relatórios --}}
-            @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('gerente.relatorios.index'))
-            <x-responsive-nav-link :href="route('gerente.relatorios.index')" :active="request()->routeIs('gerente.relatorios.*')">Relatórios</x-responsive-nav-link>
-            @endif
-
-            {{-- Usuários --}}
-            @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('gerente.usuarios.index'))
-            <x-responsive-nav-link :href="route('gerente.usuarios.index')" :active="request()->routeIs('gerente.usuarios.*')">Usuários</x-responsive-nav-link>
-            @endif
-
-            {{-- Filiais --}}
-            @if((auth()->user()?->hasRole('gerente') || auth()->user()?->hasRole('desenvolvedor')) && Route::has('gerente.filiais.index'))
-            <x-responsive-nav-link :href="route('gerente.filiais.index')" :active="request()->routeIs('gerente.filiais.*')">Filiais</x-responsive-nav-link>
             @endif
 
             @if(auth()->user()?->hasRole('desenvolvedor') && Route::has('adm.saas.organizations.index'))
