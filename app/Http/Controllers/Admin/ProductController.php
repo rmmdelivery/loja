@@ -39,7 +39,13 @@ class ProductController extends Controller
             'class_slug' => $classSlug,
         ], $tenantContext->organizationId(), $tenantContext->unitId());
 
-        return view('adm.produtos.index', compact('products', 'q', 'active', 'classSlug'));
+        $catalogClasses = CatalogClass::tenant($tenantContext->organizationId(), $tenantContext->unitId())
+            ->where('active', true)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug']);
+
+        return view('adm.produtos.index', compact('products', 'q', 'active', 'classSlug', 'catalogClasses'));
     }
 
     public function create(Request $request, TenantContext $tenantContext): View

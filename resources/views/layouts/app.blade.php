@@ -43,7 +43,10 @@
 
         $catalogo = [];
         if (Route::has('adm.produtos.index')) {
-            $catalogo[] = ['label' => 'Produtos', 'href' => route('adm.produtos.index'), 'active' => request()->routeIs('adm.produtos.*')];
+            $catalogo[] = ['label' => 'Lista Produtos', 'href' => route('adm.produtos.index'), 'active' => request()->routeIs('adm.produtos.index') || request()->routeIs('adm.produtos.show') || request()->routeIs('adm.produtos.edit')];
+        }
+        if (Route::has('adm.produtos.create')) {
+            $catalogo[] = ['label' => 'Novo Produto', 'href' => route('adm.produtos.create'), 'active' => request()->routeIs('adm.produtos.create')];
         }
         if (Route::has('adm.bebidas.index')) {
             $catalogo[] = ['label' => 'Bebidas', 'href' => route('adm.bebidas.index'), 'active' => request()->routeIs('adm.bebidas.*')];
@@ -273,7 +276,7 @@
                 @endisset
 
                 {{-- Conteúdo principal --}}
-                <main class="flex-grow pb-6 sm:pb-8">
+                <main class="flex-grow pb-1 sm:pb-2">
                     @isset($slot)
                         {{ $slot }}
                     @else

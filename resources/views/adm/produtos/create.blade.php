@@ -1,41 +1,6 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-            <div class="w-full">
-                @if(Route::has('adm.produtos.index'))
-                    <div class="flex flex-wrap items-center justify-center gap-1.5">
-                        <a href="{{ route('adm.catalogo.estrutura.index', absolute: false) }}#nova-classe"
-                           class="inline-flex items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-2 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100">
-                            Cadastrar Classes
-                        </a>
-                        <a href="{{ route('adm.produtos.pizza-sizes.index', absolute: false) }}"
-                           class="inline-flex items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-2 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100">
-                            Cadastrar Variedades
-                        </a>
 
-                        @if ($selectedCreateCard === 'extras')
-                            <a href="{{ route('adm.produtos.create', ['card' => 'products'], absolute: false) }}"
-                               class="inline-flex items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-2 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100">
-                                Cadastrar Produtos
-                            </a>
-                        @else
-                            <a href="{{ route('adm.produtos.create', ['card' => 'extras'], absolute: false) }}#product-additionals-form"
-                               class="inline-flex items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-2 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100">
-                                Cadastrar Adicionais
-                            </a>
-                        @endif
-
-                        <a href="{{ route('adm.produtos.index', absolute: false) }}"
-                           class="inline-flex items-center justify-center rounded-md border px-2 py-1.5 text-xs font-medium hover:bg-gray-50">
-                            Voltar ao catálogo
-                        </a>
-                    </div>
-                @endif
-            </div>
-        </div>
-    </x-slot>
-
-    <div class="pt-[5px] pb-24 overflow-x-hidden sm:pb-4" data-product-create-page>
+    <div class="pt-2 pb-6 overflow-x-hidden" data-product-create-page>
         <div class="mx-auto w-full max-w-6xl px-3 sm:px-4 lg:px-6 overflow-x-hidden">
 
             @if (($errorMessage ?? session('error')))

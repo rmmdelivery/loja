@@ -1,34 +1,4 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-            <div class="min-w-0">
-                <h2 class="truncate font-semibold text-lg sm:text-xl text-gray-800 leading-tight">Produtos</h2>
-            </div>
-
-            <div class="w-full sm:w-auto">
-                <div class="flex flex-col sm:flex-row gap-2">
-                          <a href="{{ route('adm.bebidas.index') }}"
-                              class="w-full sm:w-auto inline-flex items-center justify-center rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700">
-                        Bebidas
-                    </a>
-                          <a href="{{ route('adm.promocoes.edit') }}"
-                              class="w-full sm:w-auto inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
-                        Promocao do dia
-                    </a>
-                    @if(auth()->user()?->hasRole('desenvolvedor'))
-                                <a href="{{ route('adm.catalogo-global.bebidas.create') }}"
-                                    class="w-full sm:w-auto inline-flex items-center justify-center rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700">
-                            Nova bebida SaaS
-                        </a>
-                    @endif
-                          <a href="{{ route('adm.produtos.create', absolute: false) }}"
-                              class="w-full sm:w-auto inline-flex items-center justify-center rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700">
-                        Novo produto
-                    </a>
-                </div>
-            </div>
-        </div>
-    </x-slot>
 
     <div class="py-4">
         <div class="mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8">
@@ -71,15 +41,14 @@
 
                         <select name="class" class="rounded-md border-gray-300 w-full">
                             <option value="">Classe (todas)</option>
-                            <option value="bebidas" @selected(($classSlug ?? request('class')) === 'bebidas')>Bebidas</option>
-                            <option value="lanches" @selected(($classSlug ?? request('class')) === 'lanches')>Lanches</option>
-                            <option value="porcoes" @selected(($classSlug ?? request('class')) === 'porcoes')>Porções</option>
-                            <option value="massas" @selected(($classSlug ?? request('class')) === 'massas')>Massas</option>
-                            <option value="pizzas" @selected(($classSlug ?? request('class')) === 'pizzas')>Pizzas</option>
-                            <option value="outros" @selected(($classSlug ?? request('class')) === 'outros')>Outros</option>
+                            @foreach($catalogClasses as $catalogClass)
+                                <option value="{{ $catalogClass->slug }}" @selected(($classSlug ?? request('class')) === $catalogClass->slug)>
+                                    {{ $catalogClass->name }}
+                                </option>
+                            @endforeach
                         </select>
 
-                        <x-primary-button class="w-full sm:w-auto justify-center">Filtrar</x-primary-button>
+                        <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-2 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100">Filtrar</button>
                     </div>
 
                     {{-- Atalhos de status em telas pequenas (opcional) --}}

@@ -115,7 +115,8 @@
 
         // Catálogo — fechado por padrão
         $catalogo = [];
-        if (Route::has('adm.produtos.index')) $catalogo[] = ['href' => route('adm.produtos.index'), 'label' => 'Produtos', 'active' => request()->routeIs('adm.produtos.index') || request()->routeIs('adm.produtos.edit') || request()->routeIs('adm.produtos.show')];
+        if (Route::has('adm.produtos.index')) $catalogo[] = ['href' => route('adm.produtos.index'), 'label' => 'Lista Produtos', 'active' => request()->routeIs('adm.produtos.index') || request()->routeIs('adm.produtos.edit') || request()->routeIs('adm.produtos.show')];
+        if (Route::has('adm.produtos.create')) $catalogo[] = ['href' => route('adm.produtos.create'), 'label' => 'Novo Produto', 'active' => request()->routeIs('adm.produtos.create')];
         if (Route::has('adm.bebidas.index')) $catalogo[] = ['href' => route('adm.bebidas.index'), 'label' => 'Bebidas', 'active' => request()->routeIs('adm.bebidas.*')];
         if (! empty($catalogo)) $menuSections[] = ['title' => 'Catálogo', 'open' => false, 'items' => $catalogo];
 
