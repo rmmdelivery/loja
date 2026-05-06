@@ -13,7 +13,9 @@ import { initWelcomePage } from './actions/welcome';
 import { pizzaBuilderComponent } from './actions/pizza-builder';
 
 import Alpine from 'alpinejs';
+import Collapse from '@alpinejs/collapse';
 
+Alpine.plugin(Collapse);
 window.Alpine = Alpine;
 
 // Registra componente do pizza builder para uso via x-data="pizzaBuilder(...)"
