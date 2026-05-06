@@ -96,15 +96,18 @@ function initImageHandlers(root) {
     }
 }
 
-function showFeedback(feedbackEl, type, html) {
+function showFeedback(feedbackEl, type, html, options = {}) {
     if (!feedbackEl) return;
+    const { scroll = true } = options;
     const colors = type === 'success'
         ? 'bg-green-50 text-green-800 border-green-200'
         : 'bg-red-50 text-red-800 border-red-200';
     feedbackEl.className = `rounded-lg px-4 py-3 border ${colors}`;
     feedbackEl.innerHTML = html;
     feedbackEl.classList.remove('hidden');
-    feedbackEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (scroll) {
+        feedbackEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
 }
 
 function clearFieldErrors(form) {
@@ -203,9 +206,14 @@ export function initProductCreatePage() {
 
     const productForm = root.querySelector('#product-create-form');
     const feedbackEl = root.querySelector('#product-ajax-feedback');
+    const feedbackMobileEl = root.querySelector('#product-ajax-feedback-mobile > div > div');
+    const feedbackMobileWrapper = root.querySelector('#product-ajax-feedback-mobile');
     const submitBtn = root.querySelector('#product-submit-btn');
     const submitLabel = root.querySelector('#product-submit-label');
     const submitSpinner = root.querySelector('#product-submit-spinner');
+    const submitBtnMobile = root.querySelector('#product-submit-btn-mobile');
+    const submitLabelMobile = root.querySelector('#product-submit-label-mobile');
+    const submitSpinnerMobile = root.querySelector('#product-submit-spinner-mobile');
     let successFeedbackTimeoutId = null;
 
     // --- Relatório de submissão (dev) ---
@@ -280,9 +288,11 @@ export function initProductCreatePage() {
         }
 
         if (feedbackEl) feedbackEl.classList.add('hidden');
+        if (feedbackMobileWrapper) feedbackMobileWrapper.classList.add('hidden');
         clearFieldErrors(productForm);
         clearFieldHighlights(productForm);
         setLoading(submitBtn, submitLabel, submitSpinner, true);
+        setLoading(submitBtnMobile, submitLabelMobile, submitSpinnerMobile, true);
 
         const formData = new FormData(productForm);
 
@@ -295,11 +305,13 @@ export function initProductCreatePage() {
             });
         } catch (_) {
             setLoading(submitBtn, submitLabel, submitSpinner, false);
+            setLoading(submitBtnMobile, submitLabelMobile, submitSpinnerMobile, false);
             showFeedback(feedbackEl, 'error', 'Erro de rede. Verifique sua conexão e tente novamente.');
             return;
         }
 
         setLoading(submitBtn, submitLabel, submitSpinner, false);
+        setLoading(submitBtnMobile, submitLabelMobile, submitSpinnerMobile, false);
 
         if (response.status === 422) {
             const data = await response.json().catch(() => ({}));
@@ -318,10 +330,15 @@ export function initProductCreatePage() {
 
         const data = await response.json().catch(() => ({}));
         showFeedback(feedbackEl, 'success', escapeHtml(data.message || 'Produto criado com sucesso!'));
+        showFeedback(feedbackMobileEl, 'success', escapeHtml(data.message || 'Produto criado com sucesso!'), { scroll: false });
+        if (feedbackMobileWrapper) feedbackMobileWrapper.classList.remove('hidden');
 
         successFeedbackTimeoutId = window.setTimeout(() => {
             if (feedbackEl) {
                 feedbackEl.classList.add('hidden');
+            }
+            if (feedbackMobileWrapper) {
+                feedbackMobileWrapper.classList.add('hidden');
             }
             successFeedbackTimeoutId = null;
         }, 3000);

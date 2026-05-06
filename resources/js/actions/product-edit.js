@@ -3,6 +3,13 @@ import { initProductForm } from './product-form';
 const TARGET_SIZE = 1254;
 const QUALITY = 0.85;
 
+function setLoading(btn, labelEl, spinnerEl, loading) {
+    if (!btn) return;
+    btn.disabled = loading;
+    labelEl?.classList.toggle('opacity-50', loading);
+    spinnerEl?.classList.toggle('hidden', !loading);
+}
+
 function resizeImage(file) {
     return new Promise((resolve) => {
         const reader = new FileReader();
@@ -75,7 +82,28 @@ export function initProductEditPage() {
     const fileInput = root.querySelector('#product_image_file');
     const urlInput = root.querySelector('#product_image_url');
     const sourceInput = root.querySelector('#product_image_source');
+    const editForm = root.querySelector('#product-edit-form');
+    const submitBtn = root.querySelector('#product-submit-btn') || root.querySelector('#product-edit-submit-btn');
+    const submitLabel = root.querySelector('#product-submit-label') || root.querySelector('#product-edit-submit-label');
+    const submitSpinner = root.querySelector('#product-submit-spinner') || root.querySelector('#product-edit-submit-spinner');
+    const submitBtnMobile = root.querySelector('#product-submit-btn-mobile') || root.querySelector('#product-edit-submit-btn-mobile');
+    const submitLabelMobile = root.querySelector('#product-submit-label-mobile') || root.querySelector('#product-edit-submit-label-mobile');
+    const submitSpinnerMobile = root.querySelector('#product-submit-spinner-mobile') || root.querySelector('#product-edit-submit-spinner-mobile');
+    const mobileSuccessFeedback = root.querySelector('#product-edit-feedback-mobile');
     const placeholder = 'https://picsum.photos/seed/placeholder/640/640';
+
+    if (mobileSuccessFeedback) {
+        window.setTimeout(() => {
+            mobileSuccessFeedback.classList.add('hidden');
+        }, 3000);
+    }
+
+    if (editForm) {
+        editForm.addEventListener('submit', () => {
+            setLoading(submitBtn, submitLabel, submitSpinner, true);
+            setLoading(submitBtnMobile, submitLabelMobile, submitSpinnerMobile, true);
+        });
+    }
 
     if (fileInput && sourceInput && preview) {
         fileInput.addEventListener('change', async () => {

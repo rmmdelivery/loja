@@ -251,7 +251,15 @@
                     </section>
 
                     <div class="hidden border-t border-gray-200 px-0 py-0 sm:flex sm:flex-col sm:gap-2 xs:flex-row xs:items-center">
-                        <x-primary-button class="w-full justify-center px-2 py-1.5 text-xs xs:w-auto">Salvar alterações</x-primary-button>
+                            <x-primary-button id="product-submit-btn" class="w-full justify-center px-2 py-1.5 text-xs xs:w-auto">
+                                <span id="product-submit-label">Salvar alterações</span>
+                                <span id="product-submit-spinner" class="hidden ml-2">
+                                <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                                </svg>
+                            </span>
+                        </x-primary-button>
                         <a href="{{ route('adm.produtos.index', absolute: false) }}" class="inline-flex w-full justify-center rounded-md border px-2 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 xs:w-auto">
                             Cancelar
                         </a>
@@ -261,10 +269,26 @@
         </div>
     </div>
 
+    @if (session('success') || session('status'))
+        <div id="product-edit-feedback-mobile" class="fixed bottom-[76px] left-0 right-0 z-50 sm:hidden">
+            <div class="mx-auto w-full max-w-6xl px-3">
+                <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800 shadow-lg">
+                    {{ session('success') ?? session('status') }}
+                </div>
+            </div>
+        </div>
+    @endif
+
     <div class="fixed bottom-0 left-0 right-0 z-50 sm:hidden">
         <div class="mx-auto w-full max-w-6xl px-3 pb-3">
-            <x-primary-button form="product-edit-form" class="w-full justify-center rounded-xl bg-green-600 px-3 py-3 text-sm font-extrabold normal-case tracking-normal shadow-lg transition hover:bg-green-700 focus:bg-green-700 active:scale-95 active:bg-green-800 sm:hidden">
-                Salvar alterações
+                <x-primary-button form="product-edit-form" id="product-submit-btn-mobile" class="w-full justify-center rounded-xl bg-green-600 px-3 py-3 text-sm font-extrabold normal-case tracking-normal shadow-lg transition hover:bg-green-700 focus:bg-green-700 active:scale-95 active:bg-green-800 sm:hidden">
+                    <span id="product-submit-label-mobile">Salvar alterações</span>
+                    <span id="product-submit-spinner-mobile" class="hidden ml-2">
+                    <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                    </svg>
+                </span>
             </x-primary-button>
         </div>
     </div>
