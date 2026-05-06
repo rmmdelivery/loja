@@ -206,14 +206,14 @@ export function initProductCreatePage() {
 
     const productForm = root.querySelector('#product-create-form');
     const feedbackEl = root.querySelector('#product-ajax-feedback');
-    const feedbackMobileEl = root.querySelector('#product-ajax-feedback-mobile > div > div');
-    const feedbackMobileWrapper = root.querySelector('#product-ajax-feedback-mobile');
+    const feedbackMobileEl = document.querySelector('#product-ajax-feedback-mobile') || root.querySelector('#product-ajax-feedback-mobile');
+    const feedbackMobileWrapper = feedbackMobileEl;
     const submitBtn = root.querySelector('#product-submit-btn');
     const submitLabel = root.querySelector('#product-submit-label');
     const submitSpinner = root.querySelector('#product-submit-spinner');
-    const submitBtnMobile = root.querySelector('#product-submit-btn-mobile');
-    const submitLabelMobile = root.querySelector('#product-submit-label-mobile');
-    const submitSpinnerMobile = root.querySelector('#product-submit-spinner-mobile');
+    const submitBtnMobile = document.querySelector('#product-submit-btn-mobile') || root.querySelector('#product-submit-btn-mobile');
+    const submitLabelMobile = document.querySelector('#product-submit-label-mobile') || root.querySelector('#product-submit-label-mobile');
+    const submitSpinnerMobile = document.querySelector('#product-submit-spinner-mobile') || root.querySelector('#product-submit-spinner-mobile');
     let successFeedbackTimeoutId = null;
 
     // --- Relatório de submissão (dev) ---

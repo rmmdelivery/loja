@@ -86,10 +86,10 @@ export function initProductEditPage() {
     const submitBtn = root.querySelector('#product-submit-btn') || root.querySelector('#product-edit-submit-btn');
     const submitLabel = root.querySelector('#product-submit-label') || root.querySelector('#product-edit-submit-label');
     const submitSpinner = root.querySelector('#product-submit-spinner') || root.querySelector('#product-edit-submit-spinner');
-    const submitBtnMobile = root.querySelector('#product-submit-btn-mobile') || root.querySelector('#product-edit-submit-btn-mobile');
-    const submitLabelMobile = root.querySelector('#product-submit-label-mobile') || root.querySelector('#product-edit-submit-label-mobile');
-    const submitSpinnerMobile = root.querySelector('#product-submit-spinner-mobile') || root.querySelector('#product-edit-submit-spinner-mobile');
-    const mobileSuccessFeedback = root.querySelector('#product-edit-feedback-mobile');
+    const submitBtnMobile = document.querySelector('#product-submit-btn-mobile') || root.querySelector('#product-submit-btn-mobile') || root.querySelector('#product-edit-submit-btn-mobile');
+    const submitLabelMobile = document.querySelector('#product-submit-label-mobile') || root.querySelector('#product-submit-label-mobile') || root.querySelector('#product-edit-submit-label-mobile');
+    const submitSpinnerMobile = document.querySelector('#product-submit-spinner-mobile') || root.querySelector('#product-submit-spinner-mobile') || root.querySelector('#product-edit-submit-spinner-mobile');
+    const mobileSuccessFeedback = document.querySelector('#product-edit-feedback-mobile') || root.querySelector('#product-edit-feedback-mobile');
     const placeholder = 'https://picsum.photos/seed/placeholder/640/640';
 
     if (mobileSuccessFeedback) {

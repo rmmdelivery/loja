@@ -179,14 +179,9 @@
     </div>
 
     @if ($selectedCreateCard !== 'extras')
-        <div id="product-ajax-feedback-mobile" class="hidden fixed bottom-[76px] left-0 right-0 z-50 sm:hidden">
-            <div class="mx-auto w-full max-w-6xl px-3">
-                <div class="rounded-lg border px-4 py-3 text-sm shadow-lg"></div>
-            </div>
-        </div>
-
         <div class="fixed bottom-0 left-0 right-0 z-50 sm:hidden">
             <div class="mx-auto w-full max-w-6xl px-3 pb-3">
+                <div id="product-ajax-feedback-mobile" class="hidden mb-2 rounded-lg border px-4 py-3 text-sm shadow-lg"></div>
                 <x-primary-button form="product-create-form" id="product-submit-btn-mobile" class="w-full justify-center rounded-xl bg-green-600 px-3 py-3 text-sm font-extrabold normal-case tracking-normal shadow-lg transition hover:bg-green-700 focus:bg-green-700 active:scale-95 active:bg-green-800 sm:hidden">
                     <span id="product-submit-label-mobile">Salvar produto</span>
                     <span id="product-submit-spinner-mobile" class="hidden ml-2">

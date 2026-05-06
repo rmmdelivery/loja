@@ -269,18 +269,14 @@
         </div>
     </div>
 
-    @if (session('success') || session('status'))
-        <div id="product-edit-feedback-mobile" class="fixed bottom-[76px] left-0 right-0 z-50 sm:hidden">
-            <div class="mx-auto w-full max-w-6xl px-3">
-                <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800 shadow-lg">
-                    {{ session('success') ?? session('status') }}
-                </div>
-            </div>
-        </div>
-    @endif
-
     <div class="fixed bottom-0 left-0 right-0 z-50 sm:hidden">
         <div class="mx-auto w-full max-w-6xl px-3 pb-3">
+            @if (session('success') || session('status'))
+                <div id="product-edit-feedback-mobile" class="mb-2 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800 shadow-lg">
+                    {{ session('success') ?? session('status') }}
+                </div>
+            @endif
+
                 <x-primary-button form="product-edit-form" id="product-submit-btn-mobile" class="w-full justify-center rounded-xl bg-green-600 px-3 py-3 text-sm font-extrabold normal-case tracking-normal shadow-lg transition hover:bg-green-700 focus:bg-green-700 active:scale-95 active:bg-green-800 sm:hidden">
                     <span id="product-submit-label-mobile">Salvar alterações</span>
                     <span id="product-submit-spinner-mobile" class="hidden ml-2">
