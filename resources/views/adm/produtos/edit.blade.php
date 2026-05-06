@@ -272,8 +272,8 @@
     <div class="fixed bottom-0 left-0 right-0 z-50 sm:hidden">
         <div class="mx-auto w-full max-w-6xl px-3 pb-3">
             @if (session('success') || session('status'))
-                <div id="product-edit-feedback-mobile" class="mb-2 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800 shadow-lg">
-                    {{ session('success') ?? session('status') }}
+                <div id="product-edit-feedback-mobile" class="mb-2 rounded-lg border border-green-700 bg-green-600 px-4 py-3 text-sm font-semibold text-white shadow-lg ring-2 ring-green-300/70">
+                    ✓ {{ session('success') ?? session('status') }}
                 </div>
             @endif
 

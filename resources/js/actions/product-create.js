@@ -98,11 +98,14 @@ function initImageHandlers(root) {
 
 function showFeedback(feedbackEl, type, html, options = {}) {
     if (!feedbackEl) return;
-    const { scroll = true } = options;
+    const { scroll = true, prominent = false } = options;
     const colors = type === 'success'
         ? 'bg-green-50 text-green-800 border-green-200'
         : 'bg-red-50 text-red-800 border-red-200';
-    feedbackEl.className = `rounded-lg px-4 py-3 border ${colors}`;
+    const prominentColors = type === 'success'
+        ? 'bg-green-600 text-white border-green-700 ring-2 ring-green-300/70 font-semibold'
+        : 'bg-red-600 text-white border-red-700 ring-2 ring-red-300/70 font-semibold';
+    feedbackEl.className = `rounded-lg px-4 py-3 border shadow-lg ${prominent ? prominentColors : colors}`;
     feedbackEl.innerHTML = html;
     feedbackEl.classList.remove('hidden');
     if (scroll) {
@@ -330,7 +333,7 @@ export function initProductCreatePage() {
 
         const data = await response.json().catch(() => ({}));
         showFeedback(feedbackEl, 'success', escapeHtml(data.message || 'Produto criado com sucesso!'));
-        showFeedback(feedbackMobileEl, 'success', escapeHtml(data.message || 'Produto criado com sucesso!'), { scroll: false });
+        showFeedback(feedbackMobileEl, 'success', `\u2713 ${escapeHtml(data.message || 'Produto criado com sucesso!')}`, { scroll: false, prominent: true });
         if (feedbackMobileWrapper) feedbackMobileWrapper.classList.remove('hidden');
 
         successFeedbackTimeoutId = window.setTimeout(() => {
