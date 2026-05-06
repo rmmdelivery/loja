@@ -171,17 +171,17 @@
             <div class="hidden sm:flex sm:items-center sm:ms-6 sm:gap-3">
                 @auth
                 @if(auth()->user()?->hasRole(['adm','gerente','desenvolvedor']) && Route::has('adm.entrega.index'))
-                    <a href="{{ route('adm.entrega.index') }}" class="inline-flex items-center rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700">
+                    <a href="{{ route('adm.entrega.index') }}" class="text-sm font-semibold text-gray-600 hover:text-gray-900">
                         Endereco da loja
                     </a>
                 @endif
                 @if(auth()->user()?->hasRole(['adm','gerente','desenvolvedor']) && Route::has('admin.mercado-pago.index'))
-                    <a href="{{ route('admin.mercado-pago.index') }}" class="inline-flex items-center rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700">
+                    <a href="{{ route('admin.mercado-pago.index') }}" class="text-sm font-semibold text-gray-600 hover:text-gray-900">
                         Mercado Pago
                     </a>
                 @endif
                 @if(auth()->user()?->hasRole('desenvolvedor') && Route::has('adm.saas.organizations.index'))
-                    <a href="{{ route('adm.saas.organizations.index') }}" class="inline-flex items-center rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700">
+                    <a href="{{ route('adm.saas.organizations.index') }}" class="text-sm font-semibold text-gray-600 hover:text-gray-900">
                         SaaS
                     </a>
                 @endif
@@ -212,7 +212,7 @@
                                             <option value="{{ $managedUnit->id }}" @selected($managedUnit->name === $displayUnitName)>{{ $managedUnit->name }}</option>
                                         @endforeach
                                     </select>
-                                    <button type="submit" class="rounded-md bg-green-600 px-2 py-1 text-xs font-semibold text-white hover:bg-green-700">Ir</button>
+                                    <button type="submit" class="text-xs font-semibold text-gray-600 hover:text-gray-900">Ir</button>
                                 </div>
                             </form>
                             @endif
@@ -233,7 +233,7 @@
                     <div class="flex items-center gap-3">
                         <a href="{{ route('login', absolute: false) }}" class="text-sm font-medium text-gray-600 hover:text-gray-900">Entrar</a>
                         @if (Route::has('register'))
-                        <a href="https://ebdsystems.com/register" class="inline-flex items-center rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700">Cadastrar</a>
+                        <a href="https://ebdsystems.com/register" class="text-sm font-semibold text-gray-600 hover:text-gray-900">Cadastrar</a>
                         @endif
                     </div>
                 @endguest
@@ -360,7 +360,7 @@
                                 <option value="{{ $managedUnit->id }}" @selected($managedUnit->name === $displayUnitName)>{{ $managedUnit->name }}</option>
                             @endforeach
                         </select>
-                        <button type="submit" class="rounded-md bg-green-600 px-3 py-1 text-xs font-semibold text-white hover:bg-green-700">Ir</button>
+                        <button type="submit" class="text-xs font-semibold text-gray-600 hover:text-gray-900">Ir</button>
                     </div>
                 </form>
                 @endif

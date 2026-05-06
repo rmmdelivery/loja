@@ -78,7 +78,7 @@
                             @endif
 
                             <div class="pt-2">
-                                <button type="submit" class="inline-flex w-full items-center justify-center rounded-md bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700">
+                                <button type="submit" class="inline-flex w-full items-center justify-center text-sm font-semibold text-gray-600 hover:text-gray-900">
                                     Salvar nova senha
                                 </button>
                             </div>
