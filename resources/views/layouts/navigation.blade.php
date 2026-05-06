@@ -201,13 +201,13 @@
                             <form method="POST" action="{{ route('gerente.lotacao.store') }}" class="px-4 py-3 border-b border-gray-100">
                                 @csrf
                                 <label for="unit_id_switch_desktop" class="block text-xs text-gray-500 mb-1">Trocar unidade</label>
-                                <div class="flex gap-2">
-                                    <select id="unit_id_switch_desktop" name="unit_id" class="w-full rounded-md border-gray-300 text-sm" required>
+                                <div class="flex items-center gap-2">
+                                    <select id="unit_id_switch_desktop" name="unit_id" class="w-full min-w-0 rounded-md border-gray-300 px-3 py-2 pr-8 text-sm" required>
                                         @foreach($managedUnits as $managedUnit)
                                             <option value="{{ $managedUnit->id }}" @selected($managedUnit->name === $displayUnitName)>{{ $managedUnit->name }}</option>
                                         @endforeach
                                     </select>
-                                    <button type="submit" class="text-xs font-semibold text-gray-600 hover:text-gray-900">Ir</button>
+                                    <button type="submit" class="inline-flex h-9 shrink-0 items-center rounded-md border border-gray-200 px-3 text-xs font-semibold text-gray-700 hover:bg-gray-50">Ir</button>
                                 </div>
                             </form>
                             @endif
@@ -262,7 +262,7 @@
     {{-- painel lateral app-menu --}}
     <div x-cloak x-show="appMenu" class="fixed inset-0 z-50" aria-modal="true" role="dialog">
         <div class="absolute inset-0 bg-black/40" @click="appMenu=false"></div>
-        <aside class="absolute inset-y-0 left-0 w-full max-w-sm bg-white shadow-2xl overflow-y-auto">
+        <aside class="absolute inset-y-0 left-0 w-full max-w-[18rem] bg-white shadow-2xl overflow-y-auto">
             <div class="sticky top-0 bg-white border-b border-gray-100 px-4 py-3 flex items-center justify-between">
                 <div>
                     <p class="text-sm font-black text-gray-900">Painel</p>
@@ -271,14 +271,14 @@
                 <button type="button" @click="appMenu=false" class="rounded-md p-2 text-gray-500 hover:bg-gray-100" aria-label="Fechar menu">✕</button>
             </div>
 
-            <div class="p-4 space-y-5">
+            <div class="p-3.5 space-y-4">
                 @foreach($menuSections as $section)
                     <section>
-                        <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">{{ $section['title'] }}</p>
-                        <div class="mt-2 space-y-1">
+                        <p class="text-[10px] font-bold uppercase tracking-widest text-gray-500">{{ $section['title'] }}</p>
+                        <div class="mt-1.5 space-y-0.5">
                             @foreach($section['items'] as $item)
                                 <a href="{{ $item['href'] }}"
-                                   class="block rounded-md px-3 py-2 text-sm font-medium transition {{ $item['active'] ? 'bg-gray-900 text-white' : 'text-gray-700 hover:bg-gray-50' }}">
+                                   class="block rounded-md px-2.5 py-1.5 text-sm font-medium transition {{ $item['active'] ? 'bg-gray-900 text-white' : 'text-gray-700 hover:bg-gray-50' }}">
                                     {{ $item['label'] }}
                                 </a>
                             @endforeach
@@ -289,17 +289,17 @@
                 @auth
                     @if(auth()->user()?->hasRole(['gerente', 'desenvolvedor']) && $managedUnits->count() > 1)
                     <section>
-                        <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">Multiunidade</p>
-                        <form method="POST" action="{{ route('gerente.lotacao.store') }}" class="mt-2 rounded-md border border-gray-200 p-3">
+                        <p class="text-[10px] font-bold uppercase tracking-widest text-gray-500">Multiunidade</p>
+                        <form method="POST" action="{{ route('gerente.lotacao.store') }}" class="mt-1.5 rounded-md border border-gray-200 p-2.5">
                             @csrf
                             <label for="unit_id_switch_sidebar" class="block text-xs text-gray-500 mb-1">Trocar unidade</label>
-                            <div class="flex gap-2">
-                                <select id="unit_id_switch_sidebar" name="unit_id" class="w-full rounded-md border-gray-300 text-sm" required>
+                            <div class="flex items-center gap-2">
+                                <select id="unit_id_switch_sidebar" name="unit_id" class="w-full min-w-0 rounded-md border-gray-300 px-3 py-2 pr-8 text-sm" required>
                                     @foreach($managedUnits as $managedUnit)
                                         <option value="{{ $managedUnit->id }}" @selected($managedUnit->name === $displayUnitName)>{{ $managedUnit->name }}</option>
                                     @endforeach
                                 </select>
-                                <button type="submit" class="text-xs font-semibold text-gray-600 hover:text-gray-900">Ir</button>
+                                <button type="submit" class="inline-flex h-9 shrink-0 items-center rounded-md border border-gray-200 px-3 text-xs font-semibold text-gray-700 hover:bg-gray-50">Ir</button>
                             </div>
                         </form>
                     </section>

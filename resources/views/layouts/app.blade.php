@@ -175,7 +175,7 @@
 
         <div class="{{ $showAppShell ? 'lg:flex lg:min-h-screen' : '' }}">
             @if($showAppShell)
-            <aside class="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col border-r border-gray-200 bg-white">
+            <aside class="hidden lg:flex lg:w-60 lg:shrink-0 lg:flex-col border-r border-gray-200 bg-white">
                 <div class="h-12 px-4 flex items-center gap-2.5 border-b border-gray-100">
                     <div class="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-gray-900">
                         <svg class="h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
