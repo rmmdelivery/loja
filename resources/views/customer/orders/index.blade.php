@@ -88,10 +88,10 @@
                                             Detalhes
                                         </a>
 
-                                        @if ($o->status === 'pending' && Route::has('pix.show'))
-                                            <a href="{{ route('pix.show', $o) }}"
+                                        @if ($o->status === 'pending' && Route::has('payment.checkout'))
+                                            <a href="{{ route('payment.checkout', $o) }}"
                                                class="w-full xs:w-auto inline-flex justify-center rounded-md bg-orange-500 px-3 py-2 text-sm font-semibold text-white hover:bg-orange-600">
-                                                Pagar com Pix
+                                                Ir para pagamento
                                             </a>
                                         @endif
                                     </div>
@@ -176,10 +176,10 @@
                                                             Detalhes
                                                         </a>
 
-                                                        @if ($o->status === 'pending' && Route::has('pix.show'))
-                                                            <a href="{{ route('pix.show', $o) }}"
+                                                        @if ($o->status === 'pending' && Route::has('payment.checkout'))
+                                                            <a href="{{ route('payment.checkout', $o) }}"
                                                                class="inline-flex items-center rounded-md bg-orange-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-orange-600">
-                                                                Pagar com Pix
+                                                                Ir para pagamento
                                                             </a>
                                                         @endif
                                                     </div>

@@ -40,7 +40,7 @@ class MercadoPagoService
         $this->assertUnitMatchesOrderTenant($unit, $order);
 
         $recipient = $this->resolvePayoutRecipient($unit);
-        $accessToken = $this->resolveAccessToken($unit);
+        $accessToken = $this->resolveAccessToken($unit, allowEnvironmentFallback: true);
 
         if (! $accessToken) {
             throw new \Exception($this->buildMissingRecipientConnectionMessage($recipient['type']));
@@ -163,6 +163,132 @@ class MercadoPagoService
             ]);
             throw $e;
         }
+    }
+
+    /**
+     * Criar preferência do Checkout Pro (cartão crédito/débito).
+     *
+     * @param array{back_urls?:array{success?:string,pending?:string,failure?:string},auto_return?:string,installments?:int} $options
+     */
+    public function createPreference(Unit $unit, Order $order, array $options = []): array
+    {
+        $this->assertUnitMatchesOrderTenant($unit, $order);
+
+        $recipient = $this->resolvePayoutRecipient($unit);
+        $accessToken = $this->resolveAccessToken($unit, allowEnvironmentFallback: true);
+
+        if (! $accessToken) {
+            throw new \Exception($this->buildMissingRecipientConnectionMessage($recipient['type']));
+        }
+
+        $order->loadMissing('items');
+
+        $platformFee = $this->calculateFee((float) $order->total, $unit);
+        $notificationUrl = $this->resolveNotificationUrl();
+        $installments = max(1, (int) ($options['installments'] ?? 1));
+        $backUrls = is_array($options['back_urls'] ?? null) ? $options['back_urls'] : [];
+
+        $items = collect($order->items)
+            ->map(function ($item): array {
+                return [
+                    'id' => (string) ($item->id ?? ''),
+                    'title' => (string) ($item->item_name ?? 'Item do pedido'),
+                    'quantity' => max(1, (int) ($item->quantity ?? 1)),
+                    'currency_id' => 'BRL',
+                    'unit_price' => round((float) ($item->unit_price ?? 0), 2),
+                ];
+            })
+            ->filter(fn(array $item): bool => $item['unit_price'] > 0)
+            ->values()
+            ->all();
+
+        if ($items === []) {
+            $items = [[
+                'id' => 'order-' . $order->id,
+                'title' => 'Pedido #' . $order->id,
+                'quantity' => 1,
+                'currency_id' => 'BRL',
+                'unit_price' => round((float) $order->total, 2),
+            ]];
+        }
+
+        $payload = [
+            'items' => $items,
+            'payer' => [
+                'email' => $this->resolvePayerEmail($order),
+                'name' => (string) ($order->customer_name ?? 'Cliente'),
+            ],
+            'external_reference' => (string) $order->id,
+            'metadata' => [
+                'order_id' => (string) $order->id,
+                'organization_id' => (string) $order->organization_id,
+                'unit_id' => (string) $order->unit_id,
+                'payout_recipient_type' => $recipient['type'],
+                'payout_recipient_id' => (string) $recipient['id'],
+                'payout_recipient_name' => $recipient['name'],
+                'saas_commission_percentage' => (string) $this->getPlatformCommissionPercentage($unit),
+                'application_fee' => (string) $platformFee,
+            ],
+            'auto_return' => (string) ($options['auto_return'] ?? 'approved'),
+            'payment_methods' => [
+                'installments' => $installments,
+                'default_installments' => $installments,
+                'excluded_payment_types' => [
+                    ['id' => 'ticket'],
+                    ['id' => 'atm'],
+                    ['id' => 'bank_transfer'],
+                    ['id' => 'crypto_transfer'],
+                    ['id' => 'account_money'],
+                ],
+            ],
+        ];
+
+        if ($platformFee > 0) {
+            $payload['marketplace_fee'] = $platformFee;
+        }
+
+        if ($notificationUrl !== null) {
+            $payload['notification_url'] = $notificationUrl;
+        }
+
+        if ($backUrls !== []) {
+            $payload['back_urls'] = array_filter([
+                'success' => (string) ($backUrls['success'] ?? ''),
+                'pending' => (string) ($backUrls['pending'] ?? ''),
+                'failure' => (string) ($backUrls['failure'] ?? ''),
+            ]);
+        }
+
+        Log::channel('mercado-pago')->info('Creating Checkout Pro preference', [
+            'order_id' => $order->id,
+            'has_notification_url' => isset($payload['notification_url']),
+            'has_back_urls' => isset($payload['back_urls']),
+            'marketplace_fee' => $payload['marketplace_fee'] ?? 0,
+        ]);
+
+        $response = Http::withHeaders([
+            'Authorization' => 'Bearer ' . $accessToken,
+            'Content-Type' => 'application/json',
+            'X-Idempotency-Key' => 'checkout_preference_order_' . $order->id . '_' . now()->timestamp,
+        ])->post($this->apiUrl . '/checkout/preferences', $payload);
+
+        if (! $response->successful()) {
+            Log::channel('mercado-pago')->error('Checkout Pro preference creation failed', [
+                'order_id' => $order->id,
+                'status' => $response->status(),
+                'response' => $this->sanitizeGatewayResponseForLogs($response->json()),
+            ]);
+
+            throw new \Exception('Erro ao criar preferencia do Checkout Pro: ' . ($response->json('message') ?? 'falha desconhecida'));
+        }
+
+        $data = $response->json();
+
+        return [
+            'id' => $data['id'] ?? null,
+            'init_point' => $data['init_point'] ?? null,
+            'sandbox_init_point' => $data['sandbox_init_point'] ?? null,
+        ];
     }
 
     /**
@@ -309,6 +435,90 @@ class MercadoPagoService
         });
     }
 
+    public function syncPaymentFromGateway(Unit $unit, Order $order, string $paymentId): void
+    {
+        $paymentData = $this->getPaymentStatus($unit, $paymentId);
+        $payment = Payment::query()
+            ->where('mercado_pago_payment_id', $paymentId)
+            ->first();
+
+        if (! $payment) {
+            $settlement = $this->buildSettlementSnapshot($unit, (float) $order->total, $paymentData);
+            $normalizedStatus = $this->normalizePaymentStatus((string) ($paymentData['status'] ?? 'pending'));
+
+            $payment = Payment::create([
+                'order_id' => $order->id,
+                'organization_id' => $order->organization_id,
+                'unit_id' => $order->unit_id,
+                'mercado_pago_payment_id' => $paymentId,
+                'payment_method' => $this->resolvePaymentMethodFromGatewayData($paymentData),
+                'status' => $normalizedStatus,
+                'amount' => (float) ($paymentData['transaction_amount'] ?? $order->total),
+                'platform_fee' => $settlement['platform_fee'],
+                'mercado_pago_fee' => $settlement['mercado_pago_fee'],
+                'seller_net_amount' => $settlement['seller_net_amount'],
+                'payout_recipient_type' => $settlement['payout_recipient_type'],
+                'payout_recipient_id' => $settlement['payout_recipient_id'],
+                'payout_recipient_name' => $settlement['payout_recipient_name'],
+                'metadata' => array_merge($paymentData, ['settlement' => $settlement]),
+            ]);
+        }
+
+        if ((int) $payment->order_id !== (int) $order->id) {
+            throw new DomainException('Integridade financeira violada: pagamento do gateway vinculado a outro pedido local.');
+        }
+
+        $this->applyPaymentStatus($payment, $order, $paymentData);
+    }
+
+    public function ingestPaymentByGatewayId(string $paymentId): bool
+    {
+        $accounts = \App\Models\MercadoPagoAccount::query()
+            ->whereNotNull('access_token')
+            ->get(['id', 'organization_id', 'unit_id', 'access_token']);
+
+        foreach ($accounts as $account) {
+            $token = (string) ($account->access_token ?? '');
+
+            if ($token === '') {
+                continue;
+            }
+
+            $response = Http::withHeaders([
+                'Authorization' => 'Bearer ' . $token,
+            ])->get($this->apiUrl . '/v1/payments/' . $paymentId);
+
+            if (! $response->successful()) {
+                continue;
+            }
+
+            $paymentData = $response->json();
+            $orderId = (int) ($paymentData['metadata']['order_id'] ?? $paymentData['external_reference'] ?? 0);
+
+            if ($orderId <= 0) {
+                return false;
+            }
+
+            $order = Order::query()->find($orderId);
+
+            if (! $order) {
+                return false;
+            }
+
+            $unit = Unit::query()->find($order->unit_id);
+
+            if (! $unit) {
+                return false;
+            }
+
+            $this->syncPaymentFromGateway($unit, $order, $paymentId);
+
+            return true;
+        }
+
+        return false;
+    }
+
     /**
      * Calcular comissão da plataforma
      */
@@ -408,6 +618,26 @@ class MercadoPagoService
     private function normalizePaymentStatus(?string $status): string
     {
         return Order::normalizePaymentStatus($status) ?: 'pending';
+    }
+
+    private function resolvePaymentMethodFromGatewayData(array $paymentData): string
+    {
+        $paymentType = strtolower((string) ($paymentData['payment_type_id'] ?? ''));
+        $paymentMethodId = strtolower((string) ($paymentData['payment_method_id'] ?? ''));
+
+        if ($paymentMethodId === 'pix' || $paymentType === 'bank_transfer') {
+            return 'pix';
+        }
+
+        if ($paymentType === 'debit_card') {
+            return 'debit_card';
+        }
+
+        if ($paymentType === 'credit_card') {
+            return 'credit_card';
+        }
+
+        return $paymentMethodId !== '' ? $paymentMethodId : 'checkout_pro';
     }
 
     private function assertUnitMatchesOrderTenant(Unit $unit, Order $order): void

@@ -15,6 +15,49 @@ class PaymentController extends Controller
     ) {}
 
     /**
+     * Tela de seleção do método de pagamento (PIX interno + Cartão via Checkout Pro)
+     */
+    public function checkout(Request $request, Order $order)
+    {
+        if ($request->user()) {
+            $this->authorize('view', $order);
+        } else {
+            $this->ensureGuestCanAccessOrder($request, $order);
+        }
+
+        $storeHomeUrl = $this->resolveTenantStoreUrl($order);
+
+        $order->loadMissing(['unit', 'payment', 'items.product', 'items.beverage']);
+        $unit = $order->unit;
+
+        if (! $unit) {
+            abort(404);
+        }
+
+        $paymentId = trim((string) $request->query('payment_id', ''));
+
+        if ($paymentId !== '' && ctype_digit($paymentId)) {
+            try {
+                $this->mercadoPagoService->syncPaymentFromGateway($unit, $order, $paymentId);
+                $order->refresh()->loadMissing(['payment']);
+            } catch (\Throwable $exception) {
+                Log::channel('mercado-pago')->warning('Failed to sync payment on checkout return', [
+                    'order_id' => $order->id,
+                    'payment_id' => $paymentId,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
+        }
+
+        return view('checkout.payment-methods', [
+            'order' => $order,
+            'storeHomeUrl' => $storeHomeUrl,
+            'cardCheckoutUrl' => route('payment.checkout.card', $order),
+            'pixCheckoutUrl' => route('pix.show', $order),
+        ]);
+    }
+
+    /**
      * Tela do pagamento via PIX (Mercado Pago)
      */
     public function show(Request $request, Order $order)
@@ -33,20 +76,6 @@ class PaymentController extends Controller
 
             // Se ainda não tem payment criado, criar via Mercado Pago
             if (!$order->mercado_pago_payment_id) {
-                if (!$this->mercadoPagoService->isConnected($unit)) {
-                    Log::warning('Unit not connected to Mercado Pago, PIX disabled', [
-                        'order_id' => $order->id,
-                        'unit_id' => $unit->id,
-                    ]);
-
-                    return view('checkout.pix-mercado-pago', [
-                        'order' => $order,
-                        'paymentData' => [],
-                        'storeHomeUrl' => $storeHomeUrl,
-                        'paymentUnavailableMessage' => 'Sistema temporariamente sem cadastro do Mercado Pago. Tente novamente em instantes.',
-                    ]);
-                }
-
                 $paymentData = $this->mercadoPagoService->createPixPayment($unit, $order);
 
                 return view('checkout.pix-mercado-pago', [
@@ -84,6 +113,59 @@ class PaymentController extends Controller
                 'storeHomeUrl' => $storeHomeUrl,
                 'paymentUnavailableMessage' => 'Sistema temporariamente sem cadastro do Mercado Pago. ' . $this->buildUserFacingPaymentError($e),
             ]);
+        }
+    }
+
+    /**
+     * Cria preferência Checkout Pro e redireciona para cartão (crédito/débito)
+     */
+    public function checkoutCard(Request $request, Order $order)
+    {
+        if ($request->user()) {
+            $this->authorize('view', $order);
+        } else {
+            $this->ensureGuestCanAccessOrder($request, $order);
+        }
+
+        $order->loadMissing(['unit', 'items.product', 'items.beverage']);
+        $unit = $order->unit;
+
+        if (! $unit) {
+            abort(404);
+        }
+
+        if ((string) $order->payment_status === 'approved' || (string) $order->status === 'paid') {
+            return redirect()->route('payment.checkout', $order);
+        }
+
+        try {
+            $checkoutUrl = route('payment.checkout', $order);
+            $preference = $this->mercadoPagoService->createPreference($unit, $order, [
+                'back_urls' => [
+                    'success' => $checkoutUrl,
+                    'pending' => $checkoutUrl,
+                    'failure' => $checkoutUrl,
+                ],
+                'auto_return' => 'approved',
+                'installments' => 1,
+            ]);
+
+            $initPoint = (string) ($preference['init_point'] ?? '');
+
+            if ($initPoint === '') {
+                throw new \RuntimeException('Checkout Pro não retornou URL de pagamento.');
+            }
+
+            return redirect()->away($initPoint);
+        } catch (\Throwable $exception) {
+            Log::channel('mercado-pago')->error('Error creating Checkout Pro preference', [
+                'order_id' => $order->id,
+                'error' => $exception->getMessage(),
+            ]);
+
+            return redirect()
+                ->route('payment.checkout', $order)
+                ->with('error', 'Nao foi possivel iniciar o pagamento com cartao no momento.');
         }
     }
 

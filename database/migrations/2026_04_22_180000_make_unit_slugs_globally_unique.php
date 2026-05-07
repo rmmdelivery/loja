@@ -10,6 +10,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (! Schema::hasTable('units')) {
+            return;
+        }
+
         $reserved = [];
 
         $units = DB::table('units')
@@ -59,6 +63,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (! Schema::hasTable('units')) {
+            return;
+        }
+
         Schema::table('units', function (Blueprint $table) {
             if ($this->indexExists('units', 'units_slug_unique')) {
                 $table->dropUnique('units_slug_unique');

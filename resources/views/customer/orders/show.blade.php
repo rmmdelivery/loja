@@ -65,11 +65,11 @@
                         </div>
                     @endif
 
-                    @if ($order->status === 'pending' && Route::has('pix.show'))
+                    @if ($order->status === 'pending' && Route::has('payment.checkout'))
                         <div class="mt-6">
-                            <a href="{{ route('pix.show', $order) }}"
+                            <a href="{{ route('payment.checkout', $order) }}"
                                class="inline-flex items-center rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600">
-                                Pagar com Pix
+                                Ir para pagamento
                             </a>
                         </div>
                     @endif

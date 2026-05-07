@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Store\StoreCheckoutRequest;
 use App\Models\Beverage;
 use App\Models\DailyPromotion;
+use App\Models\Order;
 use App\Services\CartService;
 use App\Services\CheckoutService;
 use App\Support\Tenancy\TenantContext;
@@ -25,6 +26,10 @@ class CheckoutController extends Controller
     {
         $user = $request->user();
 
+        if ($recoverableOrder = $this->recoverPendingOrderFromSession($request)) {
+            return redirect()->route('payment.checkout', $recoverableOrder);
+        }
+
         $cart = $this->cartService->getCart();
         abort_if(empty($cart['items']), 400, 'Carrinho vazio.');
 
@@ -41,13 +46,18 @@ class CheckoutController extends Controller
 
         $this->cartService->clear();
         session()->forget(['checkout_cart', 'checkout_cart_expires_at']);
+        session(['checkout_last_order_id' => $order->id]);
 
-        return redirect()->route('pix.show', $order);
+        return redirect()->route('payment.checkout', $order);
     }
 
     public function comboDirectCheckout(Request $request)
     {
         $user = $request->user();
+
+        if ($recoverableOrder = $this->recoverPendingOrderFromSession($request)) {
+            return redirect()->route('payment.checkout', $recoverableOrder);
+        }
 
         $promotion = DailyPromotion::query()
             ->where('organization_id', $this->tenantContext->organizationId())
@@ -107,7 +117,9 @@ class CheckoutController extends Controller
             abort(400, $exception->getMessage());
         }
 
-        return redirect()->route('pix.show', $order);
+        session(['checkout_last_order_id' => $order->id]);
+
+        return redirect()->route('payment.checkout', $order);
     }
 
     public function startComboCheckout()
@@ -230,5 +242,34 @@ class CheckoutController extends Controller
         }
 
         return $volumeMl . ' ml';
+    }
+
+    private function recoverPendingOrderFromSession(Request $request): ?Order
+    {
+        $lastOrderId = (int) $request->session()->get('checkout_last_order_id', 0);
+
+        if ($lastOrderId <= 0) {
+            return null;
+        }
+
+        $order = Order::query()
+            ->whereKey($lastOrderId)
+            ->where('organization_id', $this->tenantContext->organizationId())
+            ->where('unit_id', $this->tenantContext->unitId())
+            ->where('status', 'pending')
+            ->whereIn('payment_status', ['pending', 'in_process'])
+            ->first();
+
+        if (! $order) {
+            return null;
+        }
+
+        $userId = $request->user()?->id;
+
+        if ($userId !== null && (int) ($order->user_id ?? 0) !== (int) $userId) {
+            return null;
+        }
+
+        return $order;
     }
 }

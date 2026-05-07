@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
 use App\Models\Address;
+use App\Models\Order;
 use App\Services\AddressService;
 use App\Services\CartService;
 use App\Services\CheckoutService;
@@ -23,8 +24,7 @@ class GuestCheckoutController extends Controller
         private readonly CartService $cartService,
         private readonly AddressService $addressService,
         private readonly DeliveryAreaService $deliveryAreaService,
-    ) {
-    }
+    ) {}
 
     public function create(Request $request): View
     {
@@ -150,7 +150,7 @@ class GuestCheckoutController extends Controller
 
         $addressAction = (string) ($validated['address_action'] ?? '');
         $hasAnyAddressField = collect(['cep', 'logradouro', 'numero', 'bairro', 'cidade', 'estado'])
-            ->contains(fn (string $field): bool => ! empty($validated[$field]));
+            ->contains(fn(string $field): bool => ! empty($validated[$field]));
 
         if (in_array($addressAction, ['register', 'edit'], true) || $hasAnyAddressField) {
             if ($addressByPhone && ! $address) {
@@ -160,7 +160,7 @@ class GuestCheckoutController extends Controller
             }
 
             $hasCompleteAddress = collect(['cep', 'logradouro', 'numero', 'bairro', 'cidade', 'estado'])
-                ->every(fn (string $field): bool => ! empty($validated[$field]));
+                ->every(fn(string $field): bool => ! empty($validated[$field]));
 
             if (! $hasCompleteAddress) {
                 return back()->withErrors([
@@ -264,8 +264,19 @@ class GuestCheckoutController extends Controller
         array $deliveryQuote,
         string $fulfillmentMode,
         array $pickupCustomer = [],
-    ): RedirectResponse
-    {
+    ): RedirectResponse {
+        if ($recoverableOrder = $this->recoverPendingOrderFromSession($request, $tenantContext)) {
+            $allowed = session('guest_allowed_order_ids', []);
+            $allowed[] = $recoverableOrder->id;
+
+            session([
+                'guest_allowed_order_ids' => array_values(array_unique($allowed)),
+                'checkout_last_order_id' => $recoverableOrder->id,
+            ]);
+
+            return redirect()->route('payment.checkout', $recoverableOrder);
+        }
+
         try {
             $customerName = $address?->full_name ?? (string) ($pickupCustomer['full_name'] ?? '');
             $customerPhone = $address?->phone ?? (string) ($pickupCustomer['phone'] ?? '');
@@ -314,6 +325,7 @@ class GuestCheckoutController extends Controller
 
         session([
             'guest_allowed_order_ids' => array_values(array_unique($allowed)),
+            'checkout_last_order_id' => $order->id,
             'checkout_customer' => [
                 'full_name' => $customerName,
                 'phone' => $customerPhone,
@@ -322,7 +334,37 @@ class GuestCheckoutController extends Controller
             ],
         ]);
 
-        return redirect()->route('pix.show', $order);
+        return redirect()->route('payment.checkout', $order);
+    }
+
+    private function recoverPendingOrderFromSession(Request $request, TenantContext $tenantContext): ?Order
+    {
+        $lastOrderId = (int) $request->session()->get('checkout_last_order_id', 0);
+
+        if ($lastOrderId <= 0) {
+            return null;
+        }
+
+        $order = Order::query()
+            ->whereKey($lastOrderId)
+            ->where('organization_id', $tenantContext->organizationId())
+            ->where('unit_id', $tenantContext->unitId())
+            ->whereNull('user_id')
+            ->where('status', 'pending')
+            ->whereIn('payment_status', ['pending', 'in_process'])
+            ->first();
+
+        if (! $order) {
+            return null;
+        }
+
+        $allowedOrderIds = $request->session()->get('guest_allowed_order_ids', []);
+
+        if (! in_array($order->id, $allowedOrderIds, true)) {
+            return null;
+        }
+
+        return $order;
     }
 
     private function resolveCheckoutCart(): ?array

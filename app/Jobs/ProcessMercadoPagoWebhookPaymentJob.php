@@ -50,6 +50,17 @@ class ProcessMercadoPagoWebhookPaymentJob implements ShouldQueue
             ->first();
 
         if (! $payment) {
+            $ingested = $mercadoPagoService->ingestPaymentByGatewayId($this->mercadoPagoPaymentId);
+
+            if ($ingested) {
+                Log::channel('mercado-pago')->info('Webhook payment ingested from gateway', [
+                    'payment_id' => $this->mercadoPagoPaymentId,
+                    'attempt' => $this->attempts(),
+                ]);
+
+                return;
+            }
+
             Log::channel('mercado-pago')->warning('Queued webhook payment not found yet', [
                 'payment_id' => $this->mercadoPagoPaymentId,
                 'attempt' => $this->attempts(),

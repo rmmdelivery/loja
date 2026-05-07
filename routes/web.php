@@ -1,13 +1,15 @@
 <?php
+/*
+--------------------------------------------------------------------------
+| Checkout (cliente logado) e pagamento (PIX + Cartao)
+--------------------------------------------------------------------------
+*/
 
-use Illuminate\Support\Facades\Route;
-use App\Models\Product;
-use App\Models\ProductAdditional;
-use App\Models\Beverage;
 use App\Models\CatalogClass;
 use App\Models\DailyPromotion;
 use App\Services\CartService;
 use App\Support\Tenancy\TenantContext;
+use Illuminate\Support\Facades\Route;
 
 // Controllers públicos/cliente
 use App\Http\Controllers\Store\ProductPublicController;
@@ -368,6 +370,8 @@ Route::middleware(['tenant.context'])->group(function () {
         Route::post('/checkout/combo-direto', [CheckoutController::class, 'comboDirectCheckout'])->middleware('service_hours')->name('checkout.combo-direto');
     });
 
+    Route::get('/pagamento/checkout/{order}', [PaymentController::class, 'checkout'])->name('payment.checkout');
+    Route::get('/pagamento/checkout/{order}/cartao', [PaymentController::class, 'checkoutCard'])->name('payment.checkout.card');
     Route::get('/pagamento/pix/{order}', [PaymentController::class, 'show'])->name('pix.show');
 });
 
