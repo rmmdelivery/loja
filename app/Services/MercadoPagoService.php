@@ -784,6 +784,10 @@ class MercadoPagoService
             throw new \RuntimeException('OAuth do Mercado Pago não configurado. Defina MERCADO_PAGO_CLIENT_ID e MERCADO_PAGO_REDIRECT_URI com uma URL HTTPS central.');
         }
 
+        // PKCE (S256): evita falhas no token exchange quando a aplicacao exige PKCE.
+        $codeVerifier = $this->generatePkceCodeVerifier();
+        $codeChallenge = $this->generatePkceCodeChallenge($codeVerifier);
+
         return Config::get('mercado-pago.oauth_url') . '?' . http_build_query([
             'client_id' => $clientId,
             'response_type' => 'code',
@@ -791,9 +795,27 @@ class MercadoPagoService
             'state' => encrypt(array_merge([
                 'scope' => $scope,
                 'id' => $owner->id,
+                'pkce_verifier' => $codeVerifier,
             ], $stateContext)),
+            'code_challenge' => $codeChallenge,
+            'code_challenge_method' => 'S256',
             'scope' => 'payments_api',
         ]);
+    }
+
+    private function generatePkceCodeVerifier(): string
+    {
+        $raw = random_bytes(64);
+        $base64Url = rtrim(strtr(base64_encode($raw), '+/', '-_'), '=');
+
+        return substr($base64Url, 0, 128);
+    }
+
+    private function generatePkceCodeChallenge(string $codeVerifier): string
+    {
+        $hash = hash('sha256', $codeVerifier, true);
+
+        return rtrim(strtr(base64_encode($hash), '+/', '-_'), '=');
     }
 
     public function hasOAuthConfiguration(): bool

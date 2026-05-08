@@ -140,9 +140,11 @@ class MercadoPagoOAuthController extends Controller
             if (is_array($stateData)) {
                 $scope = $stateData['scope'] ?? 'unit';
                 $ownerId = (int) ($stateData['id'] ?? 0);
+                $pkceVerifier = isset($stateData['pkce_verifier']) ? (string) $stateData['pkce_verifier'] : null;
             } else {
                 $scope = 'unit';
                 $ownerId = (int) $stateData;
+                $pkceVerifier = null;
             }
 
             $unit = null;
@@ -162,13 +164,19 @@ class MercadoPagoOAuthController extends Controller
             // Trocar código por access token
             $redirectUri = (string) Config::get('mercado-pago.redirect_uri', '');
 
-            $response = Http::post('https://api.mercadopago.com/oauth/token', [
+            $tokenPayload = [
                 'client_id' => Config::get('mercado-pago.client_id'),
                 'client_secret' => Config::get('mercado-pago.client_secret'),
                 'grant_type' => 'authorization_code',
                 'code' => $code,
                 'redirect_uri' => filled($redirectUri) ? $redirectUri : route('admin.mercado-pago.callback'),
-            ]);
+            ];
+
+            if (filled($pkceVerifier)) {
+                $tokenPayload['code_verifier'] = $pkceVerifier;
+            }
+
+            $response = Http::post('https://api.mercadopago.com/oauth/token', $tokenPayload);
 
             if (!$response->successful()) {
                 Log::channel('mercado-pago')->error('Token exchange failed', [
