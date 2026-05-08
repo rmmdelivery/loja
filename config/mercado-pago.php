@@ -30,6 +30,9 @@ return [
         'expires_in' => 900, // segundos (15 minutos)
     ],
 
+    // Controle temporário do fluxo de cartão (Checkout Pro)
+    'card_checkout_enabled' => env('MERCADO_PAGO_CARD_CHECKOUT_ENABLED', true),
+
     // Comissão da plataforma (em porcentagem)
     'platform_commission' => env('MERCADO_PAGO_PLATFORM_COMMISSION', 2.0),
 

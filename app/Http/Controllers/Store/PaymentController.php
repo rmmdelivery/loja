@@ -111,7 +111,7 @@ class PaymentController extends Controller
                 'order' => $order->fresh(['items.product', 'items.beverage', 'payment']),
                 'paymentData' => [],
                 'storeHomeUrl' => $storeHomeUrl,
-                'paymentUnavailableMessage' => 'Sistema temporariamente sem cadastro do Mercado Pago. ' . $this->buildUserFacingPaymentError($e),
+                'paymentUnavailableMessage' => 'Sistema temporariamente sem cadastro do Mercado Pago. ' . $this->buildUserFacingPaymentError($e, 'pix'),
             ]);
         }
     }
@@ -125,6 +125,12 @@ class PaymentController extends Controller
             $this->authorize('view', $order);
         } else {
             $this->ensureGuestCanAccessOrder($request, $order);
+        }
+
+        if (! (bool) config('mercado-pago.card_checkout_enabled', true)) {
+            return redirect()
+                ->route('payment.checkout', $order)
+                ->with('error', 'Cartao temporariamente inativado. Retornando em breve.');
         }
 
         $order->loadMissing(['unit', 'items.product', 'items.beverage']);
@@ -169,7 +175,7 @@ class PaymentController extends Controller
 
             return redirect()
                 ->route('payment.checkout', $order)
-                ->with('error', $this->buildUserFacingPaymentError($exception));
+                ->with('error', $this->buildUserFacingPaymentError($exception, 'card'));
         }
     }
 
@@ -208,13 +214,16 @@ class PaymentController extends Controller
         );
     }
 
-    private function buildUserFacingPaymentError(\Throwable $exception): string
+    private function buildUserFacingPaymentError(\Throwable $exception, string $context = 'pix'): string
     {
         $message = trim((string) $exception->getMessage());
         $normalizedMessage = strtolower($message);
+        $isCardContext = strtolower($context) === 'card';
 
         if ($normalizedMessage === '') {
-            return 'Erro ao gerar QR Code. Por favor, tente novamente.';
+            return $isCardContext
+                ? 'Cartao temporariamente inativado. Retornando em breve.'
+                : 'Erro ao gerar QR Code. Por favor, tente novamente.';
         }
 
         if (str_contains($normalizedMessage, 'application_fee') || str_contains($normalizedMessage, 'marketplace')) {
@@ -233,6 +242,8 @@ class PaymentController extends Controller
             return 'A conta conectada no Mercado Pago ainda não está habilitada para gerar QR Code PIX. Ative uma chave PIX na conta conectada e tente novamente.';
         }
 
-        return 'Não foi possível gerar o QR Code do PIX no momento. Revise a conta conectada do Mercado Pago e tente novamente.';
+        return $isCardContext
+            ? 'Cartao temporariamente inativado. Retornando em breve.'
+            : 'Não foi possível gerar o QR Code do PIX no momento. Revise a conta conectada do Mercado Pago e tente novamente.';
     }
 }
