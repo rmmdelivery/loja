@@ -279,7 +279,10 @@ class MercadoPagoService
                 'response' => $this->sanitizeGatewayResponseForLogs($response->json()),
             ]);
 
-            throw new \Exception('Erro ao criar preferencia do Checkout Pro: ' . ($response->json('message') ?? 'falha desconhecida'));
+            $mpMessage = $response->json('message') ?? $response->json('error') ?? 'falha desconhecida';
+            $mpCause = $response->json('cause');
+            $causeDetail = is_array($mpCause) ? ' | cause: ' . json_encode($mpCause) : '';
+            throw new \Exception('Erro ao criar preferencia do Checkout Pro: ' . $mpMessage . $causeDetail);
         }
 
         $data = $response->json();
@@ -735,7 +738,18 @@ class MercadoPagoService
                 ->where('unit_id', $unit->id)
                 ->first();
 
-            return $unitAccount?->isConnected() ? $unitAccount->access_token : null;
+            if ($unitAccount?->isConnected()) {
+                return $unitAccount->access_token;
+            }
+
+            // Filial não conectada: aplica fallback do .env se permitido
+            if (! $allowEnvironmentFallback && ! Config::get('mercado-pago.allow_environment_fallback', false)) {
+                return null;
+            }
+
+            $envToken = (string) Config::get('mercado-pago.access_token', '');
+
+            return filled($envToken) ? $envToken : null;
         }
 
         $orgAccount = $organization
