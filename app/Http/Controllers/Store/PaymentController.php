@@ -169,7 +169,7 @@ class PaymentController extends Controller
 
             return redirect()
                 ->route('payment.checkout', $order)
-                ->with('error', 'Nao foi possivel iniciar o pagamento com cartao no momento.');
+                ->with('error', $this->buildUserFacingPaymentError($exception));
         }
     }
 
