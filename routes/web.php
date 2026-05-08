@@ -437,13 +437,3 @@ Route::post('/webhooks/mercado-pago', [MercadoPagoWebhookController::class, 'han
     ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class]);
 
 Route::get('/webhooks/mercado-pago', [MercadoPagoWebhookController::class, 'status']);
-
-Route::post('/api/webhooks/mercadopago', [MercadoPagoWebhookController::class, 'handle'])
-    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class]);
-
-Route::get('/api/webhooks/mercadopago', [MercadoPagoWebhookController::class, 'status']);
-
-Route::post('/api/webhooks/mercado-pago', [MercadoPagoWebhookController::class, 'handle'])
-    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class]);
-
-Route::get('/api/webhooks/mercado-pago', [MercadoPagoWebhookController::class, 'status']);

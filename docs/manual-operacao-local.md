@@ -105,7 +105,6 @@ Essa task verifica:
 
 1. /
 2. /webhooks/mercado-pago
-3. /api/webhooks/mercado-pago
 
 ### Teste autenticado de painel
 
