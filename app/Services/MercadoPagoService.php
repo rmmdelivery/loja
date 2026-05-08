@@ -787,6 +787,7 @@ class MercadoPagoService
         // PKCE (S256): evita falhas no token exchange quando a aplicacao exige PKCE.
         $codeVerifier = $this->generatePkceCodeVerifier();
         $codeChallenge = $this->generatePkceCodeChallenge($codeVerifier);
+        $oauthScopes = trim((string) Config::get('mercado-pago.oauth_scopes', 'read write offline_access'));
 
         return Config::get('mercado-pago.oauth_url') . '?' . http_build_query([
             'client_id' => $clientId,
@@ -799,7 +800,7 @@ class MercadoPagoService
             ], $stateContext)),
             'code_challenge' => $codeChallenge,
             'code_challenge_method' => 'S256',
-            'scope' => 'payments_api',
+            'scope' => $oauthScopes,
         ]);
     }
 

@@ -20,6 +20,7 @@ return [
     'webhook_secret' => env('MERCADO_PAGO_WEBHOOK_SECRET', ''),
     'oauth_callback_path' => '/admin/mercado-pago/callback',
     'redirect_uri' => env('MERCADO_PAGO_REDIRECT_URI', ''),
+    'oauth_scopes' => env('MERCADO_PAGO_OAUTH_SCOPES', 'read write offline_access'),
 
     // Modo: sandbox ou production
     'mode' => env('MERCADO_PAGO_MODE', 'sandbox'),
