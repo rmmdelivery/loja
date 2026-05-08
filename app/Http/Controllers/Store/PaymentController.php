@@ -153,6 +153,10 @@ class PaymentController extends Controller
             $initPoint = (string) ($preference['init_point'] ?? '');
 
             if ($initPoint === '') {
+                $initPoint = (string) ($preference['sandbox_init_point'] ?? '');
+            }
+
+            if ($initPoint === '') {
                 throw new \RuntimeException('Checkout Pro não retornou URL de pagamento.');
             }
 
