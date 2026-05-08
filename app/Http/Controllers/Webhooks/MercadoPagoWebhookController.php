@@ -44,10 +44,16 @@ class MercadoPagoWebhookController extends Controller
             'simulation' => $isSimulation,
         ]);
 
-        if (! $this->hasValidSignature($request, $resourceId)) {
+        $signatureResult = $this->validateSignatureWithReason($request, $resourceId);
+
+        if (! $signatureResult['valid']) {
             Log::channel('mercado-pago')->warning('Invalid webhook signature', [
+                'reason'      => $signatureResult['reason'],
                 'resource_id' => $resourceId,
+                'has_x_signature' => $request->hasHeader('x-signature'),
+                'has_x_request_id' => $request->hasHeader('x-request-id'),
                 'ip' => $request->ip(),
+                'simulation' => $isSimulation,
             ]);
 
             if (! $isSimulation) {
@@ -120,22 +126,34 @@ class MercadoPagoWebhookController extends Controller
     {
         $topic = strtolower((string) ($request->query('topic') ?? $request->input('action') ?? ''));
 
-        return str_contains($topic, 'test') || $request->boolean('test');
+        // live_mode: false indica envio de teste pelo painel do Mercado Pago
+        $isLiveModeOff = $request->input('live_mode') === false || $request->input('live_mode') === 'false';
+
+        return str_contains($topic, 'test') || $request->boolean('test') || $isLiveModeOff;
     }
 
-    private function hasValidSignature(Request $request, ?string $resourceId): bool
+    /** @return array{valid: bool, reason: string} */
+    private function validateSignatureWithReason(Request $request, ?string $resourceId): array
     {
         $secret = trim((string) Config::get('mercado-pago.webhook_secret', ''));
 
         if ($secret === '') {
-            return true;
+            return ['valid' => true, 'reason' => 'no_secret_configured'];
         }
 
         $signatureHeader = trim((string) $request->header('x-signature', ''));
         $requestId = trim((string) $request->header('x-request-id', ''));
 
-        if ($signatureHeader === '' || $requestId === '' || $resourceId === null) {
-            return false;
+        if ($signatureHeader === '') {
+            return ['valid' => false, 'reason' => 'missing_x_signature_header'];
+        }
+
+        if ($requestId === '') {
+            return ['valid' => false, 'reason' => 'missing_x_request_id_header'];
+        }
+
+        if ($resourceId === null) {
+            return ['valid' => false, 'reason' => 'missing_resource_id'];
         }
 
         $parts = collect(explode(',', $signatureHeader))
@@ -150,13 +168,26 @@ class MercadoPagoWebhookController extends Controller
         $timestamp = (string) ($parts->get('ts') ?? '');
         $signature = (string) ($parts->get('v1') ?? '');
 
-        if ($timestamp === '' || $signature === '') {
-            return false;
+        if ($timestamp === '') {
+            return ['valid' => false, 'reason' => 'missing_ts_in_x_signature'];
+        }
+
+        if ($signature === '') {
+            return ['valid' => false, 'reason' => 'missing_v1_in_x_signature'];
         }
 
         $manifest = sprintf('id:%s;request-id:%s;ts:%s;', $resourceId, $requestId, $timestamp);
         $expectedSignature = hash_hmac('sha256', $manifest, $secret);
 
-        return hash_equals($expectedSignature, $signature);
+        if (! hash_equals($expectedSignature, $signature)) {
+            return ['valid' => false, 'reason' => 'hmac_mismatch'];
+        }
+
+        return ['valid' => true, 'reason' => 'ok'];
+    }
+
+    private function hasValidSignature(Request $request, ?string $resourceId): bool
+    {
+        return $this->validateSignatureWithReason($request, $resourceId)['valid'];
     }
 }
