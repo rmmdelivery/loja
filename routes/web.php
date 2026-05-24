@@ -9,6 +9,7 @@ use App\Models\CatalogClass;
 use App\Models\DailyPromotion;
 use App\Services\CartService;
 use App\Support\Tenancy\TenantContext;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // Controllers públicos/cliente
@@ -61,23 +62,80 @@ use App\Http\Controllers\DashboardController;
 // Landing page de marketing (home pública)
 Route::get('/lp', fn() => view('lp'))->name('lp');
 
-Route::get('/', function () {
-    $host = strtolower((string) request()->getHost());
-    $normalizedHost = preg_replace('/^www\./', '', $host) ?? $host;
-    $domains = collect((array) config('tenancy.domains', []))
-        ->flatten()
-        ->map(static fn($domain) => strtolower(trim((string) $domain)))
-        ->filter()
-        ->values();
+Route::get('/', function (Request $request) {
+    $host = strtolower((string) $request->getHost());
 
-    $isTenantSubdomain = $domains->contains(function (string $baseDomain) use ($normalizedHost): bool {
-        return $normalizedHost !== $baseDomain
-            && str_ends_with($normalizedHost, '.' . $baseDomain);
-    });
+    $normalizedHost = preg_replace('/^www\./', '', $host);
+
+    $normalizedHost = is_string($normalizedHost)
+        ? $normalizedHost
+        : $host;
+
+    /*
+    |--------------------------------------------------------------------------
+    | Domínio base do SaaS
+    |--------------------------------------------------------------------------
+    |
+    | NÃO usar APP_URL aqui.
+    | APP_URL pode mudar para app.ebdsystems.com.
+    |
+    */
+
+    $baseDomain = env('BASE_DOMAIN', 'ebdsystems.com');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Subdomínios reservados do sistema
+    |--------------------------------------------------------------------------
+    |
+    | Esses NÃO devem ser tratados como tenant.
+    |
+    */
+
+    $reservedSubdomains = [
+        'app',
+        'admin',
+        'notes',
+        'www',
+    ];
+
+    /*
+    |--------------------------------------------------------------------------
+    | Extrai o subdomínio atual
+    |--------------------------------------------------------------------------
+    */
+
+    $segments = explode('.', $normalizedHost);
+
+    $subdomain = $segments[0] ?? null;
+
+    /*
+    |--------------------------------------------------------------------------
+    | Verifica se é tenant válido
+    |--------------------------------------------------------------------------
+    */
+
+    $isTenantSubdomain =
+        $subdomain
+        && ! in_array($subdomain, $reservedSubdomains, true)
+        && $normalizedHost !== $baseDomain
+        && str_ends_with($normalizedHost, '.' . $baseDomain);
+
+    /*
+    |--------------------------------------------------------------------------
+    | Tenant → vitrine
+    |--------------------------------------------------------------------------
+    */
 
     if ($isTenantSubdomain) {
-        return redirect()->to('/vitrine');
+        return redirect()->route('vitrine');
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Sistema central
+    |--------------------------------------------------------------------------
+    */
 
     return view('welcome');
 })->name('home')->middleware('web');
